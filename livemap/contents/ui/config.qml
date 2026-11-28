@@ -1337,8 +1337,13 @@ RowLayout {
                     // the Store page in the browser when the knewstuff tool is not installed
                     QQC2.Button {
                         visible: form.widgetInfo.installed === false
-                        text: "Get it from the KDE Store"; icon.name: "get-hot-new-stuff"
+                        text: "Install from the KDE Store"; icon.name: "get-hot-new-stuff"
                         onClicked: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
+                    }
+                    QQC2.ToolButton {                              // the listing itself, in the browser
+                        visible: form.widgetInfo.installed === false
+                        text: "View on the KDE Store"; icon.name: "internet-services"
+                        onClicked: Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org/p/2382952/")
                     }
                     Exec { id: knsExec; onNewData: (source, data) => { if (String(data.stdout).indexOf("missing") >= 0) Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org/p/2382952/"); } }
                     QQC2.Label {
