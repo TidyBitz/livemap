@@ -13,12 +13,13 @@ release notes written at the time; their dates are the day the version was hande
   spins, its source line says "downloading now", green when it lands, orange if it failed (tried again after six
   hours). The Download buttons are Update now; only the 330 MB hi-res set is still a download of your own. No
   user-facing message tells you to run a command any more. Countries, rivers, tectonic plates and oil and gas
-  are on by default, wildfires off, every event label starts at 7 px, the plate boundaries are red at 25 %
+  and storms are on by default, wildfires off, every label on the map starts at 7 px (country names at 5), the plate boundaries are red at 25 %
   and three-quarter width, and the earthquake ring is orange (#ff5500); country borders at 35 % and a third of the width with the
-  country names on at 5 px, plain; rivers at 30 % and half width.
+  country names on at 5 px, plain; rivers at 30 % and half width; clouds on at full opacity; the widget fades to 85 % when idle.
 - The settings sidebar's dot is grey while a layer is off, instead of orange for data it does not need.
 - The Essentials page opens with a welcome note until a home city is set, and its Store button opens Plasma's own
-  Get New Widgets window at the widget's entry (the Store page in the browser where that tool is missing).
+  Get New Widgets window at the widget's entry (the Store page in the browser where that tool is missing),
+  with a View on the KDE Store link beside it.
 - The rain radar's base map shows water: lakes are painted back over the land (Natural Earth's countries cover
   their lakes, so the Great Lakes were land and Chicago looked landlocked), the main rivers are drawn, and land
   sits a clear step lighter than the sea. Cached bases rebuild themselves once.

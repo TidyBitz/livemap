@@ -138,7 +138,7 @@
     <entry name="ZoneOpacity" type="Int"><default>35</default></entry>
     <entry name="ZoneWidth" type="Int"><default>80</default></entry>
     <entry name="ZoneLabels" type="Bool"><default>true</default></entry>
-    <entry name="ZoneLabelSize" type="Int"><default>9</default></entry>
+    <entry name="ZoneLabelSize" type="Int"><default>7</default></entry>
     <entry name="ZoneLabelBold" type="Bool"><default>false</default></entry>
     <entry name="ZoneLabelCaps" type="Bool"><default>false</default></entry>
     <entry name="ZoneLabelSpacing" type="Int"><default>100</default></entry>
@@ -190,7 +190,7 @@
     <!-- state and province names (Natural Earth admin-1 label points) -->
     <entry name="ShowStateNames" type="Bool"><default>false</default></entry>
     <entry name="StateNameDensity" type="Int"><default>1</default></entry>   <!-- 0 major regions, 1 most, 2 all that fit -->
-    <entry name="StateNameSize" type="Int"><default>8</default></entry>
+    <entry name="StateNameSize" type="Int"><default>7</default></entry>
     <entry name="StateNameTextFollows" type="Bool"><default>true</default></entry>   <!-- the country-name colour -->
     <entry name="StateNameTextColor" type="Color"><default>#ffffff</default></entry>
     <entry name="StateNameLabelBold" type="Bool"><default>false</default></entry>
@@ -201,7 +201,7 @@
     <!-- places: a dot with a name; marks 0 dot and name, 1 dot only, 2 name only -->
     <entry name="ShowCapitals" type="Bool"><default>false</default></entry>
     <entry name="CapitalMarks" type="Int"><default>0</default></entry>
-    <entry name="CapitalSize" type="Int"><default>8</default></entry>
+    <entry name="CapitalSize" type="Int"><default>7</default></entry>
     <entry name="CapitalColor" type="Color"><default>#ffe3a0</default></entry>
     <entry name="CapitalLabelBold" type="Bool"><default>false</default></entry>
     <entry name="CapitalLabelCaps" type="Bool"><default>false</default></entry>
@@ -303,9 +303,9 @@
     <entry name="Twilight" type="Int"><default>15</default></entry>
     <entry name="LightsBrightness" type="Int"><default>100</default></entry>
     <entry name="LightsGpu" type="Bool"><default>false</default></entry>
-    <entry name="ShowClouds" type="Bool"><default>false</default></entry>
+    <entry name="ShowClouds" type="Bool"><default>true</default></entry>
     <entry name="CloudSource" type="Int"><default>0</default></entry>
-    <entry name="CloudOpacity" type="Int"><default>50</default></entry>
+    <entry name="CloudOpacity" type="Int"><default>100</default></entry>
     <entry name="ShowQuakes" type="Bool"><default>true</default></entry>
     <entry name="QuakeFeed" type="Int"><default>1</default></entry>
     <entry name="QuakeSources" type="Int"><default>3</default></entry>        <!-- 1 USGS, 2 EMSC (merged: the same quake within 120 km and 90 s is one) -->
@@ -343,7 +343,7 @@
     <entry name="VolcanoLabelSize" type="Int"><default>7</default></entry>
     <entry name="VolcanoDetail" type="Bool"><default>true</default></entry>
     <!-- Storms -->
-    <entry name="ShowStorms" type="Bool"><default>false</default></entry>
+    <entry name="ShowStorms" type="Bool"><default>true</default></entry>
     <entry name="StormColor" type="Color"><default>#ff66cc</default></entry>
     <entry name="StormLabels" type="Int"><default>2</default></entry>
     <entry name="StormUnits" type="Int"><default>0</default></entry>
@@ -385,7 +385,7 @@
     <entry name="ArcWidth" type="Int"><default>100</default></entry>
     <entry name="ArcGlow" type="Bool"><default>true</default></entry>
     <entry name="PacketSpeed" type="Int"><default>100</default></entry>
-    <entry name="LabelSize" type="Int"><default>11</default></entry>
+    <entry name="LabelSize" type="Int"><default>7</default></entry>
     <!-- label style per layer: the same five choices country names have -->
     <entry name="QuakeLabelBold" type="Bool"><default>false</default></entry>
     <entry name="QuakeLabelCaps" type="Bool"><default>false</default></entry>
