@@ -110,9 +110,9 @@
     <!-- rivers (Natural Earth rivers and lake centerlines) -->
     <entry name="ShowRivers" type="Bool"><default>true</default></entry>
     <entry name="RiverColor" type="Color"><default>#6fb7ff</default></entry>
-    <entry name="RiverOpacity" type="Int"><default>50</default></entry>
+    <entry name="RiverOpacity" type="Int"><default>30</default></entry>
     <entry name="RiverDetail" type="Int"><default>1</default></entry>        <!-- 0 the 13 great rivers (110m), 1 all 460 (50m): cheap either way -->
-    <entry name="RiverWidth" type="Int"><default>80</default></entry>
+    <entry name="RiverWidth" type="Int"><default>50</default></entry>
     <entry name="ShowLakes" type="Bool"><default>false</default></entry>       <!-- lake outlines at the rivers' level, in the river colour -->
     <entry name="LakeFill" type="Int"><default>15</default></entry>            <!-- fill opacity %, 0 outline only -->
     <entry name="ShowLakeNames" type="Bool"><default>false</default></entry>
@@ -184,8 +184,8 @@
     <entry name="LaunchMarkerStyle" type="Int"><default>1</default></entry>
     <entry name="LaunchPictureSize" type="Int"><default>18</default></entry>
     <entry name="NameHalo" type="Int"><default>100</default></entry>
-    <entry name="NameBold" type="Bool"><default>true</default></entry>
-    <entry name="NameCaps" type="Bool"><default>true</default></entry>
+    <entry name="NameBold" type="Bool"><default>false</default></entry>
+    <entry name="NameCaps" type="Bool"><default>false</default></entry>
     <entry name="NameSpacing" type="Int"><default>100</default></entry>
     <!-- state and province names (Natural Earth admin-1 label points) -->
     <entry name="ShowStateNames" type="Bool"><default>false</default></entry>
@@ -287,14 +287,14 @@
     <entry name="ShowBorders" type="Bool"><default>true</default></entry>
     <entry name="ShowCoast" type="Bool"><default>true</default></entry>
     <entry name="ShowStates" type="Bool"><default>false</default></entry>
-    <entry name="ShowCountryNames" type="Bool"><default>false</default></entry>
+    <entry name="ShowCountryNames" type="Bool"><default>true</default></entry>
     <entry name="NameDensity" type="Int"><default>1</default></entry>
-    <entry name="NameSize" type="Int"><default>10</default></entry>
+    <entry name="NameSize" type="Int"><default>5</default></entry>
     <entry name="NameOpacity" type="Int"><default>85</default></entry>
     <entry name="BorderDetail" type="Int"><default>0</default></entry>
     <entry name="BorderColor" type="Color"><default>#ffffff</default></entry>
-    <entry name="BorderOpacity" type="Int"><default>45</default></entry>
-    <entry name="BorderWidth" type="Int"><default>100</default></entry>
+    <entry name="BorderOpacity" type="Int"><default>35</default></entry>
+    <entry name="BorderWidth" type="Int"><default>30</default></entry>
     <!-- Earth -->
     <entry name="ShowDayNight" type="Bool"><default>true</default></entry>
     <entry name="NightMode" type="Int"><default>0</default></entry>              <!-- 0 the terminator, 1 night everywhere always, 2 night everywhere during your local night -->
