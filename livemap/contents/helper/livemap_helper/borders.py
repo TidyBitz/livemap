@@ -411,7 +411,7 @@ def cmd_borders(args):
            "land": (_lines("ne_%s_admin_0_countries" % scale, step) or _lines("ne_110m_admin_0_countries", 0.0)) if args.land else []}
     missing = [k for k, v in res.items() if v is None]
     res = {k: v or [] for k, v in res.items()}
-    res["note"] = ("Borders: no data for %s yet - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)" % ", ".join(missing)) if missing else ""
+    res["note"] = ("Borders: no data for %s yet - it downloads by itself while a layer that needs it is on (the Status page if it does not)" % ", ".join(missing)) if missing else ""
     try:                                                      # this computer's offset, for the band's "you are here" mark
         import time as _t
         res["home_offset"] = -(_t.altzone if _t.daylight and _t.localtime().tm_isdst else _t.timezone) / 3600

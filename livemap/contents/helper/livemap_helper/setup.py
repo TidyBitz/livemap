@@ -99,6 +99,10 @@ def fetch(what):
             cmd_fetch_infrastructure(None)
 
 
+def _short(e):
+    return str(e).strip().split("\n")[0][:140]
+
+
 def cmd_setup(args):
     wanted = [w for w in (args.what or "").split(",") if w]
     state = read_state()
@@ -110,9 +114,11 @@ def cmd_setup(args):
     if not state.get("first"):
         state["first"] = time.time()
     done, failed = [], {}
+    state["running"] = list(todo); state["running_since"] = time.time()   # the whole queue spins, not just the one transferring
+    write_state(state)
     for w in todo:
         state.setdefault("tried", {})[w] = time.time()
-        state["running"] = [w]; state["running_since"] = time.time()
+        state["running"] = [x for x in todo if x not in done and x not in failed]
         write_state(state)
         try:
             fetch(w)
@@ -121,10 +127,12 @@ def cmd_setup(args):
             done.append(w)
             (state.get("failed") or {}).pop(w, None)
         except SystemExit as e:                                 # the fetch commands exit with a message
-            failed[w] = str(e.code if e.code is not None else "")
+            failed[w] = _short(e.code if e.code is not None else "")
         except Exception as e:                                  # no network, a server away, a full disk
-            failed[w] = str(e).strip().split("\n")[-1][:160]
-        state["running"] = []
+            failed[w] = _short(e)
+        state["running"] = [x for x in todo if x not in done and x not in failed]
         state.setdefault("failed", {}).update(failed)
         write_state(state)
+    state["running"] = []
+    write_state(state)
     emit({"needed": todo, "done": done, "failed": failed})

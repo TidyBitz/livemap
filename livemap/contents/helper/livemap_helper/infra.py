@@ -338,14 +338,14 @@ def cmd_plates(_args):
     """Tectonic plate boundaries as flat polylines for the wallpaper (same shape as `borders`)."""
     lines = _lines(PLATES_FILE, 0.0)
     emit({"plates": lines or [],
-          "note": "" if lines is not None else "Plate boundaries: no data yet - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)"})
+          "note": "" if lines is not None else "Plate boundaries: no data yet - it downloads by itself while a layer that needs it is on (the Status page if it does not)"})
 
 
 def chk_plates():
     f = BORDERS / (PLATES_FILE + ".geojson")
     if f.exists():
         return "ok", "PB2002 plate boundaries (%.1f MB)" % (f.stat().st_size / 1e6)
-    return "warn", "not downloaded - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)"
+    return "warn", "not downloaded - it downloads by itself while a layer that needs it is on (the Status page if it does not)"
 
 
 def cmd_where_city(args):
@@ -374,4 +374,4 @@ def chk_borders():
     if len(have) == len(NE_FILES):
         mb = sum((BORDERS / (n + ".geojson")).stat().st_size for n in have) / 1e6
         return "ok", "%d of %d Natural Earth layers (%.1f MB)" % (len(have), len(NE_FILES), mb)
-    return "warn", "%d of %d layers - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)" % (len(have), len(NE_FILES))
+    return "warn", "%d of %d layers - it downloads by itself while a layer that needs it is on (the Status page if it does not)" % (len(have), len(NE_FILES))
