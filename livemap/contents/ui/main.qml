@@ -51,8 +51,16 @@ WallpaperItem {
     readonly property var setupMb: ({ maps: 35, borders: 12, geoip: 20, infrastructure: 3 })
     readonly property bool setupRunning: setupNote.indexOf("Downloading") === 0     // the layers' own "not downloaded" lines wait
     onWantedDataChanged: setupSoon.restart()
+    property var setupPending: []                 // what the running queue still has to fetch, from the last check
     Timer { id: setupSoon; interval: 2500; running: true; onTriggered: root.setupCheck() }
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: root.setupCheck() }
+    Timer { interval: 8000; running: root.setupRunning; repeat: true; onTriggered: root.setupCheck() }   // each layer reloads as its data lands
+    function setupLanded(list) {
+        if (list.indexOf("maps") >= 0) { root.seasonalOk = true; root.lightsPng = true; }
+        if (list.indexOf("borders") >= 0) { borderLoader.source = ""; borderLoader.source = "BorderLayer.qml"; plateLoader.source = ""; plateLoader.source = "PlateLayer.qml"; }
+        if (list.indexOf("geoip") >= 0) { netLoader.source = ""; netLoader.source = "NetLayer.qml"; }
+        if (list.indexOf("infrastructure") >= 0) { infraLoader.source = ""; infraLoader.source = "InfraLayer.qml"; }
+    }
     function setupCheck() { setupExec.connectSource("python3 '" + root.helperPath + "' setup --check --what '" + root.wantedData + "' # " + Date.now()) }
     function setupNames(list) { return list.map(function (w) { return root.setupLabel[w] || w; }).join(", ") }
     Exec {
@@ -61,25 +69,27 @@ WallpaperItem {
             var r;
             try { r = JSON.parse(data.stdout); } catch (e) { console.warn("livemap setup:", String(data.stderr).trim().split("\n").pop()); return; }
             if (source.indexOf(" --check ") > 0) {
-                var need = r.needed || [];
-                if (need.length > 0) {
+                var need = r.needed || [], running = r.running || [], failedNow = Object.keys(r.failed || {});
+                // what left the queue since the last look has landed (or failed): reload it now, not at the end
+                var landed = root.setupPending.filter(function (w) { return running.indexOf(w) < 0 && failedNow.indexOf(w) < 0; });
+                if (landed.length > 0) root.setupLanded(landed);
+                root.setupPending = running;
+                if (need.length > 0 && running.length === 0) {
                     var mb = need.reduce(function (t, w) { return t + (root.setupMb[w] || 0); }, 0);
                     root.setupNote = "Downloading " + (need.length > 1 ? "the map data" : root.setupNames(need)) + (mb ? " (about " + mb + " MB)" : "") + " - a minute or two";
+                    root.setupPending = need;
                     setupExec.connectSource("python3 '" + root.helperPath + "' setup --what '" + need.join(",") + "' # " + Date.now());
-                } else if ((r.running || []).length > 0) {
-                    root.setupNote = "Downloading " + root.setupNames(r.running) + " - a minute or two";
+                } else if (running.length > 0) {
+                    root.setupNote = "Downloading " + root.setupNames(running) + " - a minute or two";
                 } else {
-                    var failed = Object.keys(r.failed || {});
-                    root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
+                    root.setupNote = failedNow.length > 0 ? "Could not download " + root.setupNames(failedNow) + " (no network?) - tried again later; Settings > Status has Update" : "";
                 }
                 return;
             }
             var done = r.done || [], failed = Object.keys(r.failed || {});
             console.warn("livemap setup: fetched", JSON.stringify(done), "failed", JSON.stringify(r.failed || {}));
-            if (done.indexOf("maps") >= 0) { root.seasonalOk = true; root.lightsPng = true; }
-            if (done.indexOf("borders") >= 0) { borderLoader.source = ""; borderLoader.source = "BorderLayer.qml"; plateLoader.source = ""; plateLoader.source = "PlateLayer.qml"; }
-            if (done.indexOf("geoip") >= 0) { netLoader.source = ""; netLoader.source = "NetLayer.qml"; }
-            if (done.indexOf("infrastructure") >= 0) { infraLoader.source = ""; infraLoader.source = "InfraLayer.qml"; }
+            root.setupLanded(done);
+            root.setupPending = [];
             root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
         }
     }
