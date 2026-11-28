@@ -10,16 +10,16 @@
     <entry name="DataDir" type="String"><default></default></entry>
     <entry name="Seasonal" type="Bool"><default>true</default></entry>
     <entry name="SeasonalBlend" type="Bool"><default>true</default></entry>
-    <entry name="FillMode" type="Int"><default>4</default></entry>    <!-- 0 stretch, 1 fit, 2 crop, 3 fill (trim edges), 4 auto: stretch up to 12 %, then crop -->
-    <entry name="StyleName" type="String"><default>builtin:seasonal</default></entry>   <!-- the style the settings were last set from: builtin:slug or user:slug (styles/*.json) -->
+    <entry name="FillMode" type="Int"><default>3</default></entry>    <!-- 0 stretch, 1 fit, 2 crop, 3 fill (trim edges), 4 auto: stretch up to 12 %, then crop -->
+    <entry name="StyleName" type="String"><default>builtin:classic</default></entry>   <!-- the style the settings were last set from: builtin:slug or user:slug (styles/*.json) -->
     <entry name="StyleIncludes" type="Int"><default>3</default></entry>                 <!-- what a style apply / save covers: 1 map base, 2 colours and lines, 4 layers -->
-    <entry name="MapStyle" type="Int"><default>0</default></entry>          <!-- 0 seasonal Blue Marble, 1 today's satellite view (GIBS VIIRS), 2 relief and bathymetry (GIBS), 3 dark cartographic, 4 Dark Matter, 5 Matrix, 6 classic Blue Marble 2002 (shipped) -->
+    <entry name="MapStyle" type="Int"><default>6</default></entry>          <!-- 0 seasonal Blue Marble, 1 today's satellite view (GIBS VIIRS), 2 relief and bathymetry (GIBS), 3 dark cartographic, 4 Dark Matter, 5 Matrix, 6 classic Blue Marble 2002 (shipped) -->
     <entry name="MapTone" type="Int"><default>0</default></entry>
     <entry name="SeasonalHires" type="Bool"><default>true</default></entry>           <!-- 0 natural, 1 muted, 2 monochrome, 3 blue-tinted, 4 sepia -->
     <entry name="LandColor" type="Color"><default>#2b3542</default></entry>
     <entry name="OceanColor" type="Color"><default>#0b1119</default></entry>
-    <entry name="FrameNorth" type="Int"><default>90</default></entry>
-    <entry name="FrameSouth" type="Int"><default>-90</default></entry>
+    <entry name="FrameNorth" type="Int"><default>72</default></entry>
+    <entry name="FrameSouth" type="Int"><default>-56</default></entry>
     <entry name="FrameWest" type="Int"><default>-180</default></entry>
     <entry name="FrameEast" type="Int"><default>180</default></entry>
     <entry name="MapDim" type="Int"><default>0</default></entry>
@@ -55,7 +55,7 @@
     <entry name="StormMarkerStyle" type="Int"><default>1</default></entry>
     <entry name="StormIconTheme" type="Int"><default>0</default></entry>
     <entry name="StormIconSize" type="Int"><default>22</default></entry>
-    <entry name="ShowFires" type="Bool"><default>true</default></entry>
+    <entry name="ShowFires" type="Bool"><default>false</default></entry>
     <entry name="FireFocus" type="Int"><default>1</default></entry>          <!-- 0 everything, 1 near people, 2 orange and red events only -->
     <entry name="FireColor" type="Color"><default>#ff5a1f</default></entry>
     <entry name="FireAlertColors" type="Bool"><default>true</default></entry>
@@ -87,7 +87,7 @@
     <entry name="AirAlertLongHours" type="Int"><default>6</default></entry>    <!-- an alert on longer than this is "long-running" (the frontline oblasts, months on end); 0 never -->
     <entry name="AirAlertLongStyle" type="Int"><default>1</default></entry>    <!-- 0 as any other, 1 lighter fill and no breath, 2 outline only, 3 hidden (until renewed) -->
     <entry name="AirAlertLabels" type="Int"><default>1</default></entry>      <!-- 0 none, 1 under alert, 2 every oblast -->
-    <entry name="AirAlertLabelSize" type="Int"><default>10</default></entry>
+    <entry name="AirAlertLabelSize" type="Int"><default>7</default></entry>
     <entry name="AirAlertLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="AirAlertTextFollows" type="Bool"><default>true</default></entry>
     <entry name="AirAlertTextColor" type="Color"><default>#ff8a8a</default></entry>
@@ -108,11 +108,11 @@
     <entry name="HotspotMinCount" type="Int"><default>2</default></entry>
     <entry name="HotspotTier" type="Int"><default>0</default></entry>     <!-- 0 needs attention only, 1 notable and up, 2 everything -->
     <!-- rivers (Natural Earth rivers and lake centerlines) -->
-    <entry name="ShowRivers" type="Bool"><default>false</default></entry>
+    <entry name="ShowRivers" type="Bool"><default>true</default></entry>
     <entry name="RiverColor" type="Color"><default>#6fb7ff</default></entry>
-    <entry name="RiverOpacity" type="Int"><default>50</default></entry>
+    <entry name="RiverOpacity" type="Int"><default>30</default></entry>
     <entry name="RiverDetail" type="Int"><default>1</default></entry>        <!-- 0 the 13 great rivers (110m), 1 all 460 (50m): cheap either way -->
-    <entry name="RiverWidth" type="Int"><default>80</default></entry>
+    <entry name="RiverWidth" type="Int"><default>50</default></entry>
     <entry name="ShowLakes" type="Bool"><default>false</default></entry>       <!-- lake outlines at the rivers' level, in the river colour -->
     <entry name="LakeFill" type="Int"><default>15</default></entry>            <!-- fill opacity %, 0 outline only -->
     <entry name="ShowLakeNames" type="Bool"><default>false</default></entry>
@@ -166,7 +166,7 @@
     <entry name="SatColor" type="Color"><default>#9fe8ff</default></entry>
     <entry name="SatTrack" type="Bool"><default>true</default></entry>
     <entry name="SatLabels" type="Int"><default>2</default></entry>
-    <entry name="SatLabelSize" type="Int"><default>10</default></entry>
+    <entry name="SatLabelSize" type="Int"><default>7</default></entry>
     <entry name="SatLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="SatTextFollows" type="Bool"><default>true</default></entry>
     <entry name="SatTextColor" type="Color"><default>#9fe8ff</default></entry>
@@ -176,7 +176,7 @@
     <entry name="LaunchWindow" type="Int"><default>2</default></entry>
     <entry name="LaunchColor" type="Color"><default>#ffffff</default></entry>
     <entry name="LaunchLabels" type="Int"><default>2</default></entry>
-    <entry name="LaunchLabelSize" type="Int"><default>10</default></entry>
+    <entry name="LaunchLabelSize" type="Int"><default>7</default></entry>
     <entry name="LaunchLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="LaunchTextFollows" type="Bool"><default>true</default></entry>
     <entry name="LaunchTextColor" type="Color"><default>#ffffff</default></entry>
@@ -184,8 +184,8 @@
     <entry name="LaunchMarkerStyle" type="Int"><default>1</default></entry>
     <entry name="LaunchPictureSize" type="Int"><default>18</default></entry>
     <entry name="NameHalo" type="Int"><default>100</default></entry>
-    <entry name="NameBold" type="Bool"><default>true</default></entry>
-    <entry name="NameCaps" type="Bool"><default>true</default></entry>
+    <entry name="NameBold" type="Bool"><default>false</default></entry>
+    <entry name="NameCaps" type="Bool"><default>false</default></entry>
     <entry name="NameSpacing" type="Int"><default>100</default></entry>
     <!-- state and province names (Natural Earth admin-1 label points) -->
     <entry name="ShowStateNames" type="Bool"><default>false</default></entry>
@@ -234,7 +234,7 @@
     <entry name="StaleHours" type="Int"><default>6</default></entry>
     <entry name="SatTrackLength" type="Int"><default>1</default></entry>
     <entry name="FireLabels" type="Int"><default>1</default></entry>
-    <entry name="FireLabelSize" type="Int"><default>10</default></entry>
+    <entry name="FireLabelSize" type="Int"><default>7</default></entry>
     <entry name="FireLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="FireTextFollows" type="Bool"><default>true</default></entry>
     <entry name="FireTextColor" type="Color"><default>#ff9a60</default></entry>
@@ -247,7 +247,7 @@
     <entry name="TsunamiWatchColor" type="Color"><default>#ffd23f</default></entry>
     <entry name="TsunamiInfoColor" type="Color"><default>#8fb6d6</default></entry>
     <entry name="TsunamiLabels" type="Int"><default>2</default></entry>        <!-- 0 none, 1 threats only, 2 all -->
-    <entry name="TsunamiLabelSize" type="Int"><default>10</default></entry>
+    <entry name="TsunamiLabelSize" type="Int"><default>7</default></entry>
     <entry name="TsunamiLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="TsunamiTextFollows" type="Bool"><default>true</default></entry>
     <entry name="TsunamiTextColor" type="Color"><default>#ffb0b0</default></entry>
@@ -259,14 +259,14 @@
     <entry name="MaritimeInfoColor" type="Color"><default>#ffd23f</default></entry>      <!-- suspicious activity, interference, advisory -->
     <entry name="MaritimeClusterLabels" type="Bool"><default>true</default></entry>   <!-- three or more close together: one label with the count -->
     <entry name="MaritimeLabels" type="Int"><default>1</default></entry>       <!-- 0 none, 1 attacks and worse, 2 all -->
-    <entry name="MaritimeLabelSize" type="Int"><default>10</default></entry>
+    <entry name="MaritimeLabelSize" type="Int"><default>7</default></entry>
     <entry name="MaritimeLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="MaritimeTextFollows" type="Bool"><default>true</default></entry>
     <entry name="MaritimeTextColor" type="Color"><default>#ffd0b0</default></entry>
     <entry name="MaritimePulse" type="Bool"><default>true</default></entry>     <!-- rings from a newly reported attack (PulseNewHours) -->
     <entry name="MaritimeFreshHours" type="Int"><default>24</default></entry>  <!-- an incident counts as fresh (full size, pulsing) for this long -->
     <entry name="FloodLabels" type="Int"><default>1</default></entry>      <!-- 0 none, 1 orange and red, 2 all, 3 red only -->
-    <entry name="FloodLabelSize" type="Int"><default>10</default></entry>
+    <entry name="FloodLabelSize" type="Int"><default>7</default></entry>
     <entry name="FloodLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="FloodTextFollows" type="Bool"><default>true</default></entry>
     <entry name="FloodTextColor" type="Color"><default>#8ec5ff</default></entry>
@@ -284,17 +284,17 @@
     <entry name="CacheStill" type="Bool"><default>true</default></entry>
     <entry name="OnBattery" type="Int"><default>1</default></entry>
     <!-- Borders -->
-    <entry name="ShowBorders" type="Bool"><default>false</default></entry>
+    <entry name="ShowBorders" type="Bool"><default>true</default></entry>
     <entry name="ShowCoast" type="Bool"><default>true</default></entry>
     <entry name="ShowStates" type="Bool"><default>false</default></entry>
-    <entry name="ShowCountryNames" type="Bool"><default>false</default></entry>
+    <entry name="ShowCountryNames" type="Bool"><default>true</default></entry>
     <entry name="NameDensity" type="Int"><default>1</default></entry>
-    <entry name="NameSize" type="Int"><default>10</default></entry>
+    <entry name="NameSize" type="Int"><default>5</default></entry>
     <entry name="NameOpacity" type="Int"><default>85</default></entry>
     <entry name="BorderDetail" type="Int"><default>0</default></entry>
     <entry name="BorderColor" type="Color"><default>#ffffff</default></entry>
-    <entry name="BorderOpacity" type="Int"><default>45</default></entry>
-    <entry name="BorderWidth" type="Int"><default>100</default></entry>
+    <entry name="BorderOpacity" type="Int"><default>35</default></entry>
+    <entry name="BorderWidth" type="Int"><default>30</default></entry>
     <!-- Earth -->
     <entry name="ShowDayNight" type="Bool"><default>true</default></entry>
     <entry name="NightMode" type="Int"><default>0</default></entry>              <!-- 0 the terminator, 1 night everywhere always, 2 night everywhere during your local night -->
@@ -309,15 +309,15 @@
     <entry name="ShowQuakes" type="Bool"><default>true</default></entry>
     <entry name="QuakeFeed" type="Int"><default>1</default></entry>
     <entry name="QuakeSources" type="Int"><default>3</default></entry>        <!-- 1 USGS, 2 EMSC (merged: the same quake within 120 km and 90 s is one) -->
-    <entry name="QuakeColor" type="Color"><default>#ffa640</default></entry>
+    <entry name="QuakeColor" type="Color"><default>#ff5500</default></entry>
     <entry name="QuakeSize" type="Int"><default>100</default></entry>
     <!-- tectonic plate boundaries (PB2002), drawn under the political lines; shown with the Earthquakes settings -->
-    <entry name="ShowPlates" type="Bool"><default>false</default></entry>
-    <entry name="PlateLineColor" type="Color"><default>#ff7a59</default></entry>
-    <entry name="PlateLineOpacity" type="Int"><default>45</default></entry>
-    <entry name="PlateLineWidth" type="Int"><default>100</default></entry>
+    <entry name="ShowPlates" type="Bool"><default>true</default></entry>
+    <entry name="PlateLineColor" type="Color"><default>#ff0000</default></entry>
+    <entry name="PlateLineOpacity" type="Int"><default>25</default></entry>
+    <entry name="PlateLineWidth" type="Int"><default>75</default></entry>
     <!-- oil and gas infrastructure: fixed offshore platforms and refineries (BSEE, OpenStreetMap) -->
-    <entry name="ShowInfra" type="Bool"><default>false</default></entry>
+    <entry name="ShowInfra" type="Bool"><default>true</default></entry>
     <entry name="InfraMode" type="Int"><default>0</default></entry>         <!-- 0 only facilities a storm threatens, 1 all of them -->
     <entry name="InfraPlatforms" type="Bool"><default>true</default></entry>
     <entry name="InfraRefineries" type="Bool"><default>true</default></entry>
@@ -325,7 +325,7 @@
     <entry name="InfraSize" type="Int"><default>4</default></entry>
     <entry name="InfraLabels" type="Int"><default>0</default></entry>        <!-- 0 none, 1 refineries, 2 refineries and named platforms -->
     <entry name="InfraNameThreatened" type="Bool"><default>false</default></entry>
-    <entry name="InfraLabelSize" type="Int"><default>8</default></entry>
+    <entry name="InfraLabelSize" type="Int"><default>7</default></entry>
     <entry name="InfraLabelBold" type="Bool"><default>false</default></entry>
     <entry name="InfraLabelCaps" type="Bool"><default>false</default></entry>
     <entry name="InfraLabelSpacing" type="Int"><default>100</default></entry>
@@ -334,20 +334,20 @@
     <entry name="QuakeLabels" type="Int"><default>2</default></entry>
     <entry name="QuakeLabelMin" type="Int"><default>0</default></entry>
     <entry name="QuakeClusterLabels" type="Bool"><default>true</default></entry>   <!-- three or more close together: the strongest's label, "+N nearby" -->
-    <entry name="QuakeLabelSize" type="Int"><default>10</default></entry>
+    <entry name="QuakeLabelSize" type="Int"><default>7</default></entry>
     <entry name="QuakeLabelPlate" type="Bool"><default>true</default></entry>
     <!-- Volcanoes -->
     <entry name="ShowVolcanoes" type="Bool"><default>false</default></entry>
     <entry name="VolcanoColor" type="Color"><default>#ffb020</default></entry>
     <entry name="VolcanoLabels" type="Int"><default>1</default></entry>
-    <entry name="VolcanoLabelSize" type="Int"><default>9</default></entry>
+    <entry name="VolcanoLabelSize" type="Int"><default>7</default></entry>
     <entry name="VolcanoDetail" type="Bool"><default>true</default></entry>
     <!-- Storms -->
     <entry name="ShowStorms" type="Bool"><default>false</default></entry>
     <entry name="StormColor" type="Color"><default>#ff66cc</default></entry>
     <entry name="StormLabels" type="Int"><default>2</default></entry>
     <entry name="StormUnits" type="Int"><default>0</default></entry>
-    <entry name="StormLabelSize" type="Int"><default>10</default></entry>
+    <entry name="StormLabelSize" type="Int"><default>7</default></entry>
     <entry name="ShowStormCone" type="Bool"><default>true</default></entry>
     <entry name="StormLabelFacilities" type="Bool"><default>true</default></entry>
     <entry name="StormLabelTwoLines" type="Bool"><default>true</default></entry>

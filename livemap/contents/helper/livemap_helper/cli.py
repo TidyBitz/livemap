@@ -19,6 +19,7 @@
   livemap-helper fetch-geoip         download the free DB-IP City Lite database (~20 MB, monthly)
   livemap-helper live-url URL        the YouTube broadcast a channel's /live page shows now (the widget's Live tab)
   livemap-helper sky [--lat --lon]   the weather, sun, moon and tonight's sky at the home place (the widget's Sky tab; Open-Meteo, NOAA SWPC)
+  livemap-helper setup [--what a,b]  fetch what the switched-on layers lack (the wallpaper runs this by itself)
   livemap-helper fetch-maps          download NASA's 12 monthly Blue Marble images + night lights (~35 MB)
       --ocean-from IMAGE             keep the dark ocean of IMAGE (your current wallpaper); needs numpy + pillow
       --hires                        the 21600x10800 monthly set beside the small one, for regions (~330 MB)
@@ -43,6 +44,7 @@ from .clouds import cmd_clouds
 from .quakes import cmd_quakes
 from .coverage import cmd_coverage
 from .feed import cmd_feed
+from .setup import cmd_setup
 from .fetch import cmd_fetch_frame, cmd_fetch_geoip, cmd_fetch_maps, cmd_frame, cmd_frame_state, cmd_make_lights
 from .fires import cmd_fires, cmd_hotspots, cmd_incidents
 from .floods import cmd_floods, cmd_nws_floods
@@ -162,6 +164,8 @@ def main():
         fr.add_argument("--lowres", action="store_true"); fr.set_defaults(fn=fn)   # the 5 400 px maps even when the hi-res set is there
     m = sub.add_parser("fetch-maps"); m.add_argument("--ocean-from"); m.add_argument("--hires", action="store_true")
     m.set_defaults(fn=cmd_fetch_maps)
+    su = sub.add_parser("setup"); su.add_argument("--check", action="store_true"); su.add_argument("--what", default="")
+    su.set_defaults(fn=cmd_setup)
     sy = sub.add_parser("styles"); sy.add_argument("action", choices=["keys", "list", "read", "save", "delete", "export", "import"])
     sy.add_argument("--id"); sy.add_argument("--name"); sy.add_argument("--includes", type=int); sy.add_argument("--values"); sy.add_argument("--path")
     sy.set_defaults(fn=cmd_styles)

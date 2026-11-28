@@ -506,12 +506,19 @@ RowLayout {
     }
     // The health dot: green, every source answers; orange, some do not (the layer still draws from the rest) or
     // one warns; red, none answer; grey, not checked yet.
-    component HealthDot: Rectangle {
+    // The health of a section's sources: grey while the layer is off or nothing is known, a spinner while its
+    // data downloads, green when every source works, orange for a problem, red when none work.
+    component HealthDot: Item {
+        id: dot
         property string worst: ""
-        implicitWidth: Math.round(Kirigami.Units.gridUnit * 0.5); implicitHeight: implicitWidth; radius: implicitWidth / 2
-        color: worst === "ok" ? Kirigami.Theme.positiveTextColor : worst === "warn" ? Kirigami.Theme.neutralTextColor
-             : worst === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
-        QQC2.ToolTip.text: worst === "warn" ? "Some of the sources are not answering, or something is to download" : worst === "error" ? "None of the sources are working" : worst === "ok" ? "Every source working" : "Not checked yet"
+        implicitWidth: Math.round(Kirigami.Units.gridUnit * 0.5); implicitHeight: implicitWidth
+        Rectangle {
+            anchors.fill: parent; radius: width / 2; visible: dot.worst !== "busy"
+            color: dot.worst === "ok" ? Kirigami.Theme.positiveTextColor : dot.worst === "warn" ? Kirigami.Theme.neutralTextColor
+                 : dot.worst === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+        }
+        QQC2.BusyIndicator { anchors.centerIn: parent; width: parent.width * 2; height: width; visible: dot.worst === "busy"; running: visible }
+        QQC2.ToolTip.text: dot.worst === "busy" ? "Downloading this layer's data, or checking its sources" : dot.worst === "off" ? "Off" : dot.worst === "warn" ? "Some of the sources are not answering, or a download failed" : dot.worst === "error" ? "None of the sources are working" : dot.worst === "ok" ? "Every source working" : "Not checked yet"
         QQC2.ToolTip.visible: dotArea.containsMouse
         MouseArea { id: dotArea; anchors.fill: parent; hoverEnabled: true }
     }
@@ -554,13 +561,16 @@ RowLayout {
         readonly property bool open: form.page === title
         visible: open
         readonly property string worst: (function () {
-            var checks = statusLoader.item ? statusLoader.item.checks : [], ok = 0, bad = 0, warn = 0;
+            var checks = statusLoader.item ? statusLoader.item.checks : [], ok = 0, bad = 0, warn = 0, busy = 0;
             for (var i = 0; i < sourceNames.length; i++) {
                 var c = checks.find(function (x) { return x.name === sourceNames[i]; });
                 if (!c) continue;
-                if (c.state === "error") bad++; else if (c.state === "warn") warn++; else ok++;
+                if (c.state === "busy") busy++; else if (c.state === "error") bad++; else if (c.state === "warn") warn++; else ok++;
             }
-            if (ok + bad + warn === 0) return "";
+            if (busy > 0) return "busy";                      // its data is downloading: a spinner, whatever else
+            if (twin !== null && !twin.checked) return "off";   // the layer is off: nothing to report, a grey dot
+            if (ok + bad + warn === 0)                          // nothing known yet: a spinner while the first check runs
+                return statusLoader.item && statusLoader.item.busy && sourceNames.length > 0 ? "busy" : "";
             if (bad > 0) return ok > 0 ? "warn" : "error";
             return warn > 0 ? "warn" : "ok";
         })()
@@ -631,6 +641,10 @@ RowLayout {
         }
     }
     // The data sources a section depends on, with their live state from the Status panel at the bottom.
+    // ". .. ..." behind "checking" and "downloading now", stepping while anything is being checked or fetched
+    property int dotStep: 0
+    readonly property string walkingDots: ".".repeat(1 + dotStep % 3) + "\u2007".repeat(2 - dotStep % 3)
+    Timer { interval: 450; repeat: true; running: statusLoader.item && (statusLoader.item.busy || statusLoader.item.downloading); onTriggered: form.dotStep = (form.dotStep + 1) % 3 }
     component Source: ColumnLayout {
         id: src
         property var names: []
@@ -643,16 +657,14 @@ RowLayout {
                 required property string modelData
                 readonly property var check: src.checks.find(function (c) { return c.name === modelData; }) || null
                 spacing: Kirigami.Units.smallSpacing
-                Rectangle {
-                    implicitWidth: Math.round(Kirigami.Units.gridUnit * 0.5); implicitHeight: implicitWidth; radius: implicitWidth / 2
-                    color: !check ? Kirigami.Theme.disabledTextColor : check.state === "ok" ? Kirigami.Theme.positiveTextColor
-                         : check.state === "warn" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.negativeTextColor
-                }
+                HealthDot { worst: check ? check.state : statusLoader.item && statusLoader.item.busy ? "busy" : "" }   // a spinner beside "checking..."
                 QQC2.Label {
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 26
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-                    text: modelData + (check ? ": " + check.detail : statusLoader.item && statusLoader.item.busy ? ": checking..." : "")
+                    // the dots walk while a check or a download runs, as in a terminal
+                    text: modelData + (check ? ": " + (check.state === "busy" ? check.detail.replace("downloading now", "downloading now" + form.walkingDots) : check.detail)
+                                             : statusLoader.item && statusLoader.item.busy ? ": checking" + form.walkingDots : "")
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
                     opacity: 0.8
@@ -661,9 +673,9 @@ RowLayout {
                 // the fix next to the problem: a source that only needs downloading gets its button right here
                 QQC2.Button {
                     readonly property string command: statusLoader.item ? statusLoader.item.fetchCommand(modelData) : ""
-                    visible: command !== "" && check && check.state !== "ok"
+                    visible: command !== "" && check && check.state !== "ok" && check.state !== "busy"
                     enabled: statusLoader.item && !statusLoader.item.busy
-                    text: statusLoader.item ? statusLoader.item.fetchLabel(modelData) : "Download"
+                    text: statusLoader.item ? statusLoader.item.fetchLabel(modelData) : "Update"
                     icon.name: "download"
                     onClicked: statusLoader.item.run(command)
                 }
@@ -672,12 +684,12 @@ RowLayout {
                     visible: command !== "" && check && check.state === "ok"
                     enabled: statusLoader.item && !statusLoader.item.busy
                     icon.name: "view-refresh"
-                    QQC2.ToolTip.text: "Download again (" + (statusLoader.item ? statusLoader.item.fetchLabel(modelData).replace("Download (", "").replace(")", "") : "") + ")"
+                    QQC2.ToolTip.text: "Fetch the latest files again (" + (statusLoader.item ? statusLoader.item.fetchLabel(modelData).replace(/^\w+ \(/, "").replace(")", "") : "") + ")"
                     QQC2.ToolTip.visible: hovered
                     onClicked: statusLoader.item.run(command)
                 }
                 QQC2.BusyIndicator {
-                    visible: statusLoader.item && statusLoader.item.busy && check && check.state !== "ok" && statusLoader.item.fetchCommand(modelData) !== ""
+                    visible: statusLoader.item && statusLoader.item.busy && check && check.state !== "ok" && check.state !== "busy" && statusLoader.item.fetchCommand(modelData) !== ""
                     running: visible
                     implicitHeight: Kirigami.Units.gridUnit * 1.2; implicitWidth: implicitHeight
                 }
@@ -857,10 +869,10 @@ RowLayout {
             styleExec.connectSource(form.styleCmd("list"));
             if (r.id && source.indexOf("' styles save") >= 0 && !r.kept && r.id.indexOf("history:") !== 0 && r.id !== "user:original") { form.cfg_StyleName = r.id; form.loadStyle(r.id); }
             if (r.id && source.indexOf("' styles import") >= 0) form.applyStyle(r.id);
-            if (r.deleted && r.deleted === form.cfg_StyleName) { form.cfg_StyleName = "builtin:seasonal"; form.loadStyle(form.cfg_StyleName); }
+            if (r.deleted && r.deleted === form.cfg_StyleName) { form.cfg_StyleName = "builtin:classic"; form.loadStyle(form.cfg_StyleName); }
         }
     }
-    Timer { interval: 900; running: true; onTriggered: { styleExec.connectSource(form.styleCmd("keys")); styleExec.connectSource(form.styleCmd("list")); form.loadStyle(form.cfg_StyleName || "builtin:seasonal"); } }
+    Timer { interval: 900; running: true; onTriggered: { styleExec.connectSource(form.styleCmd("keys")); styleExec.connectSource(form.styleCmd("list")); form.loadStyle(form.cfg_StyleName || "builtin:classic"); } }
 
     property var widgetMode: ({})
     // the companion widget, as the helper sees it: installed, on which desktops, and how to get it
@@ -1069,6 +1081,15 @@ RowLayout {
         // The first page: a look (style), the profile, where you are, what part of the world is on screen, and the
         // companion widget. Everything here is a second view of a setting that also has its own page.
         SectionHeader { id: secE; title: "Essentials"; group: ""; twin: null; keywords: "simple basic start style look profile home city where you are frame region fit screen widget"; summary: "The handful of choices most people make; everything else is one click away on the left." }
+        // the first visit: the two things the map cannot guess (shown until a home city is set)
+        Kirigami.InlineMessage {
+            visible: secE.open && form.cfg_HomeCity === ""
+            Layout.fillWidth: true
+            Layout.preferredWidth: form.fieldRoom(x, parent, Kirigami.Units.gridUnit * 40)
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+            type: Kirigami.MessageType.Information
+            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the list beside the map, added under Events widget at the foot of this page."
+        }
         RowLayout {
             visible: secE.open
             Kirigami.FormData.label: "Data:"
@@ -1312,17 +1333,20 @@ RowLayout {
                         text: "Add it to this desktop"; icon.name: "list-add"
                         onClicked: form.widgetRun("--add")
                     }
+                    // Plasma's own Get New Widgets window, opened at the widget's entry (one click from Install);
+                    // the Store page in the browser when the knewstuff tool is not installed
                     QQC2.Button {
                         visible: form.widgetInfo.installed === false
                         text: "Get it from the KDE Store"; icon.name: "get-hot-new-stuff"
-                        onClicked: Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org")
+                        onClicked: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
                     }
+                    Exec { id: knsExec; onNewData: (source, data) => { if (String(data.stdout).indexOf("missing") >= 0) Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org/p/2382952/"); } }
                     QQC2.Label {
                         visible: !!(form.widgetInfo.placed && form.widgetInfo.placed.length > 0)
                         text: "✓ On " + (form.widgetInfo.placed && form.widgetInfo.placed.length > 1 ? form.widgetInfo.placed.length + " desktops" : "this desktop")
                         color: Kirigami.Theme.positiveTextColor
                     }
-                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed (livemap.sh install puts it in with the wallpaper)"; opacity: 0.7 }
+                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed yet - one click from the Store, then add it here"; opacity: 0.7 }
                     QQC2.BusyIndicator { visible: form.widgetBusy; running: visible; implicitHeight: Kirigami.Units.gridUnit * 1.2; implicitWidth: implicitHeight }
                 }
                 QQC2.Label { visible: !!form.widgetInfo.error; text: form.widgetInfo.error || ""; color: Kirigami.Theme.negativeTextColor; wrapMode: Text.Wrap; Layout.fillWidth: true }

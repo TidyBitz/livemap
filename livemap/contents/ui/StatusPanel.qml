@@ -45,7 +45,11 @@ ColumnLayout {
         if (c === "maps") c = "fetch-maps" + (oceanFrom.charAt(0) === "/" ? " --ocean-from '" + oceanFrom.replace(/'/g, "'\\''") + "'" : "");
         return c;
     }
-    function fetchLabel(name) { var c = fetchFor[name] || ""; return c ? "Download (" + (fetchSize[c] || "") + ")" : ""; }
+    // Update, since the data downloads by itself when a layer needs it; the 330 MB hi-res set stays a Download
+    function fetchLabel(name) { var c = fetchFor[name] || ""; return c ? (c === "fetch-maps --hires" ? "Download (" : "Update (") + (fetchSize[c] || "") + ")" : ""; }
+    // while the wallpaper is downloading something, look again every few seconds so the page fills in by itself
+    readonly property bool downloading: checks.some(function (c) { return c.state === "busy"; })
+    Timer { interval: 5000; running: panel.downloading && !panel.busy; repeat: true; onTriggered: panel.check() }
     function report() {
         var out = ["Live World Map " + version + " status, " + new Date().toString()];
         for (var i = 0; i < checks.length; i++)
