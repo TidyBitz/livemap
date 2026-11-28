@@ -24,8 +24,8 @@
     <entry name="FrameEast" type="Int"><default>180</default></entry>
     <entry name="MapDim" type="Int"><default>0</default></entry>
     <!-- Labels (shared look) and ageing -->
-    <entry name="PlateColor" type="Color"><default>#000510</default></entry>
-    <entry name="PlateOpacity" type="Int"><default>60</default></entry>
+    <entry name="PlateColor" type="Color"><default>#ff0000</default></entry>
+    <entry name="PlateOpacity" type="Int"><default>25</default></entry>
     <entry name="TextOpacity" type="Int"><default>100</default></entry>
     <entry name="NetTextColor" type="Color"><default>#e6f7ff</default></entry>
     <entry name="QuakeTextFollows" type="Bool"><default>true</default></entry>
@@ -309,13 +309,13 @@
     <entry name="ShowQuakes" type="Bool"><default>true</default></entry>
     <entry name="QuakeFeed" type="Int"><default>1</default></entry>
     <entry name="QuakeSources" type="Int"><default>3</default></entry>        <!-- 1 USGS, 2 EMSC (merged: the same quake within 120 km and 90 s is one) -->
-    <entry name="QuakeColor" type="Color"><default>#ffa640</default></entry>
+    <entry name="QuakeColor" type="Color"><default>#ff5500</default></entry>
     <entry name="QuakeSize" type="Int"><default>100</default></entry>
     <!-- tectonic plate boundaries (PB2002), drawn under the political lines; shown with the Earthquakes settings -->
     <entry name="ShowPlates" type="Bool"><default>true</default></entry>
     <entry name="PlateLineColor" type="Color"><default>#ff7a59</default></entry>
     <entry name="PlateLineOpacity" type="Int"><default>45</default></entry>
-    <entry name="PlateLineWidth" type="Int"><default>100</default></entry>
+    <entry name="PlateLineWidth" type="Int"><default>75</default></entry>
     <!-- oil and gas infrastructure: fixed offshore platforms and refineries (BSEE, OpenStreetMap) -->
     <entry name="ShowInfra" type="Bool"><default>true</default></entry>
     <entry name="InfraMode" type="Int"><default>0</default></entry>         <!-- 0 only facilities a storm threatens, 1 all of them -->
