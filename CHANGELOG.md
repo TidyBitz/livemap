@@ -24,6 +24,9 @@ release notes written at the time; their dates are the day the version was hande
   sits a clear step lighter than the sea. Cached bases rebuild themselves once.
 
 ### Fixed
+- The widget is never narrower than its Events header: added at Plasma's default size it was, and its rows spilt
+  past the frame; the content is clipped to the frame as well. Its header said "undefined events" and the footer
+  vanished: the 0.49 rename of the desktop flag caught the three places that count the list.
 - The wallpaper's settings page fits a narrow window: notes, long check boxes, the style swatches, the frame
   picker, the wide combo boxes and the label-style row now size themselves to the room the page has, so a
   laptop's Desktop Settings gets a narrower page instead of one cut at the right edge. Kirigami works a wide-mode
