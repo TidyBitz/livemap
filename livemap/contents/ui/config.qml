@@ -1326,17 +1326,20 @@ RowLayout {
                         text: "Add it to this desktop"; icon.name: "list-add"
                         onClicked: form.widgetRun("--add")
                     }
+                    // Plasma's own Get New Widgets window, opened at the widget's entry (one click from Install);
+                    // the Store page in the browser when the knewstuff tool is not installed
                     QQC2.Button {
                         visible: form.widgetInfo.installed === false
                         text: "Get it from the KDE Store"; icon.name: "get-hot-new-stuff"
-                        onClicked: Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org")
+                        onClicked: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
                     }
+                    Exec { id: knsExec; onNewData: (source, data) => { if (String(data.stdout).indexOf("missing") >= 0) Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org/p/2382952/"); } }
                     QQC2.Label {
                         visible: !!(form.widgetInfo.placed && form.widgetInfo.placed.length > 0)
                         text: "✓ On " + (form.widgetInfo.placed && form.widgetInfo.placed.length > 1 ? form.widgetInfo.placed.length + " desktops" : "this desktop")
                         color: Kirigami.Theme.positiveTextColor
                     }
-                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed (livemap.sh install puts it in with the wallpaper)"; opacity: 0.7 }
+                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed yet - one click from the Store, then add it here"; opacity: 0.7 }
                     QQC2.BusyIndicator { visible: form.widgetBusy; running: visible; implicitHeight: Kirigami.Units.gridUnit * 1.2; implicitWidth: implicitHeight }
                 }
                 QQC2.Label { visible: !!form.widgetInfo.error; text: form.widgetInfo.error || ""; color: Kirigami.Theme.negativeTextColor; wrapMode: Text.Wrap; Layout.fillWidth: true }

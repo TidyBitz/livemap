@@ -15,7 +15,8 @@ release notes written at the time; their dates are the day the version was hande
   user-facing message tells you to run a command any more. Countries, rivers, tectonic plates and oil and gas
   are on by default, wildfires off, and every event label starts at 7 px.
 - The settings sidebar's dot is grey while a layer is off, instead of orange for data it does not need.
-- The Essentials page opens with a welcome note until a home city is set.
+- The Essentials page opens with a welcome note until a home city is set, and its Store button opens Plasma's own
+  Get New Widgets window at the widget's entry (the Store page in the browser where that tool is missing).
 - The rain radar's base map shows water: lakes are painted back over the land (Natural Earth's countries cover
   their lakes, so the Great Lakes were land and Chicago looked landlocked), the main rivers are drawn, and land
   sits a clear step lighter than the sea. Cached bases rebuild themselves once.
