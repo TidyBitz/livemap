@@ -4,7 +4,7 @@ import math
 import os
 import time
 
-from .common import BORDERS, DATA, UA, _age, _http, emit, fetch_json, read_layers_str
+from .common import BORDERS, DATA, NE, UA, _age, _http, download, emit, fetch_json, read_layers_str
 
 # RainViewer collects the public radar composites of the national weather services (NEXRAD in the US, the
 # European services, Japan, Australia, Canada, parts of Latin America and Asia) into one world mosaic, a frame
@@ -22,7 +22,7 @@ FRAMES = 7                                        # an hour: six steps of ten mi
 ZOOM = 6                                          # 3 x 3 tiles at zoom 6: about 1 500 km across at mid-latitudes
 INDEX_KEEP = 5 * 60
 TILE_KEEP = 3 * 3600                              # a frame older than this leaves the folder
-RENDER = 2                                        # bumped when a frame's drawing changes: cached frames are rebuilt once
+RENDER = 3                                        # bumped when a frame's drawing changes: cached frames are rebuilt once
 
 RADAR = DATA / "radar"
 RADAR_INDEX = DATA / "radar-index.json"
@@ -73,30 +73,50 @@ def frames_of(index, count=FRAMES):
     return past[-count:] + cast[:3], len(cast[:3])
 
 
+def _lakes_file():
+    """The lakes file the wallpaper has (its Rivers layer fetches one at its detail level), else the 50 m one,
+    fetched once; None when offline without any."""
+    for name in ("ne_10m_lakes", "ne_50m_lakes", "ne_110m_lakes"):
+        if (BORDERS / (name + ".geojson")).exists():
+            return name + ".geojson"
+    try:
+        download(NE + "ne_50m_lakes.geojson", BORDERS / "ne_50m_lakes.geojson")
+        return "ne_50m_lakes.geojson"
+    except Exception:
+        return None
+
+
+WATER, LAND = (9, 18, 34, 255), (42, 52, 64, 255)      # the box: a blue-black sea, land a clear step lighter
+
+
 def _basemap(west, south, east, north, size):
-    """A dark base for the box: land, borders and coasts from the Natural Earth files the wallpaper already has,
-    drawn in Web Mercator so the radar tiles land on it exactly."""
+    """A dark base for the box: sea, land, lakes, the main rivers, borders and coasts from the Natural Earth
+    files the wallpaper already has, drawn in Web Mercator so the radar tiles land on it exactly. Natural
+    Earth's countries cover their lakes as land (the Great Lakes are inside the United States and Canada), so
+    the lakes are painted back as water on top, islands in them as land again."""
     from PIL import Image, ImageDraw
-    im = Image.new("RGBA", (size, size), (10, 16, 26, 255))
+    im = Image.new("RGBA", (size, size), WATER)
     draw = ImageDraw.Draw(im)
     n_w, n_s = _merc(north), _merc(south)
 
     def to_px(lon, lat):
         return ((lon - west) / (east - west) * size, (_merc(lat) - n_w) / (n_s - n_w) * size)
 
-    def rings(path):
+    def rings(path, max_rank=None):
         try:
             d = json.loads((BORDERS / path).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
         for f in d.get("features", []):
+            if max_rank is not None and int((f.get("properties") or {}).get("scalerank") or 0) > max_rank:
+                continue
             g = f.get("geometry") or {}
             t, c = g.get("type"), g.get("coordinates") or []
             polys = c if t == "MultiPolygon" else [c] if t == "Polygon" else []
             lines = c if t == "MultiLineString" else [c] if t == "LineString" else []
             for poly in polys:
-                for ring in poly:
-                    yield "fill", ring
+                for i, ring in enumerate(poly):
+                    yield ("fill" if i == 0 else "hole"), ring
             for line in lines:
                 yield "line", line
 
@@ -106,12 +126,23 @@ def _basemap(west, south, east, north, size):
 
     for kind, ring in rings("ne_50m_admin_0_countries.geojson"):
         if kind == "fill" and len(ring) >= 3 and touches(ring):
-            draw.polygon([to_px(p[0], p[1]) for p in ring], fill=(34, 44, 56, 255))   # Pillow clips what falls outside
-    for path, colour in (("ne_50m_admin_1_states_provinces_lines.geojson", (62, 72, 86, 255)), ("ne_50m_admin_0_boundary_lines_land.geojson", (110, 118, 130, 255)),
-                         ("ne_50m_coastline.geojson", (120, 140, 160, 255))):
-        for kind, line in rings(path):
+            draw.polygon([to_px(p[0], p[1]) for p in ring], fill=LAND)   # Pillow clips what falls outside
+    lakes = _lakes_file()
+    if lakes:
+        for kind, ring in rings(lakes, max_rank=7):
+            if kind in ("fill", "hole") and len(ring) >= 3 and touches(ring):
+                draw.polygon([to_px(p[0], p[1]) for p in ring], fill=WATER if kind == "fill" else LAND)
+    for path, colour, rank in (("ne_50m_admin_1_states_provinces_lines.geojson", (66, 76, 90, 255), None),
+                               ("ne_50m_rivers_lake_centerlines.geojson", (58, 92, 136, 255), 5),      # over the state lines many of them are
+                               ("ne_50m_admin_0_boundary_lines_land.geojson", (112, 120, 132, 255), None),
+                               ("ne_50m_coastline.geojson", (96, 124, 156, 255), None)):
+        for kind, line in rings(path, max_rank=rank):
             if kind == "line" and len(line) >= 2 and touches(line):
                 draw.line([to_px(p[0], p[1]) for p in line], fill=colour, width=1)
+    if lakes:                                                  # the lakes' own shores, like the coast
+        for kind, ring in rings(lakes, max_rank=5):
+            if kind == "fill" and len(ring) >= 3 and touches(ring):
+                draw.line([to_px(p[0], p[1]) for p in ring], fill=(70, 96, 128, 255), width=1)
     return im
 
 
