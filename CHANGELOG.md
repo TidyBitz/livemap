@@ -6,6 +6,16 @@ release notes written at the time; their dates are the day the version was hande
 ## 0.50 - unreleased
 
 ### Changed
+- A first start that works: the map opens on the shipped classic Blue Marble, framed on where people live and
+  filling the screen, and fetches what it needs by itself - the seasonal maps and the border data on the first
+  start, and later whatever a layer you switch on needs (plates, rivers, the GeoIP database, the oil and gas
+  infrastructure). The desktop says what is downloading bottom-right; in the settings the layer's sidebar dot
+  spins, its source line says "downloading now", green when it lands, orange if it failed (tried again after six
+  hours). The Download buttons are Update now; only the 330 MB hi-res set is still a download of your own. No
+  user-facing message tells you to run a command any more. Countries, rivers, tectonic plates and oil and gas
+  are on by default, wildfires off, and every event label starts at 7 px.
+- The settings sidebar's dot is grey while a layer is off, instead of orange for data it does not need.
+- The Essentials page opens with a welcome note until a home city is set.
 - The rain radar's base map shows water: lakes are painted back over the land (Natural Earth's countries cover
   their lakes, so the Great Lakes were land and Chicago looked landlocked), the main rivers are drawn, and land
   sits a clear step lighter than the sea. Cached bases rebuild themselves once.

@@ -187,7 +187,7 @@ def cmd_net(args):
         maxminddb = None
         note = "install the python 'maxminddb' module (python3-maxminddb / python-maxminddb)."
     if maxminddb and not GEOIP.exists():
-        note = "no GeoIP database yet - Status > Update GeoIP database, or run: livemap-helper fetch-geoip"
+        note = "no GeoIP database yet - it downloads by itself while Network activity is on"
     elif maxminddb:
         try:
             with maxminddb.open_database(str(GEOIP)) as reader:

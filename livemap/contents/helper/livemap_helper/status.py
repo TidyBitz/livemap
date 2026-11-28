@@ -121,7 +121,7 @@ def chk_pictures():
 def chk_night():
     f, png = DATA / "night.jpg", DATA / "lights.png"
     if png.exists() and not (DATA / "night-hires.jpg").exists():
-        return "warn", "lights.png (4 096 px) only: a region's lights are soft - press Download to keep NASA's 13 500 px night picture for them"
+        return "warn", "lights.png (4 096 px) only: a region's lights are soft - press Update to keep NASA's 13 500 px night picture for them"
     if png.exists():
         return "ok", "lights.png present (%.1f MB): lights glow over the dimmed map" % (png.stat().st_size / 1e6)
     if f.exists():
@@ -136,7 +136,7 @@ def chk_geoip():
     except ImportError:
         return "error", "python module 'maxminddb' is missing - sudo dnf install python3-maxminddb"
     if not GEOIP.exists():
-        return "error", "no database yet - press 'Update GeoIP database' (or run: livemap-helper fetch-geoip)"
+        return "error", "no database yet - it downloads by itself while Network activity is on"
     with maxminddb.open_database(str(GEOIP)) as r:
         meta = r.metadata()
     import time
@@ -209,6 +209,12 @@ def wallpaper_log():
            ["(nothing from the wallpaper in the journal in the last 3 hours)"]
 
 
+# which automatic download (setup.py) each downloadable source belongs to
+DOWNLOAD_OF = {"Seasonal maps (NASA Blue Marble)": "maps", "City lights (NASA Black Marble)": "maps",
+               "Borders (Natural Earth)": "borders", "Plate boundaries (PB2002)": "borders",
+               "GeoIP database (DB-IP)": "geoip", "Oil and gas infrastructure (BSEE, OpenStreetMap)": "infrastructure"}
+
+
 def status_jobs(offline=False, feed="4.5_day"):
     """The checks, in the order the settings page shows them: (name, callable). The names are what the settings
     sections and contents/data/sources.json refer to."""
@@ -240,4 +246,13 @@ def cmd_status(args):
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         checks = list(pool.map(run, jobs))
+    # a download the wallpaper started by itself: "busy" beside the source while it runs, the reason when it failed
+    from .setup import SIZE, running, read_state
+    run_now, failed = running(), read_state().get("failed") or {}
+    for c in checks:
+        what = DOWNLOAD_OF.get(c["name"])
+        if what in run_now:
+            c["state"], c["detail"] = "busy", "downloading now (%s) - this page fills in when it lands" % SIZE[what]
+        elif what in failed and c["state"] != "ok":
+            c["detail"] += " - the automatic download failed: %s; tried again within six hours, or press Update" % failed[what]
     emit({"version": VERSION, "checks": checks, "log": wallpaper_log()})

@@ -92,7 +92,7 @@ def make_lights():
 
 def cmd_make_lights(_args):
     if not (DATA / "night.jpg").exists():
-        sys.exit("night.jpg is missing - run: livemap-helper fetch-maps")
+        sys.exit("the night lights are not downloaded yet (Settings > Status > Download)")
     share = make_lights()
     print("Wrote %s (%.1f%% of the map is lit)" % (DATA / "lights.png", share * 100))
 
@@ -142,7 +142,7 @@ def draw_land(n, so, w, e, width, height, land, ocean, detail="50m"):
     if not f.exists():
         f = BORDERS / "ne_110m_admin_0_countries.geojson"
     if not f.exists():
-        raise ValueError("the border data is missing - press 'Download border data' in the settings first")
+        raise ValueError("the border data is missing - it downloads by itself while a layer that needs it is on")
     im = Image.new("RGB", (width, height), ocean)
     d = ImageDraw.Draw(im)
     sx, sy = width / (e - w), height / (n - so)
@@ -263,7 +263,7 @@ def cmd_fetch_frame(args):
             if not src.exists() or not use_hires(args):
                 src = DATA / "base" / ("%02d.jpg" % i)
             if not src.exists():
-                sys.exit("month %02d is missing - run: livemap-helper fetch-maps" % i)
+                sys.exit("the seasonal maps are not downloaded yet - they download on the first start; Settings > Status has the button (month %02d)" % i)
             crop_world_image(src, n, so, w, e, width, height).save(dest / ("base%02d.jpg" % i), quality=90)
             print("  month %02d cropped from %s" % (i, src.name))
             frame_progress(i, 13, "month %02d" % i)

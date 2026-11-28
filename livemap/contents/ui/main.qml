@@ -33,6 +33,55 @@ WallpaperItem {
     }
 
     // ---- performance and power ------------------------------------------------
+    // ---- the data a layer needs, fetched by itself (helper: setup.py) ---------------------------------------
+    // What the switched-on layers lack is checked at start, when a switch changes and every ten minutes; the
+    // helper fetches it and keeps the clock (a failed download waits six hours). The desktop says what is being
+    // fetched bottom-right; the settings page says it beside the source and in the sidebar. The first start
+    // always fetches the seasonal maps and the border data, whatever is on.
+    readonly property string helperPath: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
+    function want(on, w) { return on ? w : "" }
+    readonly property string wantedData: [
+        want(mapStyle === 0, "maps"),
+        want(cfg.ShowBorders || cfg.ShowCoast || cfg.ShowRivers || cfg.ShowLakes || cfg.ShowTimeZones || cfg.ShowPlates || cfg.ShowCountryNames || cfg.ShowStateNames || cfg.ShowCapitals, "borders"),
+        want(cfg.ShowNetwork, "geoip"),
+        want(cfg.ShowInfra, "infrastructure")
+    ].filter(function (w) { return w !== ""; }).join(",")
+    property string setupNote: ""
+    readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
+    onWantedDataChanged: setupSoon.restart()
+    Timer { id: setupSoon; interval: 2500; running: true; onTriggered: root.setupCheck() }
+    Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: root.setupCheck() }
+    function setupCheck() { setupExec.connectSource("python3 '" + root.helperPath + "' setup --check --what '" + root.wantedData + "' # " + Date.now()) }
+    function setupNames(list) { return list.map(function (w) { return root.setupLabel[w] || w; }).join(", ") }
+    Exec {
+        id: setupExec
+        onNewData: (source, data) => {
+            var r;
+            try { r = JSON.parse(data.stdout); } catch (e) { console.warn("livemap setup:", String(data.stderr).trim().split("\n").pop()); return; }
+            if (source.indexOf(" --check ") > 0) {
+                var need = r.needed || [];
+                if (need.length > 0) {
+                    var sizes = need.map(function (w) { return (r.size || {})[w] || ""; }).filter(function (x) { return x !== ""; }).join(" + ");
+                    root.setupNote = "Downloading " + root.setupNames(need) + (sizes ? " (" + sizes + ")" : "") + " - a minute or two, the map fills in by itself";
+                    setupExec.connectSource("python3 '" + root.helperPath + "' setup --what '" + need.join(",") + "' # " + Date.now());
+                } else if ((r.running || []).length > 0) {
+                    root.setupNote = "Downloading " + root.setupNames(r.running) + " - a minute or two, the map fills in by itself";
+                } else {
+                    var failed = Object.keys(r.failed || {});
+                    root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
+                }
+                return;
+            }
+            var done = r.done || [], failed = Object.keys(r.failed || {});
+            console.warn("livemap setup: fetched", JSON.stringify(done), "failed", JSON.stringify(r.failed || {}));
+            if (done.indexOf("maps") >= 0) { root.seasonalOk = true; root.lightsPng = true; }
+            if (done.indexOf("borders") >= 0) { borderLoader.source = ""; borderLoader.source = "BorderLayer.qml"; plateLoader.source = ""; plateLoader.source = "PlateLayer.qml"; }
+            if (done.indexOf("geoip") >= 0) { netLoader.source = ""; netLoader.source = "NetLayer.qml"; }
+            if (done.indexOf("infrastructure") >= 0) { infraLoader.source = ""; infraLoader.source = "InfraLayer.qml"; }
+            root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
+        }
+    }
+
     // fps 0 means "frozen": no animation clocks run, so the desktop is not redrawn at all
     // between data updates. saving: 0 normal, 1 paused + slow polling, 2 plain map only.
     Loader {
@@ -124,7 +173,8 @@ WallpaperItem {
     onWantSeasonalChanged: seasonalOk = true
     property bool lightsPng: true        // lights.png (just the lights) first, NASA's plain night.jpg as fallback
     onDataDirChanged: seasonalOk = true
-    readonly property string fallbackUrl: cfg.BaseImage === "" ? ""
+    // the whole-world picture used when the seasonal maps are not there: the user's own, else the shipped classic
+    readonly property string fallbackUrl: cfg.BaseImage === "" ? classicUrl
         : (cfg.BaseImage.charAt(0) === "/" ? "file://" + cfg.BaseImage : cfg.BaseImage)
     function monthUrl(m, n) { return dataDir + "/base" + again(n || 0) + (m < 10 ? "0" : "") + m + ".jpg" }
 
@@ -766,7 +816,8 @@ WallpaperItem {
         id: hints
         readonly property real unit: Math.max(1, root.width / 1920)
         readonly property var lines: [
-            cfg.Seasonal && !root.seasonalOk ? "Seasonal maps not downloaded (showing the fallback image)" : "",
+            cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
+            root.setupNote,
             lights.wanted && lights.status === Image.Error ? "City lights not downloaded" : "",
             root.frameNote,
             borderLoader.item && borderLoader.item.hint !== "" ? borderLoader.item.hint : "",
@@ -878,6 +929,6 @@ WallpaperItem {
         color: "#9fb4d0"
         font.pixelSize: 16
         horizontalAlignment: Text.AlignHCenter
-        text: "Live World Map\nPick a base image in the wallpaper settings,\nor run:  livemap-helper fetch-maps"
+        text: "Live World Map\nThe map picture is missing - Settings > Status downloads it"
     }
 }

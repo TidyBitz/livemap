@@ -211,15 +211,14 @@ def cmd_infrastructure(_args):
         d = json.loads(INFRA.read_text(encoding="utf-8"))
         emit({"platforms": d.get("platforms", []), "refineries": d.get("refineries", []), "at": d.get("at", 0), "note": ""})
     except (OSError, ValueError):
-        emit({"platforms": [], "refineries": [], "note": "Oil and gas infrastructure: no data yet - press Download in the settings, "
-                                                          "or run: livemap-helper fetch-infrastructure"})
+        emit({"platforms": [], "refineries": [], "note": "Oil and gas infrastructure: no data yet - it downloads by itself while the layer is on"})
 
 
 def chk_infrastructure():
     try:
         d = json.loads(INFRA.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return "warn", "not downloaded - press Download (or run: livemap-helper fetch-infrastructure); a minute or two"
+        return "warn", "not downloaded - it downloads by itself while Oil and gas infrastructure is on; a minute or two"
     age = (time.time() - d.get("at", 0)) / 86400
     extra = "; incomplete, download again: " + "; ".join(d["problems"]) if d.get("problems") else ""
     regions = (("Gulf of Mexico", -100, 18, -80, 31), ("North Sea", -5, 50, 12, 65), ("Mediterranean", -6, 30, 37, 46),
@@ -339,22 +338,21 @@ def cmd_plates(_args):
     """Tectonic plate boundaries as flat polylines for the wallpaper (same shape as `borders`)."""
     lines = _lines(PLATES_FILE, 0.0)
     emit({"plates": lines or [],
-          "note": "" if lines is not None else "Plate boundaries: no data yet - press 'Download border data' in the "
-                                               "settings, or run: livemap-helper fetch-borders"})
+          "note": "" if lines is not None else "Plate boundaries: no data yet - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)"})
 
 
 def chk_plates():
     f = BORDERS / (PLATES_FILE + ".geojson")
     if f.exists():
         return "ok", "PB2002 plate boundaries (%.1f MB)" % (f.stat().st_size / 1e6)
-    return "warn", "not downloaded - press 'Download border data' (or run: livemap-helper fetch-borders)"
+    return "warn", "not downloaded - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)"
 
 
 def cmd_where_city(args):
     """Offline city search in Natural Earth's populated places (about 7 000 towns and cities), for the home setting."""
     f = BORDERS / "ne_10m_populated_places_simple.geojson"
     if not f.exists():
-        emit({"places": [], "note": "No city list yet - press 'Download border data' in the Status section first"})
+        emit({"places": [], "note": "No city list yet - the border data downloads by itself while a layer that needs it is on"})
         return
     q = _plain(args.query.strip())
     hits = []
@@ -376,4 +374,4 @@ def chk_borders():
     if len(have) == len(NE_FILES):
         mb = sum((BORDERS / (n + ".geojson")).stat().st_size for n in have) / 1e6
         return "ok", "%d of %d Natural Earth layers (%.1f MB)" % (len(have), len(NE_FILES), mb)
-    return "warn", "%d of %d layers - press 'Download border data' (or run: livemap-helper fetch-borders)" % (len(have), len(NE_FILES))
+    return "warn", "%d of %d layers - it downloads by itself while a layer that needs it is on (Settings > Status if it does not)" % (len(have), len(NE_FILES))

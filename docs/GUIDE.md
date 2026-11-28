@@ -49,12 +49,15 @@ Widgets* as **Live World Map Events**.
 
 ### First run: the downloads
 
-Nothing is bundled but the code, so the map starts as a dark Earth with the live layers on it and a note in
-the corner saying what is missing (the one notice the corner still carries). Right-click the desktop > *Configure Desktop and Wallpaper*; every
-section that needs a download has a **Download** button on its source line (and a green dot once it is
-there). In the order you will want them:
+Only the classic Blue Marble is bundled, so the map starts on that, with the live layers on it, and fetches the
+rest by itself: on the first start the seasonal maps and the border data (about 50 MB, a minute or two, with a
+line in the corner while it runs), and later whatever a layer you switch on needs - tick Network activity and
+the GeoIP database arrives. In the settings, a layer whose data is downloading shows a spinner in the sidebar
+and "downloading now" beside its source; green once it is there, orange if the download failed (it is tried
+again after six hours, or press **Update**, which also fetches the latest files for data you already have). The
+one download left to you is the hi-res seasonal set, 330 MB, on the Map page. What there is:
 
-| Download | Where | Size | What it gives you |
+| Data | Where | Size | What it gives you |
 |---|---|---|---|
 | Seasonal maps and city lights | Map | 35 MB | NASA's 12 monthly Blue Marble images and the Black Marble night picture - the base map and the city lights |
 | Border data | Countries | 12 MB | Coastlines, borders, rivers, country and state names, capitals and cities, time zones, plate boundaries - everything vector |
