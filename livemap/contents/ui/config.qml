@@ -641,6 +641,10 @@ RowLayout {
         }
     }
     // The data sources a section depends on, with their live state from the Status panel at the bottom.
+    // ". .. ..." behind "checking" and "downloading now", stepping while anything is being checked or fetched
+    property int dotStep: 0
+    readonly property string walkingDots: ".".repeat(1 + dotStep % 3) + "\u2007".repeat(2 - dotStep % 3)
+    Timer { interval: 450; repeat: true; running: statusLoader.item && (statusLoader.item.busy || statusLoader.item.downloading); onTriggered: form.dotStep = (form.dotStep + 1) % 3 }
     component Source: ColumnLayout {
         id: src
         property var names: []
@@ -658,7 +662,9 @@ RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 26
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 28
-                    text: modelData + (check ? ": " + check.detail : statusLoader.item && statusLoader.item.busy ? ": checking..." : "")
+                    // the dots walk while a check or a download runs, as in a terminal
+                    text: modelData + (check ? ": " + (check.state === "busy" ? check.detail.replace("downloading now", "downloading now" + form.walkingDots) : check.detail)
+                                             : statusLoader.item && statusLoader.item.busy ? ": checking" + form.walkingDots : "")
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
                     opacity: 0.8
