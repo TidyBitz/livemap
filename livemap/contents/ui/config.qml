@@ -653,7 +653,7 @@ RowLayout {
                 required property string modelData
                 readonly property var check: src.checks.find(function (c) { return c.name === modelData; }) || null
                 spacing: Kirigami.Units.smallSpacing
-                HealthDot { worst: !check ? "" : check.state }
+                HealthDot { worst: check ? check.state : statusLoader.item && statusLoader.item.busy ? "busy" : "" }   // a spinner beside "checking..."
                 QQC2.Label {
                     Layout.fillWidth: true
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 26
