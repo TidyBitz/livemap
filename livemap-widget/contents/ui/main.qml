@@ -539,10 +539,14 @@ PlasmoidItem {
     Plasmoid.backgroundHints: onDesktop ? PlasmaCore.Types.NoBackground : PlasmaCore.Types.DefaultBackground
     fullRepresentation: Item {
         id: full
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 22 + frame.fixedMargins.left + frame.fixedMargins.right
+        // never narrower than the Events header row (count, two combos, Groups, two buttons): added at Plasma's
+        // default size, a widget narrower than that spilt its rows past the frame
+        readonly property real headWidth: eventsHeader.implicitWidth + Kirigami.Units.largeSpacing * 2
+        Layout.minimumWidth: Math.max(Kirigami.Units.gridUnit * 22, headWidth) + frame.fixedMargins.left + frame.fixedMargins.right
         Layout.minimumHeight: Kirigami.Units.gridUnit * 18 + frame.fixedMargins.top + frame.fixedMargins.bottom
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 26 + frame.fixedMargins.left + frame.fixedMargins.right
+        Layout.preferredWidth: Math.max(Kirigami.Units.gridUnit * 26, headWidth) + frame.fixedMargins.left + frame.fixedMargins.right
         Layout.preferredHeight: Kirigami.Units.gridUnit * 28 + frame.fixedMargins.top + frame.fixedMargins.bottom
+        clip: true
         readonly property real restOpacity: Math.max(5, Math.min(100, Plasmoid.configuration.IdleOpacity || 100)) / 100
         readonly property bool fades: root.onDesktop && Plasmoid.configuration.FadeIdle && restOpacity < 1
         property bool idle: false
@@ -577,8 +581,9 @@ PlasmoidItem {
                 Layout.fillWidth: true; Layout.fillHeight: true
                 spacing: Kirigami.Units.smallSpacing
                 RowLayout {
+                    id: eventsHeader
                     Layout.fillWidth: true
-                    PC3.Label { text: root.inFront.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
+                    PC3.Label { text: root.shown.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
                     PC3.ComboBox {                            // the groups already sort by kind; "By kind" (2) reads as newest first
                         Layout.fillWidth: true
                         model: ["Newest first", "Most severe first", "Soonest launch first"]
@@ -634,7 +639,7 @@ PlasmoidItem {
                 PC3.Label { visible: root.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.problem; color: Kirigami.Theme.negativeTextColor }
                 PC3.Label { visible: root.problems.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; opacity: 0.7; text: root.problems.join("; ") }
                 PlasmaExtras.PlaceholderMessage {
-                    visible: root.inFront.length === 0 && !root.busy && !root.pastBusy && root.problem === ""
+                    visible: root.shown.length === 0 && !root.busy && !root.pastBusy && root.problem === ""
                     Layout.fillWidth: true; Layout.fillHeight: true
                     iconName: root.range > 0 ? "view-history" : "globe"
                     text: root.range > 0 ? "Nothing in this range" : "No events yet"
@@ -643,7 +648,7 @@ PlasmoidItem {
                 }
                 PC3.ScrollView {
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    visible: root.inFront.length > 0 || root.hiddenKinds.length > 0
+                    visible: root.shown.length > 0 || root.hiddenKinds.length > 0
                     ListView {
                         id: list
                         model: root.rows
