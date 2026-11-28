@@ -5,6 +5,11 @@ release notes written at the time; their dates are the day the version was hande
 
 ## 0.50 - unreleased
 
+### Changed
+- The rain radar's base map shows water: lakes are painted back over the land (Natural Earth's countries cover
+  their lakes, so the Great Lakes were land and Chicago looked landlocked), the main rivers are drawn, and land
+  sits a clear step lighter than the sea. Cached bases rebuild themselves once.
+
 ### Fixed
 - The wallpaper's settings page fits a narrow window: notes, long check boxes, the style swatches, the frame
   picker, the wide combo boxes and the label-style row now size themselves to the room the page has, so a
