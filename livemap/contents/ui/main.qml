@@ -48,6 +48,8 @@ WallpaperItem {
     ].filter(function (w) { return w !== ""; }).join(",")
     property string setupNote: ""
     readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
+    readonly property var setupMb: ({ maps: 35, borders: 12, geoip: 20, infrastructure: 3 })
+    readonly property bool setupRunning: setupNote.indexOf("Downloading") === 0     // the layers' own "not downloaded" lines wait
     onWantedDataChanged: setupSoon.restart()
     Timer { id: setupSoon; interval: 2500; running: true; onTriggered: root.setupCheck() }
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: root.setupCheck() }
@@ -61,11 +63,11 @@ WallpaperItem {
             if (source.indexOf(" --check ") > 0) {
                 var need = r.needed || [];
                 if (need.length > 0) {
-                    var sizes = need.map(function (w) { return (r.size || {})[w] || ""; }).filter(function (x) { return x !== ""; }).join(" + ");
-                    root.setupNote = "Downloading " + root.setupNames(need) + (sizes ? " (" + sizes + ")" : "") + " - a minute or two, the map fills in by itself";
+                    var mb = need.reduce(function (t, w) { return t + (root.setupMb[w] || 0); }, 0);
+                    root.setupNote = "Downloading " + (need.length > 1 ? "the map data" : root.setupNames(need)) + (mb ? " (about " + mb + " MB)" : "") + " - a minute or two";
                     setupExec.connectSource("python3 '" + root.helperPath + "' setup --what '" + need.join(",") + "' # " + Date.now());
                 } else if ((r.running || []).length > 0) {
-                    root.setupNote = "Downloading " + root.setupNames(r.running) + " - a minute or two, the map fills in by itself";
+                    root.setupNote = "Downloading " + root.setupNames(r.running) + " - a minute or two";
                 } else {
                     var failed = Object.keys(r.failed || {});
                     root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
@@ -818,11 +820,11 @@ WallpaperItem {
         readonly property var lines: [
             cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
             root.setupNote,
-            lights.wanted && lights.status === Image.Error ? "City lights not downloaded" : "",
+            lights.wanted && lights.status === Image.Error && !root.setupRunning ? "City lights not downloaded yet" : "",
             root.frameNote,
-            borderLoader.item && borderLoader.item.hint !== "" ? borderLoader.item.hint : "",
-            plateLoader.item && plateLoader.item.hint !== "" ? plateLoader.item.hint : "",
-            infraLoader.item && infraLoader.item.hint !== "" ? infraLoader.item.hint : "",
+            borderLoader.item && borderLoader.item.hint !== "" && !root.setupRunning ? borderLoader.item.hint : "",
+            plateLoader.item && plateLoader.item.hint !== "" && !root.setupRunning ? plateLoader.item.hint : "",
+            infraLoader.item && infraLoader.item.hint !== "" && !root.setupRunning ? infraLoader.item.hint : "",
             stormLoader.item && stormLoader.item.hint !== "" ? stormLoader.item.hint : "",
             fireLoader.item && fireLoader.item.hint !== "" ? fireLoader.item.hint : "",
             floodLoader.item && floodLoader.item.hint !== "" ? floodLoader.item.hint : "",
