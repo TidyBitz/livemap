@@ -518,7 +518,7 @@ RowLayout {
                  : dot.worst === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
         }
         QQC2.BusyIndicator { anchors.centerIn: parent; width: parent.width * 2; height: width; visible: dot.worst === "busy"; running: visible }
-        QQC2.ToolTip.text: dot.worst === "busy" ? "Downloading this layer's data" : dot.worst === "off" ? "Off" : dot.worst === "warn" ? "Some of the sources are not answering, or a download failed" : dot.worst === "error" ? "None of the sources are working" : dot.worst === "ok" ? "Every source working" : "Not checked yet"
+        QQC2.ToolTip.text: dot.worst === "busy" ? "Downloading this layer's data, or checking its sources" : dot.worst === "off" ? "Off" : dot.worst === "warn" ? "Some of the sources are not answering, or a download failed" : dot.worst === "error" ? "None of the sources are working" : dot.worst === "ok" ? "Every source working" : "Not checked yet"
         QQC2.ToolTip.visible: dotArea.containsMouse
         MouseArea { id: dotArea; anchors.fill: parent; hoverEnabled: true }
     }
@@ -569,7 +569,8 @@ RowLayout {
             }
             if (busy > 0) return "busy";                      // its data is downloading: a spinner, whatever else
             if (twin !== null && !twin.checked) return "off";   // the layer is off: nothing to report, a grey dot
-            if (ok + bad + warn === 0) return "";
+            if (ok + bad + warn === 0)                          // nothing known yet: a spinner while the first check runs
+                return statusLoader.item && statusLoader.item.busy && sourceNames.length > 0 ? "busy" : "";
             if (bad > 0) return ok > 0 ? "warn" : "error";
             return warn > 0 ? "warn" : "ok";
         })()
