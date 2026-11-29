@@ -426,9 +426,9 @@ WallpaperItem {
                 }
             }
             // -- clouds (remote, refreshed every three hours; stitched locally from the satellites as fallback) --
-            // the widget can switch the clouds off or set their opacity on top of the settings (mode.json)
-            readonly property bool cloudsWanted: cfg.ShowClouds && root.mode.clouds !== false
-            readonly property real cloudOpacity: (root.mode.cloud_opacity !== undefined && root.mode.cloud_opacity !== null ? root.mode.cloud_opacity : cfg.CloudOpacity) / 100
+            // the settings alone: the widget's switch and slider write these settings now (0.50), not an override
+            readonly property bool cloudsWanted: cfg.ShowClouds
+            readonly property real cloudOpacity: cfg.CloudOpacity / 100
             Loader {
                 id: cloudWatch
                 active: still.cloudsWanted && cfg.CloudSource !== 2

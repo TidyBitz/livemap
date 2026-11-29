@@ -361,7 +361,15 @@ PlasmoidItem {
                 try { root.mode = JSON.parse(data.stdout); } catch (e) {}
                 refreshMode();
             } else if (source.indexOf('" power ') >= 0) {
-                try { root.mode = JSON.parse(data.stdout).mode || ({}); } catch (e) {}
+                try {
+                    var pw = JSON.parse(data.stdout);
+                    root.mode = pw.mode || ({});
+                    if (pw.layers !== undefined) {                                   // the wallpaper's switches, as it last reported them
+                        root.layers = pw.layers;
+                        root.cloudLevel = pw.cloud_level === undefined || pw.cloud_level === null ? -1 : pw.cloud_level;
+                        root.settled(root.layers, root.cloudLevel);
+                    }
+                } catch (e) {}
             } else if (source.indexOf('" status --names') >= 0) {
                 // the rows, before any check has run: each shows "checking" until its own answer arrives
                 try {
@@ -396,6 +404,10 @@ PlasmoidItem {
     Timer { interval: 120000; running: root.pastBusy; onTriggered: root.pastBusy = false }
     Timer { interval: 180000; running: root.statusBusy; onTriggered: { root.statusBusy = false; root.statusProblem = root.statusProblem || "The checks did not finish in three minutes"; } }
     function refreshMode() { exec.connectSource(helperShell + "power # " + Date.now()) }
+    // while Map controls is open, look every 10 s so a switch flipped on the settings page shows here too
+    readonly property bool controlsOpen: inFront && tabs.currentIndex === 3
+    onControlsOpenChanged: if (controlsOpen) refreshMode()
+    Timer { interval: 10000; running: root.controlsOpen; repeat: true; onTriggered: root.refreshMode() }
     function setMode(args) { exec.connectSource(helperShell + "mode " + args + " # " + Date.now()) }
     function checkStatus() {
         if (statusBusy) return;
@@ -1145,6 +1157,10 @@ PlasmoidItem {
                 active: visible && root.inFront
                 helperShell: root.helperShell
                 Layout.fillWidth: true; Layout.fillHeight: true
+                // a nested layout's minimum is the sum of its rows; in a short widget that exceeded the frame and
+                // pushed the tab bar down - this tab takes what there is and scrolls or clips inside
+                Layout.minimumHeight: 0
+                clip: true
             }
 
             // ---- Map controls: quick settings on top of the wallpaper's own (mode.json, read within 20 s) ----

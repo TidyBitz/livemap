@@ -8,7 +8,7 @@ import time
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import LOAD_STATE, MODE, emit, on_battery, read_mode, write_layers
+from .common import read_layers, read_layers_int, LOAD_STATE, MODE, emit, on_battery, read_mode, write_layers
 
 
 def cpu_busy():
@@ -75,7 +75,8 @@ def cmd_power(args):
                      getattr(args, "home_name", None), getattr(args, "maritime_days", None), getattr(args, "pulsing", None), getattr(args, "fps", None),
                      getattr(args, "cloud_level", None))
     cpu, (gpu, how) = cpu_busy(), gpu_busy()
-    emit({"battery": on_battery(), "cpu": cpu, "gpu": gpu, "gpu_how": how, "mode": read_mode()})
+    emit({"battery": on_battery(), "cpu": cpu, "gpu": gpu, "gpu_how": how, "mode": read_mode(),
+          "layers": read_layers(), "cloud_level": read_layers_int("cloud_level", -1)})   # for the widget's chips and slider
 
 
 def cmd_mode(args):
