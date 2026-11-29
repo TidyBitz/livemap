@@ -59,7 +59,10 @@ WallpaperItem {
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: root.setupCheck() }
     Timer { interval: 8000; running: root.setupRunning; repeat: true; onTriggered: root.setupCheck() }   // each layer reloads as its data lands
     function setupLanded(list) {
-        if (list.indexOf("maps") >= 0) { root.seasonalOk = true; root.lightsPng = true; }
+        if (list.indexOf("maps") >= 0) {
+            root.seasonalOk = true; root.lightsPng = true;
+            if (frameLoader.item) frameLoader.item.ask();          // the frame build that failed for want of the maps: now, not in an hour
+        }
         if (list.indexOf("borders") >= 0) { borderLoader.source = ""; borderLoader.source = "BorderLayer.qml"; plateLoader.source = ""; plateLoader.source = "PlateLayer.qml"; }
         if (list.indexOf("geoip") >= 0) { netLoader.source = ""; netLoader.source = "NetLayer.qml"; }
         if (list.indexOf("infrastructure") >= 0) { infraLoader.source = ""; infraLoader.source = "InfraLayer.qml"; }

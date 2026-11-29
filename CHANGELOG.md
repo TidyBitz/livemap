@@ -11,6 +11,8 @@ release notes written at the time; their dates are the day the version was hande
   so 0.50 looked as if it had done nothing. (The helper learns the running version from the wallpaper's poll.)
 - The Essentials "Install the Events widget" button opens Plasma's Get New Widgets window on the widgets
   category (search for Live World Map Events): the direct jump to the entry was refused by knewstuff-dialog6.
+- When the seasonal maps land, the frame imagery is built at once instead of at the hourly retry, so the
+  "could not build the imagery" line clears itself.
 
 ## 0.50 - 2026-11-28
 
