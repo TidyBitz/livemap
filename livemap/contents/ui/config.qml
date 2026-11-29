@@ -694,8 +694,9 @@ RowLayout {
                 }
                 QQC2.ToolButton {                              // and when it is fine: a quiet way to refresh the data
                     readonly property string command: statusLoader.item ? statusLoader.item.fetchCommand(modelData) : ""
-                    visible: command !== "" && check && check.state === "ok"
-                    enabled: statusLoader.item && !statusLoader.item.busy
+                    // shown from the first second - dimmed while the check runs - so it is clear where the update lives
+                    visible: command !== "" && (!check || check.state === "ok")
+                    enabled: check && check.state === "ok" && statusLoader.item && !statusLoader.item.busy
                     icon.name: "view-refresh"
                     QQC2.ToolTip.text: "Fetch the latest files again (" + (statusLoader.item ? statusLoader.item.fetchLabel(modelData).replace(/^\w+ \(/, "").replace(")", "") : "") + ")"
                     QQC2.ToolTip.visible: hovered
