@@ -1092,10 +1092,17 @@ RowLayout {
             type: Kirigami.MessageType.Information
             text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - from the KDE Store:" : ".")
             // the widget's own button, up here until it is on a desktop
+            // one action, always present (a Kirigami message lays its buttons out once; one that starts hidden can
+            // stay hidden): its label follows the widget's state
             actions: [
-                Kirigami.Action { text: "Add the Events widget to this desktop"; icon.name: "list-add"; visible: widgetToPlace; enabled: !form.widgetBusy; onTriggered: form.widgetRun("--add") },
-                Kirigami.Action { text: "Install the Events widget"; icon.name: "get-hot-new-stuff"; visible: widgetMissing
-                                  onTriggered: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now()) }
+                Kirigami.Action {
+                    text: widgetMissing ? "Install the Events widget" : widgetToPlace ? "Add the Events widget to this desktop" : "Events widget: on this desktop"
+                    icon.name: widgetMissing ? "get-hot-new-stuff" : widgetToPlace ? "list-add" : "dialog-ok"
+                    enabled: (widgetMissing || widgetToPlace) && !form.widgetBusy
+                    onTriggered: widgetMissing
+                        ? knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
+                        : form.widgetRun("--add")
+                }
             ]
         }
         RowLayout {

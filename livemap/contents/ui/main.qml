@@ -104,8 +104,8 @@ WallpaperItem {
             var r; try { r = JSON.parse(data.stdout); } catch (e) { return; }
             var placed = r.placed && r.placed.length > 0, fresh = r.days !== null && r.days !== undefined && r.days < 3;
             root.widgetTip = !fresh || placed ? "" : r.installed
-                ? "The Events widget lists what the map is showing - right-click the desktop > Configure Desktop and Wallpaper > Essentials > Add it to this desktop"
-                : "The Events widget lists what the map is showing - right-click the desktop > Configure Desktop and Wallpaper > Essentials > Install";
+                ? "Events widget (the list beside the map): Configure Desktop and Wallpaper > Essentials > Add it"
+                : "Events widget (the list beside the map): Configure Desktop and Wallpaper > Essentials > Install";
         }
     }
 
