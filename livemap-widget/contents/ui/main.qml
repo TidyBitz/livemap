@@ -87,9 +87,21 @@ PlasmoidItem {
         setExec.connectSource(helperShell + "widget --set " + key + "=" + value + " # " + Date.now());
         pendingClear.restart();
     }
-    Timer { id: pendingClear; interval: 4000; onTriggered: root.pending = ({}) }
-    Exec { id: setExec; onNewData: (source, data) => { refreshSoon.restart(); } }
+    // an asked-for value stays until the wallpaper reports it back (settled() drops it then); 20 s is the safety net
+    Timer { id: pendingClear; interval: 20000; onTriggered: root.pending = ({}) }
+    Exec { id: setExec; onNewData: (source, data) => { refreshSoon.restart(); refreshAgain.restart(); } }
     Timer { id: refreshSoon; interval: 1200; onTriggered: root.refresh() }
+    Timer { id: refreshAgain; interval: 3500; onTriggered: root.refresh() }
+    function settled(layers, cloudLevel) {         // the wallpaper's report: forget what it now agrees with
+        var p = Object.assign({}, pending), changed = false;
+        for (var key in p) {
+            var chip = layerChips.find(function (c) { return c.key === key; });
+            var reported = key === "CloudOpacity" ? cloudLevel : key === "ShowClouds" ? (layers !== null && layers.indexOf("clouds") >= 0)
+                         : chip && layers !== null ? layers.indexOf(chip.layer) >= 0 : undefined;
+            if (reported !== undefined && reported === p[key]) { delete p[key]; changed = true; }
+        }
+        if (changed) pending = p;
+    }
     property var layers: null                     // the event layers the wallpaper shows (layers.json via the feed); null until it has said
     property int saving: 0                        // what the wallpaper holds back: 0 nothing, 1 animations paused, 2 live layers off
     property var pulsing: []                      // the layers keeping the map's pulse clock running (layers.json via the feed)
@@ -330,6 +342,7 @@ PlasmoidItem {
                     root.items = r.items || [];
                     root.layers = r.layers === undefined ? null : r.layers;
                     root.cloudLevel = r.cloud_level === undefined || r.cloud_level === null ? -1 : r.cloud_level;
+                    root.settled(root.layers, root.cloudLevel);
                     root.saving = r.saving || 0; root.savingWhy = r.why || ""; root.pulsing = r.pulsing || []; root.mapFps = r.fps || 0;
                     root.ages = r.ages || ({});
                     root.alertStrip = r.alert_strip || ({ hours: 6, rows: [] });
@@ -1178,7 +1191,8 @@ PlasmoidItem {
                         enabled: parent.cloudsOn
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                         from: 0; to: 100; stepSize: 5
-                        value: root.pending.CloudOpacity !== undefined ? root.pending.CloudOpacity : root.cloudLevel >= 0 ? root.cloudLevel : 30
+                        // the state drives the slider only while the pointer is off it, or a report mid-drag yanks it back
+                        Binding on value { when: !cloudOpacity.pressed; value: root.pending.CloudOpacity !== undefined ? root.pending.CloudOpacity : root.cloudLevel >= 0 ? root.cloudLevel : 30 }
                         onMoved: cloudSend.restart()
                         Timer { id: cloudSend; interval: 400; onTriggered: root.setWallpaper("CloudOpacity", Math.round(cloudOpacity.value)) }
                         PC3.ToolTip.text: "Cloud opacity - the wallpaper's own setting"; PC3.ToolTip.visible: hovered
