@@ -39,6 +39,9 @@ WallpaperItem {
     // fetched bottom-right; the settings page says it beside the source and in the sidebar. The first start
     // always fetches the seasonal maps and the border data, whatever is on.
     readonly property string helperPath: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
+    // the version of the QML plasmashell actually runs: a Store update replaces the files but not the running
+    // wallpaper until the shell restarts, so the settings page compares this with the files' version and says so
+    readonly property string runningVersion: "0.50"
     function want(on, w) { return on ? w : "" }
     readonly property string wantedData: [
         want(mapStyle === 0, "maps"),
@@ -122,6 +125,7 @@ WallpaperItem {
             item.plainAt = Qt.binding(function () { return cfg.GuardPlain });
             item.layers = Qt.binding(function () { return root.shownLayers });
             item.cloudLevel = Qt.binding(function () { return cfg.CloudOpacity });
+            item.running = root.runningVersion;
             item.units = Qt.binding(function () { return cfg.DistanceUnits + "," + cfg.StormUnits + "," + (cfg.ZoneClock12 ? 1 : 0) + "," + (cfg.TempUnits === undefined ? 0 : cfg.TempUnits) });
             item.fireFocus = Qt.binding(function () { return cfg.FireFocus });
             item.floodLevel = Qt.binding(function () { return cfg.FloodMinLevel });

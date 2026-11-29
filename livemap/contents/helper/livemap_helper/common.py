@@ -492,7 +492,7 @@ def read_layers_str(key, default=""):
 
 
 def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=None, fire_sources=None, flood_sources=None, quake_sources=None,
-                 home=None, passes=None, saving=None, why=None, home_name=None, maritime_days=None, pulsing=None, fps=None, cloud_level=None):
+                 home=None, passes=None, saving=None, why=None, home_name=None, maritime_days=None, pulsing=None, fps=None, cloud_level=None, running=None):
     shown = [l for l in shown.split(",") if l in LAYER_NAMES]
     if pulsing is not None:
         pulsing = [l for l in pulsing.split(",") if l in LAYER_NAMES]
@@ -516,7 +516,8 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
             and (home_name is None or read_layers_str("home_name") == home_name) \
             and (maritime_days is None or read_layers_int("maritime_days", 14) == int(maritime_days)) \
             and (pulsing is None or read_layers_list("pulsing") == pulsing) and (fps is None or read_layers_int("fps", 0) == int(fps)) \
-            and (cloud_level is None or read_layers_int("cloud_level", -1) == int(cloud_level)):
+            and (cloud_level is None or read_layers_int("cloud_level", -1) == int(cloud_level)) \
+            and (running is None or read_layers_str("running") == running):
         return
     try:
         LAYERS.parent.mkdir(parents=True, exist_ok=True)
@@ -541,6 +542,7 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
                                    "pulsing": pulsing if pulsing is not None else read_layers_list("pulsing"),
                                    "fps": int(fps) if fps is not None else read_layers_int("fps", 0),   # the window the maritime layer shows; the widget lists the same
                                    "cloud_level": int(cloud_level) if cloud_level is not None else read_layers_int("cloud_level", -1),   # the wallpaper's cloud opacity, for the widget's slider
+                                   "running": running if running is not None else read_layers_str("running"),   # the wallpaper code's version, for the update notice
                                    "at": int(time.time())}), encoding="utf-8")
         tmp.replace(LAYERS)
     except OSError:
