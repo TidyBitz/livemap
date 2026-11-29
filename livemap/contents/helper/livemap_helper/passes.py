@@ -158,7 +158,7 @@ def cmd_passes(args):
     try:
         lat, lon = float(args.lat), float(args.lon)
     except (TypeError, ValueError):
-        emit({"error": "a home place is needed: --lat and --lon (Essentials > Where you are)"}); return
+        emit({"error": "a home place is needed: --lat and --lon (Essentials, Where you are)"}); return
     now = time.time()
     key = "%.2f,%.2f,%d" % (lat, lon, args.days)
     try:

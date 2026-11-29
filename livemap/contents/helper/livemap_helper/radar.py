@@ -323,7 +323,7 @@ def cmd_radar(args):
         try:
             lat, lon = (float(x) for x in read_layers_str("home").split(","))
         except (ValueError, AttributeError):
-            emit({"problem": "No home place: set it under Essentials > Where you are"})
+            emit({"problem": "No home place: set it under Essentials, Where you are"})
             return
     try:
         import PIL  # noqa: F401

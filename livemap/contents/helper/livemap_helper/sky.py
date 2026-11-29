@@ -382,7 +382,7 @@ def cmd_sky(args):
         try:
             lat, lon = (float(x) for x in home.split(","))
         except (ValueError, AttributeError):
-            emit({"problem": "No home place: set it under Essentials > Where you are"})
+            emit({"problem": "No home place: set it under Essentials, Where you are"})
             return
     u = units_from(getattr(args, "units", None))
     now = time.time()
