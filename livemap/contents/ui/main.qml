@@ -94,6 +94,21 @@ WallpaperItem {
         }
     }
 
+    // ---- a line pointing to the Events widget, for the first three days, until it is on a desktop --------------
+    property string widgetTip: ""
+    Timer { interval: 20000; running: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
+    Timer { interval: 10 * 60 * 1000; running: root.widgetTip !== ""; repeat: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
+    Exec {
+        id: widgetExec
+        onNewData: (source, data) => {
+            var r; try { r = JSON.parse(data.stdout); } catch (e) { return; }
+            var placed = r.placed && r.placed.length > 0, fresh = r.days !== null && r.days !== undefined && r.days < 3;
+            root.widgetTip = !fresh || placed ? "" : r.installed
+                ? "The Events widget lists what the map is showing - right-click the desktop > Configure Desktop and Wallpaper > Essentials > Add it to this desktop"
+                : "The Events widget lists what the map is showing - right-click the desktop > Configure Desktop and Wallpaper > Essentials > Install";
+        }
+    }
+
     // fps 0 means "frozen": no animation clocks run, so the desktop is not redrawn at all
     // between data updates. saving: 0 normal, 1 paused + slow polling, 2 plain map only.
     Loader {
@@ -830,6 +845,7 @@ WallpaperItem {
         readonly property var lines: [
             cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
             root.setupNote,
+            root.widgetTip,
             lights.wanted && lights.status === Image.Error && !root.setupRunning ? "City lights not downloaded yet" : "",
             root.frameNote,
             borderLoader.item && borderLoader.item.hint !== "" && !root.setupRunning ? borderLoader.item.hint : "",

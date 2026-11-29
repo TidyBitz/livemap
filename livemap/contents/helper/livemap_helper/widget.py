@@ -110,4 +110,11 @@ def cmd_widget(args):
             else:
                 result["added"] = True
     result["placed"] = placed_on()
+    try:                                                 # days since the first start (setup.json), for the desktop's tip
+        import time
+        from .setup import read_state
+        first = float(read_state().get("first") or 0)
+        result["days"] = round((time.time() - first) / 86400, 2) if first else None
+    except Exception:
+        result["days"] = None
     emit(result)
