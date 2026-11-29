@@ -1065,7 +1065,7 @@ RowLayout {
             visible: statusLoader.item && statusLoader.item.running !== "" && statusLoader.item.version !== "" && statusLoader.item.running !== statusLoader.item.version
             type: Kirigami.MessageType.Warning
             text: "<b>Updated to " + (statusLoader.item ? statusLoader.item.version : "") + "</b>, but the desktop still runs " + (statusLoader.item ? statusLoader.item.running : "")
-                  + " - log out and back in (or restart plasmashell) to finish the update."
+                  + " - <b>log out and back in</b> to finish the update (Plasma keeps the old wallpaper running until then)."
         }
         Kirigami.InlineMessage {
             id: imageryBanner

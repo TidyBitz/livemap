@@ -3,12 +3,16 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
-## 0.51 - unreleased
+## 0.51 - 2026-11-28
+
+**After a Store update, log out and back in**: Plasma replaces the files but keeps the old wallpaper running
+until the shell restarts, so the update looks as if it did nothing. From this version the settings page says so.
 
 ### Fixed
 - After a Store update the settings page says "Updated to X, but the desktop still runs Y - log out and back in
   to finish the update": Plasma replaces the files but keeps the old wallpaper running until the shell restarts,
-  so 0.50 looked as if it had done nothing. (The helper learns the running version from the wallpaper's poll.)
+  so 0.50 looked as if it had done nothing. (The helper learns the running version from the wallpaper's poll; a
+  wallpaper from before 0.51 that is polling without saying its version counts as "an older version".)
 - The Essentials "Install the Events widget" button opens Plasma's Get New Widgets window on the widgets
   category (search for Live World Map Events): the direct jump to the entry was refused by knewstuff-dialog6.
 - A source's refresh button (fetch the latest files again) shows from the first second, dimmed while the check

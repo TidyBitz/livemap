@@ -13,7 +13,7 @@ from pathlib import Path
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .alerts import chk_air_alerts
 from .clouds import chk_cloud_stitch
-from .common import read_layers_str, DATA, GEOIP, NASA, VERSION, _age, _http, emit, have_hires
+from .common import read_layers_int, read_layers_str, DATA, GEOIP, NASA, VERSION, _age, _http, emit, have_hires
 from .feed import chk_power
 from .fetch import chk_frames
 from .fires import chk_cwfis, chk_effis, chk_fires, chk_hotspots, chk_nifc
@@ -255,6 +255,9 @@ def cmd_status(args):
             c["state"], c["detail"] = "busy", "downloading now (%s) - this page fills in when it lands" % SIZE[what]
         elif what in failed and c["state"] != "ok":
             c["detail"] += " - the automatic download failed: %s; tried again within six hours, or press Update" % failed[what]
-    # a Store update replaces the files but the shell keeps running the old wallpaper until it restarts
+    # a Store update replaces the files but the shell keeps running the old wallpaper until it restarts. A wallpaper
+    # from before 0.51 never says its version: one that is polling (layers.json fresh) without saying is an older one.
     running = read_layers_str("running")
+    if not running and time.time() - read_layers_int("at", 0) < 180:
+        running = "an older version"
     emit({"version": VERSION, "running": running, "checks": checks, "log": wallpaper_log()})
