@@ -1157,6 +1157,10 @@ PlasmoidItem {
                 active: visible && root.inFront
                 helperShell: root.helperShell
                 Layout.fillWidth: true; Layout.fillHeight: true
+                // a nested layout's minimum is the sum of its rows; in a short widget that exceeded the frame and
+                // pushed the tab bar down - this tab takes what there is and scrolls or clips inside
+                Layout.minimumHeight: 0
+                clip: true
             }
 
             // ---- Map controls: quick settings on top of the wallpaper's own (mode.json, read within 20 s) ----
