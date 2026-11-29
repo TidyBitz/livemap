@@ -263,7 +263,7 @@ ColumnLayout {
     // ---- placeholder states ----
     PlasmaExtras.PlaceholderMessage {
         visible: !sky.ready
-        Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
+        Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; Layout.maximumHeight: 1e9
         iconName: sky.problem !== "" ? "weather-none-available" : "weather-clear"
         text: sky.problem !== "" ? (sky.problem.indexOf("No home place") === 0 ? "No home place yet" : "No forecast") : sky.busy ? "Asking for the forecast…" : "Your sky"
         explanation: sky.problem !== "" ? sky.problem : "The weather, sun and moon at your home place, and what tonight's sky holds."
