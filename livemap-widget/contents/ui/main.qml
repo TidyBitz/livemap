@@ -638,13 +638,18 @@ PlasmoidItem {
                 }
                 PC3.Label { visible: root.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.problem; color: Kirigami.Theme.negativeTextColor }
                 PC3.Label { visible: root.problems.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; opacity: 0.7; text: root.problems.join("; ") }
+                // while the list is empty something must fill the tab's height, or the tab bar and the header row float
+                // mid-frame (a freshly added widget, still loading, looked broken); so the placeholder stays during loading
                 PlasmaExtras.PlaceholderMessage {
-                    visible: root.shown.length === 0 && !root.busy && !root.pastBusy && root.problem === ""
+                    readonly property bool loading: root.busy || root.pastBusy
+                    visible: root.shown.length === 0 && root.hiddenKinds.length === 0 && root.problem === ""
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    iconName: root.range > 0 ? "view-history" : "globe"
-                    text: root.range > 0 ? "Nothing in this range" : "No events yet"
-                    explanation: root.range > 0 ? "The record starts when this version first ran and only holds what the feed has shown since."
-                                                : "Is the Live World Map wallpaper installed and running? The widget reads its caches."
+                    iconName: loading ? "" : root.range > 0 ? "view-history" : "globe"
+                    text: loading ? "Syncing with the map\u2026" : root.range > 0 ? "Nothing in this range" : "No events yet"
+                    explanation: loading ? "The wallpaper is fetching its map data and asking every source - a minute or two on the first start. This list fills in by itself; nothing to do."
+                                         : root.range > 0 ? "The record starts when this version first ran and only holds what the feed has shown since."
+                                                          : "Is the Live World Map wallpaper installed and running? The widget reads its caches."
+                    PC3.BusyIndicator { visible: parent.loading; running: visible; Layout.alignment: Qt.AlignHCenter; implicitWidth: Kirigami.Units.iconSizes.large; implicitHeight: implicitWidth }
                 }
                 PC3.ScrollView {
                     Layout.fillWidth: true; Layout.fillHeight: true

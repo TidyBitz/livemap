@@ -26,6 +26,9 @@ release notes written at the time; their dates are the day the version was hande
   sits a clear step lighter than the sea. Cached bases rebuild themselves once.
 
 ### Fixed
+- The widget's Events tab says "Syncing with the map…", with a spinner and a line saying the first start takes a
+  minute or two, while the list is empty, instead of leaving the tab
+  bar and the header floating mid-frame with nothing between them (how a freshly added widget looked).
 - The widget is never narrower than its Events header: added at Plasma's default size it was, and its rows spilt
   past the frame; the content is clipped to the frame as well. Its header said "undefined events" and the footer
   vanished: the 0.49 rename of the desktop flag caught the three places that count the list.
