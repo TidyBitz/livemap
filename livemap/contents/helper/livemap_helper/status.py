@@ -1,5 +1,7 @@
 """The health report: one check per source, the wallpaper's log."""
 import json
+import os
+import sys
 import time
 import re
 import shutil
@@ -13,7 +15,7 @@ from pathlib import Path
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .alerts import chk_air_alerts
 from .clouds import chk_cloud_stitch
-from .common import read_layers_int, read_layers_str, DATA, GEOIP, NASA, VERSION, _age, _http, emit, have_hires
+from .common import read_layers_str, wallpaper_alive, DATA, GEOIP, NASA, VERSION, _age, _http, emit, have_hires
 from .feed import chk_power
 from .fetch import chk_frames
 from .fires import chk_cwfis, chk_effis, chk_fires, chk_hotspots, chk_nifc
@@ -209,6 +211,9 @@ def wallpaper_log():
            ["(nothing from the wallpaper in the journal in the last 3 hours)"]
 
 
+_exit = os._exit                                    # replaced by the tests, which must not have the interpreter killed
+DEADLINE = 15                                       # seconds a single check may take before the page stops waiting for it
+
 # which automatic download (setup.py) each downloadable source belongs to
 DOWNLOAD_OF = {"Seasonal maps (NASA Blue Marble)": "maps", "City lights (NASA Black Marble)": "maps",
                "Borders (Natural Earth)": "borders", "Plate boundaries (PB2002)": "borders",
@@ -231,7 +236,7 @@ def status_jobs(offline=False, feed="4.5_day"):
 
 
 def cmd_status(args):
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
     jobs = status_jobs(args.offline, args.feed)
     if args.names:                                  # just the rows, at once: the widget shows them while the checks run
         emit({"version": VERSION, "names": [j[0] for j in jobs]})
@@ -244,8 +249,20 @@ def cmd_status(args):
             state, detail = "error", "%s: %s" % (type(e).__name__, e)
         return {"name": job[0], "state": state, "detail": detail}
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        checks = list(pool.map(run, jobs))
+    # Every probe has a socket timeout, but a timeout is per read: a server that trickles bytes keeps its check alive
+    # for as long as it likes, and the page used to wait for the slowest. A hard deadline per check instead: a straggler
+    # is reported as such, the rest of the page fills in, and the helper exits without waiting for it (os._exit below:
+    # the pool's own shutdown and the interpreter's exit would both wait for the stuck thread).
+    pool = ThreadPoolExecutor(max_workers=8)
+    futures = [pool.submit(run, job) for job in jobs]
+    by = time.monotonic() + DEADLINE
+    checks = []
+    for job, f in zip(jobs, futures):
+        try:
+            checks.append(f.result(timeout=max(0, by - time.monotonic())))
+        except FuturesTimeout:
+            checks.append({"name": job[0], "state": "warn", "detail": "no answer within %d s - the source is up but slow; it is looked at again on the next check" % DEADLINE})
+    pool.shutdown(wait=False, cancel_futures=True)
     # a download the wallpaper started by itself: "busy" beside the source while it runs, the reason when it failed
     from .setup import SIZE, running, read_state
     run_now, failed = running(), read_state().get("failed") or {}
@@ -255,9 +272,12 @@ def cmd_status(args):
             c["state"], c["detail"] = "busy", "downloading now (%s) - this page fills in when it lands" % SIZE[what]
         elif what in failed and c["state"] != "ok":
             c["detail"] += " - the automatic download failed: %s; tried again within six hours, or press Update" % failed[what]
-    # a Store update replaces the files but the shell keeps running the old wallpaper until it restarts. A wallpaper
-    # from before 0.51 never says its version: one that is polling (layers.json fresh) without saying is an older one.
+    # a Store update replaces the files but the shell keeps running the old wallpaper until it restarts. The running
+    # wallpaper says its version through its heartbeat (`power --running`, from 0.51); one from before 0.51 never does,
+    # so a heartbeat (layers.json touched within 90 s) with no version in it is an older wallpaper.
     running = read_layers_str("running")
-    if not running and time.time() - read_layers_int("at", 0) < 180:
+    if not running and wallpaper_alive():
         running = "an older version"
     emit({"version": VERSION, "running": running, "checks": checks, "log": wallpaper_log()})
+    sys.stdout.flush()
+    _exit(0)                                        # not sys.exit: a check still stuck in a read must not hold the answer back

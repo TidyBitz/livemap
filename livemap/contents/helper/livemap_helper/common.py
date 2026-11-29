@@ -36,7 +36,7 @@ MONTHS = ["january", "february", "march", "april", "may", "june", "july",
 NIGHT_URL = NASA + "/imagerecords/144000/144898/BlackMarble_2016_3km.jpg"
 
 
-VERSION = "0.51"
+VERSION = "0.52"
 
 
 UA = {"User-Agent": "livemap-wallpaper/" + VERSION + " (github.com/TidyBitz/livemap)"}   # identifiable, as the APIs ask
@@ -491,6 +491,14 @@ def read_layers_str(key, default=""):
         return default
 
 
+def wallpaper_alive(within=90):
+    """Whether a wallpaper is running: its 20-second heartbeat (`power --layers`) rewrites or touches layers.json."""
+    try:
+        return time.time() - LAYERS.stat().st_mtime < within
+    except OSError:
+        return False
+
+
 def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=None, fire_sources=None, flood_sources=None, quake_sources=None,
                  home=None, passes=None, saving=None, why=None, home_name=None, maritime_days=None, pulsing=None, fps=None, cloud_level=None, running=None):
     shown = [l for l in shown.split(",") if l in LAYER_NAMES]
@@ -518,6 +526,12 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
             and (pulsing is None or read_layers_list("pulsing") == pulsing) and (fps is None or read_layers_int("fps", 0) == int(fps)) \
             and (cloud_level is None or read_layers_int("cloud_level", -1) == int(cloud_level)) \
             and (running is None or read_layers_str("running") == running):
+        # nothing changed: no rewrite, but the file's mtime is the wallpaper's heartbeat (every 20 s), so touch it.
+        # `status` reads it to tell a wallpaper that is running from one that is not (the "log out and back in" notice).
+        try:
+            os.utime(LAYERS, None)
+        except OSError:
+            pass
         return
     try:
         LAYERS.parent.mkdir(parents=True, exist_ok=True)

@@ -3,6 +3,20 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.52 - 2026-11-29
+
+**The Status page no longer waits for a slow source, and the "log out and back in" notice works.**
+
+### Fixed
+- The Status page could stay on "Sources not checked yet" for good: it waited for every source to answer, and a
+  server that trickles its reply keeps a check alive past any timeout. Each check now has 15 seconds; a slow one is
+  listed as "no answer within 15 s" and the rest of the page fills in.
+- The "Updated to X, but the desktop still runs an older version" notice from 0.51 never showed for a wallpaper
+  from before 0.51: it looked for a fresh timestamp in layers.json, which only moves when a setting changes. The
+  wallpaper's 20-second heartbeat now touches that file, and the notice reads the file's time.
+- The settings page no longer logs "RowLayout does not have a property called configDialog" on every open, and
+  the widget no longer logs a ReferenceError on start.
+
 ## 0.51 - 2026-11-28
 
 **After a Store update, log out and back in**: Plasma replaces the files but keeps the old wallpaper running
