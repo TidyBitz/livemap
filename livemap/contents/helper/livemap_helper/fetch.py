@@ -92,7 +92,7 @@ def make_lights():
 
 def cmd_make_lights(_args):
     if not (DATA / "night.jpg").exists():
-        sys.exit("the night lights are not downloaded yet (Settings > Status > Download)")
+        sys.exit("the night lights are not downloaded yet (the Status page has the button)")
     share = make_lights()
     print("Wrote %s (%.1f%% of the map is lit)" % (DATA / "lights.png", share * 100))
 
@@ -263,7 +263,7 @@ def cmd_fetch_frame(args):
             if not src.exists() or not use_hires(args):
                 src = DATA / "base" / ("%02d.jpg" % i)
             if not src.exists():
-                sys.exit("the seasonal maps are not downloaded yet - they download on the first start; Settings > Status has the button (month %02d)" % i)
+                sys.exit("the seasonal maps are not downloaded yet - they download on the first start, and the Status page has the button (month %02d)" % i)
             crop_world_image(src, n, so, w, e, width, height).save(dest / ("base%02d.jpg" % i), quality=90)
             print("  month %02d cropped from %s" % (i, src.name))
             frame_progress(i, 13, "month %02d" % i)
