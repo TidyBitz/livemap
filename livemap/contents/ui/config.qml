@@ -1083,12 +1083,20 @@ RowLayout {
         SectionHeader { id: secE; title: "Essentials"; group: ""; twin: null; keywords: "simple basic start style look profile home city where you are frame region fit screen widget"; summary: "The handful of choices most people make; everything else is one click away on the left." }
         // the first visit: the two things the map cannot guess (shown until a home city is set)
         Kirigami.InlineMessage {
-            visible: secE.open && form.cfg_HomeCity === ""
+            readonly property bool widgetMissing: form.widgetInfo.installed === false
+            readonly property bool widgetToPlace: form.widgetInfo.installed === true && !(form.widgetInfo.placed && form.widgetInfo.placed.length > 0)
+            visible: secE.open && (form.cfg_HomeCity === "" || widgetMissing || widgetToPlace)
             Layout.fillWidth: true
             Layout.preferredWidth: form.fieldRoom(x, parent, Kirigami.Units.gridUnit * 40)
             Layout.maximumWidth: Kirigami.Units.gridUnit * 40
             type: Kirigami.MessageType.Information
-            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the list beside the map, added under Events widget at the foot of this page."
+            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - from the KDE Store:" : ".")
+            // the widget's own button, up here until it is on a desktop
+            actions: [
+                Kirigami.Action { text: "Add the Events widget to this desktop"; icon.name: "list-add"; visible: widgetToPlace; enabled: !form.widgetBusy; onTriggered: form.widgetRun("--add") },
+                Kirigami.Action { text: "Install the Events widget"; icon.name: "get-hot-new-stuff"; visible: widgetMissing
+                                  onTriggered: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now()) }
+            ]
         }
         RowLayout {
             visible: secE.open

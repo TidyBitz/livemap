@@ -17,7 +17,8 @@ release notes written at the time; their dates are the day the version was hande
   and three-quarter width, and the earthquake ring is orange (#ff5500); country borders at 35 % and a third of the width with the
   country names on at 5 px, plain; rivers at 30 % and half width; clouds on at 30 %; the widget fades to 85 % when idle.
 - The settings sidebar's dot is grey while a layer is off, instead of orange for data it does not need.
-- The Essentials page opens with a welcome note until a home city is set, and its Store button opens Plasma's own
+- The Essentials page opens with a welcome note until a home city is set and the Events widget is on a desktop,
+  with the widget's own button in it; the desktop points to the widget bottom-right for the first three days; and its Store button opens Plasma's own
   Get New Widgets window at the widget's entry (the Store page in the browser where that tool is missing),
   with a View on the KDE Store link beside it.
 - The rain radar's base map shows water: lakes are painted back over the land (Natural Earth's countries cover
