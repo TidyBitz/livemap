@@ -692,7 +692,7 @@ PlasmoidItem {
                 PlasmaExtras.PlaceholderMessage {
                     readonly property bool loading: root.busy || root.pastBusy
                     visible: root.shown.length === 0 && root.hiddenKinds.length === 0 && root.problem === ""
-                    Layout.fillWidth: true; Layout.fillHeight: true
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.maximumHeight: 1e9   // may take the whole tab (see the Sky tab)
                     iconName: loading ? "" : root.range > 0 ? "view-history" : "globe"
                     text: loading ? "Syncing with the map\u2026" : root.range > 0 ? "Nothing in this range" : "No events yet"
                     explanation: loading ? "The wallpaper is fetching its map data and asking every source - a minute or two on the first start. This list fills in by itself; nothing to do."
@@ -1157,9 +1157,11 @@ PlasmoidItem {
                 active: visible && root.inFront
                 helperShell: root.helperShell
                 Layout.fillWidth: true; Layout.fillHeight: true
-                // a nested layout's minimum is the sum of its rows; in a short widget that exceeded the frame and
-                // pushed the tab bar down - this tab takes what there is and scrolls or clips inside
+                // a nested layout can only grow to the sum of its rows' maximums, and a column with height it can give
+                // to nobody centres what it has - which pushed the tab bar down, more the taller the widget; so this tab
+                // may take any height (and any width), and never asks for more than the frame has
                 Layout.minimumHeight: 0
+                Layout.maximumHeight: 1e9; Layout.maximumWidth: 1e9
                 clip: true
             }
 
