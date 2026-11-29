@@ -1096,6 +1096,7 @@ RowLayout {
         SectionHeader { id: secE; title: "Essentials"; group: ""; twin: null; keywords: "simple basic start style look profile home city where you are frame region fit screen widget"; summary: "The handful of choices most people make; everything else is one click away on the left." }
         // the first visit: the two things the map cannot guess (shown until a home city is set)
         Kirigami.InlineMessage {
+            id: welcome
             readonly property bool widgetMissing: form.widgetInfo.installed === false
             readonly property bool widgetToPlace: form.widgetInfo.installed === true && !(form.widgetInfo.placed && form.widgetInfo.placed.length > 0)
             visible: secE.open && (form.cfg_HomeCity === "" || widgetMissing || widgetToPlace)
@@ -1109,10 +1110,10 @@ RowLayout {
             // stay hidden): its label follows the widget's state
             actions: [
                 Kirigami.Action {
-                    text: widgetMissing ? "Install the Events widget" : widgetToPlace ? "Add the Events widget to this desktop" : "Events widget: on this desktop"
-                    icon.name: widgetMissing ? "get-hot-new-stuff" : widgetToPlace ? "list-add" : "dialog-ok"
-                    enabled: (widgetMissing || widgetToPlace) && !form.widgetBusy
-                    onTriggered: widgetMissing
+                    text: welcome.widgetMissing ? "Install the Events widget" : welcome.widgetToPlace ? "Add the Events widget to this desktop" : "Events widget: on this desktop"
+                    icon.name: welcome.widgetMissing ? "get-hot-new-stuff" : welcome.widgetToPlace ? "list-add" : "dialog-ok"
+                    enabled: (welcome.widgetMissing || welcome.widgetToPlace) && !form.widgetBusy
+                    onTriggered: welcome.widgetMissing
                         ? knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
                         : form.widgetRun("--add")
                 }
