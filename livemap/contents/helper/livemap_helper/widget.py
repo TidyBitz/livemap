@@ -39,6 +39,48 @@ print(done ? "added" : "no desktop");
 """ % (WIDGET_ID, WIDGET_ID)
 
 
+# `widget --set ShowPlates=false --set CloudOpacity=30`: the widget writing the wallpaper's own settings, so a chip in the
+# widget and the switch on the settings page are one and the same. Written through Plasma's desktop scripting on
+# every desktop that runs this wallpaper; the running wallpaper picks the change up at once.
+SET_SCRIPT = """
+var n = 0;
+var ds = desktops();
+for (var i = 0; i < ds.length; i++) {
+    var d = ds[i];
+    if (d.wallpaperPlugin !== "%s") continue;
+    d.currentConfigGroup = ["Wallpaper", "%s", "General"];
+    %s
+    n++;
+}
+print(n);
+"""
+WALLPAPER_ID = "io.github.tidybitz.livemap.wallpaper"
+SETTABLE = {"ShowDayNight", "ShowClouds", "ShowBorders", "ShowRivers", "ShowTimeZones", "ShowPlates", "ShowInfra",
+            "ShowQuakes", "ShowVolcanoes", "ShowStorms", "ShowFires", "ShowFloods", "ShowTsunami", "ShowAirAlerts", "ShowMaritime",
+            "ShowSats", "ShowLaunches", "ShowNetwork", "CloudOpacity"}
+
+
+def set_settings(pairs):
+    """{"ShowPlates": False, "CloudOpacity": 30} -> how many desktops took it (None: plasmashell could not be asked).
+    Only the keys in SETTABLE, and only booleans and whole numbers, so a widget cannot write arbitrary config."""
+    lines = []
+    for key, value in pairs.items():
+        if key not in SETTABLE:
+            continue
+        if key == "CloudOpacity":
+            value = max(0, min(100, int(value)))
+        else:
+            value = str(value).strip().lower() in ("1", "true", "on", "yes")
+        lines.append('d.writeConfig("%s", %s);' % (key, json.dumps(value)))
+    if not lines:
+        return 0
+    out = evaluate(SET_SCRIPT % (WALLPAPER_ID, WALLPAPER_ID, "\n    ".join(lines)))
+    try:
+        return int(out) if out is not None else None
+    except ValueError:
+        return None
+
+
 CONFIGURE_SCRIPT = """
 var ds = desktops();
 var d = null;
@@ -95,6 +137,14 @@ def cmd_widget(args):
     """`widget` -> {installed, placed (screens it is on, or null when plasmashell could not be asked), store};
     `widget --add` places it on the desktop and reports again."""
     result = {"installed": installed(), "store": STORE_URL, "id": WIDGET_ID}
+    sets = dict(p.split("=", 1) for p in (getattr(args, "set", None) or []) if "=" in p)
+    if sets:
+        n = set_settings(sets)
+        result["set"] = {k: v for k, v in sets.items() if k in SETTABLE}
+        if n is None:
+            result["error"] = "plasmashell could not be asked (D-Bus): change it in the wallpaper's settings instead"
+        elif n == 0:
+            result["error"] = "No desktop runs the Live World Map wallpaper right now"
     if getattr(args, "configure", False):                # open the desktop's settings dialog (the wallpaper page is in it)
         out = evaluate(CONFIGURE_SCRIPT)
         result["configure"] = out if out is not None else "plasmashell could not be asked (D-Bus): right-click the desktop > Configure Desktop and Wallpaper"

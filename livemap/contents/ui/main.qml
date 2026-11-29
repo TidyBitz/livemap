@@ -121,6 +121,7 @@ WallpaperItem {
             item.pauseAt = Qt.binding(function () { return cfg.GuardPause });
             item.plainAt = Qt.binding(function () { return cfg.GuardPlain });
             item.layers = Qt.binding(function () { return root.shownLayers });
+            item.cloudLevel = Qt.binding(function () { return cfg.CloudOpacity });
             item.units = Qt.binding(function () { return cfg.DistanceUnits + "," + cfg.StormUnits + "," + (cfg.ZoneClock12 ? 1 : 0) + "," + (cfg.TempUnits === undefined ? 0 : cfg.TempUnits) });
             item.fireFocus = Qt.binding(function () { return cfg.FireFocus });
             item.floodLevel = Qt.binding(function () { return cfg.FloodMinLevel });
@@ -140,7 +141,9 @@ WallpaperItem {
     }
     readonly property bool onBattery: powerLoader.item ? powerLoader.item.onBattery : false
     // the event layers switched on, for the companion widget (it can list only what the map shows)
-    readonly property string shownLayers: [cfg.ShowQuakes ? "quakes" : "", cfg.ShowVolcanoes ? "volcanoes" : "", cfg.ShowStorms ? "storms" : "",
+    readonly property string shownLayers: [cfg.ShowDayNight ? "daynight" : "", cfg.ShowClouds ? "clouds" : "", cfg.ShowBorders ? "countries" : "", cfg.ShowRivers ? "rivers" : "",
+                                           cfg.ShowTimeZones ? "zones" : "", cfg.ShowPlates ? "plates" : "", cfg.ShowInfra ? "infra" : "",
+                                           cfg.ShowQuakes ? "quakes" : "", cfg.ShowVolcanoes ? "volcanoes" : "", cfg.ShowStorms ? "storms" : "",
                                            cfg.ShowFires ? "fires" : "", cfg.ShowFloods ? "floods" : "", cfg.ShowTsunami ? "tsunami" : "", cfg.ShowAirAlerts ? "alerts" : "", cfg.ShowMaritime ? "maritime" : "", cfg.ShowLaunches ? "launches" : "", cfg.ShowSats ? "sats" : "",
                                            cfg.ShowNetwork ? "network" : ""].filter(function (l) { return l !== ""; }).join(",")
     readonly property int guardLevel: powerLoader.item ? powerLoader.item.guardLevel : 0

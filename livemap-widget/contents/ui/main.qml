@@ -46,17 +46,24 @@ PlasmoidItem {
     readonly property var kindName: ({ quake: "Earthquake", storm: "Storm", volcano: "Volcano", fire: "Wildfire", flood: "Flood", tsunami: "Tsunami", alert: "Air raid alert", maritime: "Maritime incident", launch: "Launch", sat: "Satellite" })
     // the Map controls chips: each live layer with the Status names of its sources (the same the wallpaper uses)
     readonly property var layerChips: [
-        { layer: "quakes", name: "Earthquakes", sources: ["Earthquake feed (USGS)", "Earthquakes, secondary (EMSC)"] },
-        { layer: "volcanoes", name: "Volcanoes", sources: ["Volcanoes (Smithsonian / USGS)", "Eruption database (Smithsonian)", "Weekly report page (Smithsonian)", "Volcano alert levels (USGS)", "Volcano alert levels (GeoNet)", "Volcano alert levels (JMA)", "Ash advisories (Washington VAAC)"] },
-        { layer: "storms", name: "Storms", sources: ["Storms (GDACS)", "Storms, secondary (NHC)", "Storms, secondary (JTWC)"] },
-        { layer: "fires", name: "Wildfires", sources: ["Wildfires (GDACS)", "US fire incidents (NIFC)", "Canadian fires (CWFIS)", "European burnt areas (EFFIS)", "Fire hotspots (NASA FIRMS)"] },
-        { layer: "floods", name: "Floods", sources: ["Floods (GDACS)", "US flood alerts (NWS)", "European warnings (MeteoAlarm)", "Canadian alerts (Environment Canada)", "England flood warnings (Environment Agency)"] },
-        { layer: "tsunami", name: "Tsunami", sources: ["Tsunami bulletins (PTWC / NTWC)"] },
-        { layer: "alerts", name: "Air raid alerts", sources: ["Air raid alerts (alerts.in.ua)"] },
-        { layer: "maritime", name: "Maritime incidents", sources: ["Maritime incidents (UKMTO)", "Maritime incidents (MDAT-GoG)", "Maritime incidents (ReCAAP)"] },
-        { layer: "sats", name: "Satellites", sources: ["Satellite elements (CelesTrak)"] },
-        { layer: "launches", name: "Launches", sources: ["Launches (The Space Devs)"] },
-        { layer: "network", name: "Network", sources: ["Connections (ss)", "GeoIP database (DB-IP)"] } ]
+        // the map's own layers first, then the live ones; `key` is the wallpaper setting a click writes (helper: widget --set)
+        { layer: "daynight", name: "Day and night", key: "ShowDayNight", sources: [] },
+        { layer: "countries", name: "Countries", key: "ShowBorders", sources: ["Borders (Natural Earth)"] },
+        { layer: "rivers", name: "Rivers and lakes", key: "ShowRivers", sources: ["Borders (Natural Earth)"] },
+        { layer: "zones", name: "Time zones", key: "ShowTimeZones", sources: ["Borders (Natural Earth)"] },
+        { layer: "plates", name: "Tectonic plates", key: "ShowPlates", sources: ["Plate boundaries (PB2002)"] },
+        { layer: "infra", name: "Oil and gas", key: "ShowInfra", sources: ["Oil and gas infrastructure (BSEE, OpenStreetMap)"] },
+        { layer: "quakes", name: "Earthquakes", key: "ShowQuakes", sources: ["Earthquake feed (USGS)", "Earthquakes, secondary (EMSC)"] },
+        { layer: "volcanoes", key: "ShowVolcanoes", name: "Volcanoes", sources: ["Volcanoes (Smithsonian / USGS)", "Eruption database (Smithsonian)", "Weekly report page (Smithsonian)", "Volcano alert levels (USGS)", "Volcano alert levels (GeoNet)", "Volcano alert levels (JMA)", "Ash advisories (Washington VAAC)"] },
+        { layer: "storms", key: "ShowStorms", name: "Storms", sources: ["Storms (GDACS)", "Storms, secondary (NHC)", "Storms, secondary (JTWC)"] },
+        { layer: "fires", key: "ShowFires", name: "Wildfires", sources: ["Wildfires (GDACS)", "US fire incidents (NIFC)", "Canadian fires (CWFIS)", "European burnt areas (EFFIS)", "Fire hotspots (NASA FIRMS)"] },
+        { layer: "floods", key: "ShowFloods", name: "Floods", sources: ["Floods (GDACS)", "US flood alerts (NWS)", "European warnings (MeteoAlarm)", "Canadian alerts (Environment Canada)", "England flood warnings (Environment Agency)"] },
+        { layer: "tsunami", key: "ShowTsunami", name: "Tsunami", sources: ["Tsunami bulletins (PTWC / NTWC)"] },
+        { layer: "alerts", key: "ShowAirAlerts", name: "Air raid alerts", sources: ["Air raid alerts (alerts.in.ua)"] },
+        { layer: "maritime", key: "ShowMaritime", name: "Maritime incidents", sources: ["Maritime incidents (UKMTO)", "Maritime incidents (MDAT-GoG)", "Maritime incidents (ReCAAP)"] },
+        { layer: "sats", key: "ShowSats", name: "Satellites", sources: ["Satellite elements (CelesTrak)"] },
+        { layer: "launches", key: "ShowLaunches", name: "Launches", sources: ["Launches (The Space Devs)"] },
+        { layer: "network", key: "ShowNetwork", name: "Network", sources: ["Connections (ss)", "GeoIP database (DB-IP)"] } ]
     function layerHealth(layer) {                 // "", ok, warn or error: the worst of the layer's sources in the last status check
         var chip = layerChips.find(function (c) { return c.layer === layer; });
         if (!chip || checks.length === 0) return "";
@@ -71,6 +78,18 @@ PlasmoidItem {
         return warn > 0 ? "warn" : "ok";
     }
     readonly property var layerOf: ({ quake: "quakes", storm: "storms", volcano: "volcanoes", fire: "fires", flood: "floods", tsunami: "tsunami", alert: "alerts", maritime: "maritime", launch: "launches", sat: "sats" })
+    property int cloudLevel: -1                   // the wallpaper's cloud opacity setting (-1: not known yet)
+    // a chip or the cloud slider writes the wallpaper's own setting (helper: widget --set); until the wallpaper has
+    // reported the change back (a second or two) the chip shows what was asked, so a click answers at once
+    property var pending: ({})
+    function setWallpaper(key, value) {
+        var p = Object.assign({}, pending); p[key] = value; pending = p;
+        setExec.connectSource(helperShell + "widget --set " + key + "=" + value + " # " + Date.now());
+        pendingClear.restart();
+    }
+    Timer { id: pendingClear; interval: 4000; onTriggered: root.pending = ({}) }
+    Exec { id: setExec; onNewData: (source, data) => { refreshSoon.restart(); } }
+    Timer { id: refreshSoon; interval: 1200; onTriggered: root.refresh() }
     property var layers: null                     // the event layers the wallpaper shows (layers.json via the feed); null until it has said
     property int saving: 0                        // what the wallpaper holds back: 0 nothing, 1 animations paused, 2 live layers off
     property var pulsing: []                      // the layers keeping the map's pulse clock running (layers.json via the feed)
@@ -118,7 +137,7 @@ PlasmoidItem {
         var cmd = soundCommand();
         if (fresh && cmd !== "") exec.connectSource(cmd + " # " + Date.now());
     }
-    readonly property int sortMode: Plasmoid.configuration.SortMode      // 0 newest, 1 severity, 2 kind, 3 soonest launch
+    readonly property int sortMode: Plasmoid.configuration.SortMode      // 0 newest, 4 oldest, 1 severity, 2 kind, 3 soonest launch
     // Past events: 0 live (what is on the map now), 1 past 24 h, 2 past 7 days, 3 past 30 days, 4 custom dates.
     // Answered from the helper's history.json, which keeps everything the feed has shown for 90 days.
     property int range: 0
@@ -162,9 +181,10 @@ PlasmoidItem {
     readonly property var shown: (function () {
         var list = (range > 0 ? pastItems : items).filter(function (it) { return wanted(it.kind); });
         var mode = sortMode;
-        // "newest" is news, not the event's clock: when this computer first saw the event or its latest change
-        // (a launch slipping or entering its last hour, a storm's category) - the helper's `updated`, so a
-        // launch five days out does not head the list for being in the future
+        // "newest" and "oldest" are the event's own clock (a quake reported late sits at its hour, with its NEW
+        // badge for having just arrived); the secondary order elsewhere is news - when this computer first saw the
+        // event or its latest change, the helper's `updated`. Upcoming launches go after the past events, soonest
+        // first ("Soonest launch first" puts them on top).
         function news(it) { return it.updated || it.seen || it.when; }
         list.sort(function (a, b) {
             // whatever the order, a launch inside its last hour goes to the very top; the pinned satellites,
@@ -174,7 +194,10 @@ PlasmoidItem {
             if (mode === 1) { if ((b.level || 0) !== (a.level || 0)) return (b.level || 0) - (a.level || 0); return news(b) - news(a); }
             if (mode === 2) { var ka = kindOrder[a.kind] || 9, kb = kindOrder[b.kind] || 9; if (ka !== kb) return ka - kb; return news(b) - news(a); }
             if (mode === 3) { var fa = a.future ? 0 : 1, fb = b.future ? 0 : 1; if (fa !== fb) return fa - fb; return a.future ? a.when - b.when : news(b) - news(a); }
-            return news(b) - news(a) || b.when - a.when;
+            var ua = a.future ? 1 : 0, ub = b.future ? 1 : 0;              // past events first, upcoming after
+            if (ua !== ub) return ua - ub;
+            if (ua) return a.when - b.when;
+            return mode === 4 ? (a.when - b.when || news(a) - news(b)) : (b.when - a.when || news(b) - news(a));
         });
         return list;
     })()
@@ -306,6 +329,7 @@ PlasmoidItem {
                     var r = JSON.parse(data.stdout);
                     root.items = r.items || [];
                     root.layers = r.layers === undefined ? null : r.layers;
+                    root.cloudLevel = r.cloud_level === undefined || r.cloud_level === null ? -1 : r.cloud_level;
                     root.saving = r.saving || 0; root.savingWhy = r.why || ""; root.pulsing = r.pulsing || []; root.mapFps = r.fps || 0;
                     root.ages = r.ages || ({});
                     root.alertStrip = r.alert_strip || ({ hours: 6, rows: [] });
@@ -586,16 +610,16 @@ PlasmoidItem {
                     PC3.Label { text: root.shown.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
                     PC3.ComboBox {                            // the groups already sort by kind; "By kind" (2) reads as newest first
                         Layout.fillWidth: true
-                        model: ["Newest first", "Most severe first", "Soonest launch first"]
-                        currentIndex: root.sortMode === 1 ? 1 : root.sortMode === 3 ? 2 : 0
-                        onActivated: function (i) { Plasmoid.configuration.SortMode = [0, 1, 3][i] }
+                        model: ["Newest first", "Oldest first", "Most severe first", "Soonest launch first"]
+                        currentIndex: root.sortMode === 4 ? 1 : root.sortMode === 1 ? 2 : root.sortMode === 3 ? 3 : 0
+                        onActivated: function (i) { Plasmoid.configuration.SortMode = [0, 4, 1, 3][i] }
                     }
                     PC3.ComboBox {                            // which kinds: what the map shows (its Show switches), or every kind
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 7.5
-                        model: ["On the map", "Every kind"]
+                        model: ["On the map", "All events"]
                         currentIndex: Plasmoid.configuration.FollowMap ? 0 : 1
                         onActivated: function (i) { Plasmoid.configuration.FollowMap = i === 0 }
-                        PC3.ToolTip.text: "On the map: only the kinds the wallpaper has switched on. Every kind: all of them, whatever the map shows."; PC3.ToolTip.visible: hovered
+                        PC3.ToolTip.text: "On the map: only the kinds the wallpaper has switched on. All events: every kind, whatever the map shows."; PC3.ToolTip.visible: hovered
                     }
                     PC3.ComboBox {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8
@@ -1137,31 +1161,29 @@ PlasmoidItem {
                     text: root.pulsing.length > 0 ? "Map animating at " + root.mapFps + " fps for: " + root.pulsing.map(function (l) { var c = root.layerChips.find(function (x) { return x.layer === l; }); return c ? c.name.toLowerCase() : l; }).join(", ") + " (Settings > Ageing and pulses sets how long events pulse)"
                                                   : "Map still: nothing is pulsing, it redraws only when something changes"
                 }
-                Heading { text: "Quick settings \u00b7 the widget's own" }
+                Heading { text: "Quick settings" }
+                // the wallpaper's own cloud switch and opacity, read back from it and written through (widget --set)
                 RowLayout {
                     Layout.fillWidth: true
+                    readonly property bool cloudsOn: root.pending.ShowClouds !== undefined ? root.pending.ShowClouds : root.layers === null || root.layers.indexOf("clouds") >= 0
                     PC3.Switch {
                         text: "Clouds"
-                        checked: root.mode.clouds !== false
-                        onToggled: root.setMode("--clouds " + (checked ? "auto" : "off"))
+                        checked: parent.cloudsOn
+                        onToggled: root.setWallpaper("ShowClouds", checked)
+                        PC3.ToolTip.text: "The wallpaper's own Clouds switch"; PC3.ToolTip.visible: hovered
                     }
                     Item { Layout.fillWidth: true }
                     PC3.Slider {
                         id: cloudOpacity
-                        enabled: root.mode.clouds !== false
+                        enabled: parent.cloudsOn
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 7
                         from: 0; to: 100; stepSize: 5
-                        value: root.mode.cloud_opacity !== undefined && root.mode.cloud_opacity !== null ? root.mode.cloud_opacity : 100
+                        value: root.pending.CloudOpacity !== undefined ? root.pending.CloudOpacity : root.cloudLevel >= 0 ? root.cloudLevel : 30
                         onMoved: cloudSend.restart()
-                        Timer { id: cloudSend; interval: 400; onTriggered: root.setMode("--cloud-opacity " + Math.round(cloudOpacity.value)) }
-                        PC3.ToolTip.text: "Cloud opacity, on top of the wallpaper's own"; PC3.ToolTip.visible: hovered
+                        Timer { id: cloudSend; interval: 400; onTriggered: root.setWallpaper("CloudOpacity", Math.round(cloudOpacity.value)) }
+                        PC3.ToolTip.text: "Cloud opacity - the wallpaper's own setting"; PC3.ToolTip.visible: hovered
                     }
-                    PC3.Label { text: Math.round(cloudOpacity.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5; enabled: root.mode.clouds !== false }
-                    PC3.ToolButton {
-                        icon.name: "edit-undo"; visible: root.mode.cloud_opacity !== undefined && root.mode.cloud_opacity !== null
-                        PC3.ToolTip.text: "Back to the wallpaper's own opacity"; PC3.ToolTip.visible: hovered
-                        onClicked: root.setMode("--cloud-opacity auto")
-                    }
+                    PC3.Label { text: Math.round(cloudOpacity.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5; enabled: parent.cloudsOn }
                 }
                 PC3.Switch {
                     text: "Pulses and animation"
@@ -1205,9 +1227,9 @@ PlasmoidItem {
                         Rectangle {
                             id: lchip
                             required property var modelData
-                            readonly property bool hiddenHere: !!(root.mode.hide && root.mode.hide.indexOf(modelData.layer) >= 0)
-                            readonly property bool onMap: root.layers === null || root.layers.indexOf(modelData.layer) >= 0
-                            readonly property bool on: onMap && !hiddenHere
+                            readonly property bool onMap: root.pending[modelData.key] !== undefined ? root.pending[modelData.key]
+                                                        : root.layers === null || root.layers.indexOf(modelData.layer) >= 0
+                            readonly property bool on: onMap
                             readonly property string worst: root.layerHealth(modelData.layer)
                             radius: height / 2
                             implicitHeight: lchipRow.implicitHeight + 8; implicitWidth: lchipRow.implicitWidth + 20
@@ -1225,17 +1247,13 @@ PlasmoidItem {
                                 }
                                 PC3.Label { text: lchip.modelData.name; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: lchip.on ? 1 : 0.6 }
                             }
-                            PC3.ToolTip.text: (!lchip.onMap ? "Off in the wallpaper's settings" : lchip.hiddenHere ? "Hidden from here \u00b7 click to show" : "Shown \u00b7 click to hide from here")
+                            PC3.ToolTip.text: (lchip.on ? "On \u00b7 click to switch it off (the wallpaper's own switch)" : "Off \u00b7 click to switch it on (the wallpaper's own switch)")
                                               + (lchip.worst === "warn" ? "\nSome of its sources are not answering" : lchip.worst === "error" ? "\nNone of its sources are answering" : "")
                             PC3.ToolTip.visible: lchipHover.containsMouse
                             MouseArea {
                                 id: lchipHover
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    var hide = (root.mode.hide || []).filter(function (h) { return h !== lchip.modelData.layer; });
-                                    if (!lchip.hiddenHere) hide.push(lchip.modelData.layer);
-                                    root.setMode("--hide '" + hide.join(",") + "'");
-                                }
+                                onClicked: root.setWallpaper(lchip.modelData.key, !lchip.on)
                             }
                         }
                     }
@@ -1245,7 +1263,7 @@ PlasmoidItem {
                     checked: !!root.mode.plain
                     onToggled: root.setMode("--plain " + (checked ? "on" : "off"))
                 }
-                Note { text: "A chip is the same layer as the wallpaper's switch: grey, the wallpaper has it off; outlined, hidden from here. Everything on this tab sits on top of the wallpaper's own settings, reaches it within 20 seconds and stays until changed here." }
+                Note { text: "Each chip is the wallpaper's own switch for that layer - click to turn it on or off, the same as on the settings page. Plain map only, Pulses and Full speed are the widget's own: temporary, on top of the settings, and Clear overrides takes them back." }
                 RowLayout {
                     PC3.Button { text: "Clear overrides"; icon.name: "edit-clear"; enabled: !!root.mode.pause || !!root.mode.plain || !!root.mode.full || root.mode.clouds === false || (root.mode.hide || []).length > 0 || (root.mode.cloud_opacity !== undefined && root.mode.cloud_opacity !== null); onClicked: root.setMode("--clear") }
                     PC3.ToolButton { icon.name: "view-refresh"; PC3.ToolTip.text: "Re-read the overrides"; PC3.ToolTip.visible: hovered; onClicked: root.refreshMode() }
