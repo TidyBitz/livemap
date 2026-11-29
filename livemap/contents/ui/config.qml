@@ -532,6 +532,9 @@ RowLayout {
     function sideRank(s) { var g = groupOrder.indexOf(s.group), i = sideOrder.indexOf(s.title); return (g < 0 ? 99 : g) * 100 + (i < 0 ? 99 : i); }
     readonly property var sideList: sections.slice().sort(function (a, b) { return form.sideRank(a) - form.sideRank(b); })
     property string page: "Essentials"
+    // the sidebar icon of a page that has no switch
+    readonly property var pageIcon: ({ "Essentials": "starred-symbolic", "Map": "map-globe", "Units": "format-text-superscript", "Markers and labels": "label",
+                                       "Ageing and pulses": "chronometer", "Performance and power": "speedometer", "Status": "view-list-details", "Coverage": "globe" })
     // "Find a setting": the sidebar keeps only the sections whose title, summary or keywords contain the words
     property string filter: ""
     readonly property int matching: filter === "" ? sections.length : sections.filter(function (s) { return s.matches; }).length
@@ -627,7 +630,17 @@ RowLayout {
                     anchors.leftMargin: Kirigami.Units.largeSpacing; anchors.rightMargin: Kirigami.Units.largeSpacing
                     spacing: Kirigami.Units.smallSpacing
                     TwinSwitch { id: sideSwitch; twin: se.modelData.twin }
-                    Item { visible: se.modelData.twin === null; implicitWidth: sideSwitch.implicitWidth; implicitHeight: 1 }
+                    // a page with no switch (Essentials, Map, the Shared pages): a quiet icon where the switch would be
+                    Item {
+                        visible: se.modelData.twin === null
+                        implicitWidth: sideSwitch.implicitWidth; implicitHeight: sideSwitch.implicitHeight
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: Kirigami.Units.iconSizes.small; height: width
+                            source: form.pageIcon[se.modelData.title] || "configure"
+                            opacity: 0.55
+                        }
+                    }
                     QQC2.Label {
                         Layout.fillWidth: true
                         text: se.modelData.title
@@ -1092,10 +1105,17 @@ RowLayout {
             type: Kirigami.MessageType.Information
             text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - from the KDE Store:" : ".")
             // the widget's own button, up here until it is on a desktop
+            // one action, always present (a Kirigami message lays its buttons out once; one that starts hidden can
+            // stay hidden): its label follows the widget's state
             actions: [
-                Kirigami.Action { text: "Add the Events widget to this desktop"; icon.name: "list-add"; visible: widgetToPlace; enabled: !form.widgetBusy; onTriggered: form.widgetRun("--add") },
-                Kirigami.Action { text: "Install the Events widget"; icon.name: "get-hot-new-stuff"; visible: widgetMissing
-                                  onTriggered: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now()) }
+                Kirigami.Action {
+                    text: widgetMissing ? "Install the Events widget" : widgetToPlace ? "Add the Events widget to this desktop" : "Events widget: on this desktop"
+                    icon.name: widgetMissing ? "get-hot-new-stuff" : widgetToPlace ? "list-add" : "dialog-ok"
+                    enabled: (widgetMissing || widgetToPlace) && !form.widgetBusy
+                    onTriggered: widgetMissing
+                        ? knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
+                        : form.widgetRun("--add")
+                }
             ]
         }
         RowLayout {
