@@ -3,7 +3,7 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
-## 0.50 - unreleased
+## 0.50 - 2026-11-28
 
 ### Changed
 - The widget's layer chips are the wallpaper's own switches: one row of every layer, the map's (day and night,
