@@ -867,7 +867,7 @@ def cmd_feed(args):
         local_pictures(items)
     except Exception as e:                        # noqa: BLE001 - pictures are a bonus
         problems.append("pictures: %s" % e)
-    emit({"items": items, "problems": problems, "version": VERSION, "layers": read_layers(), "ages": data_ages(now), "alert_strip": alert_strip,
+    emit({"items": items, "problems": problems, "version": VERSION, "layers": read_layers(), "cloud_level": read_layers_int("cloud_level", -1), "ages": data_ages(now), "alert_strip": alert_strip,
           "saving": read_layers_int("saving", 0), "why": read_layers_str("why"), "pulsing": read_layers_list("pulsing"), "fps": read_layers_int("fps", 0)})
 
 

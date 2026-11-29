@@ -214,7 +214,20 @@ def fetch_crews(max_age_h=4):
             return c["crews"]
     except (OSError, ValueError):
         c = {}
-    body = fetch_json(LL2_IN_SPACE, timeout=12)
+    have = c.get("crews") if isinstance(c.get("crews"), dict) and c.get("v") == CREWS_V and any(c["crews"].values()) else None
+    if now - float(c.get("tried") or 0) < 1800:              # refused or down less than half an hour ago: do not ask again yet
+        return have or {}                                     # (LL2 allows 15 requests an hour; a fresh install asks it for several things at once)
+    try:
+        body = fetch_json(LL2_IN_SPACE, timeout=12)
+    except Exception:
+        c["tried"] = now
+        try:
+            ASTRONAUTS.write_text(json.dumps(c), encoding="utf-8")
+        except OSError:
+            pass
+        if have:                                              # the last good list, however old, beats none
+            return have
+        raise
     crews = {"ISS": [], "Tiangong": []}
     for a in body.get("results", []):
         ag = a.get("agency") or {}

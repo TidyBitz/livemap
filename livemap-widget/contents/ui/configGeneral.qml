@@ -67,7 +67,7 @@ KCM.SimpleKCM {
             wrapMode: Text.Wrap
             Layout.preferredWidth: Kirigami.Units.gridUnit * 30; Layout.maximumWidth: Kirigami.Units.gridUnit * 40
             opacity: 0.7
-            text: "The same as the On the map / Every kind choice on the Events tab."
+            text: "The same as the On the map / All events choice on the Events tab."
         }
         QQC2.CheckBox { id: showQuakes; Kirigami.FormData.label: "Show:"; text: "Earthquakes" }
         QQC2.CheckBox { id: showVolcanoes; text: "Volcanoes" }

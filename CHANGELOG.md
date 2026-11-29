@@ -6,6 +6,16 @@ release notes written at the time; their dates are the day the version was hande
 ## 0.50 - unreleased
 
 ### Changed
+- The widget's layer chips are the wallpaper's own switches: one row of every layer, the map's (day and night,
+  countries, rivers, time zones, plates, oil and gas) and the live ones, read back from the wallpaper and written
+  through (the helper's `widget --set`, through Plasma's desktop scripting), so a click in the widget and a switch
+  on the settings page are one thing. The clouds switch and opacity slider in the widget are the wallpaper's too.
+  Plain map only, Pulses and Full speed stay the widget's own temporary overrides.
+- The widget's "Newest first" is the event's own time (NEW stays for what just arrived, wherever it sits), with
+  "Oldest first" as its inverse; upcoming launches go after the past events. "Every kind" reads "All events".
+- The crew list (who is aboard the ISS and Tiangong) backs off for half an hour when Launch Library refuses
+  (its free tier allows 15 requests an hour, and a fresh install asks for several things at once) and keeps the
+  last good list meanwhile, instead of asking again every five minutes and showing nobody.
 - A first start that works: the map opens on the shipped classic Blue Marble, framed on where people live and
   filling the screen, and fetches what it needs by itself - the seasonal maps and the border data on the first
   start, and later whatever a layer you switch on needs (plates, rivers, the GeoIP database, the oil and gas

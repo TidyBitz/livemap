@@ -23,7 +23,13 @@ Item {
     property int highRuns: 0
     property int lowRuns: 0
     property var mode: ({})                       // {pause, plain, hide: []} from the widget
-    property string layers: ""                    // "quakes,storms,...": the event layers switched on, for the widget
+    property string layers: ""                    // "quakes,storms,...": the layers switched on, for the widget's chips
+    property int cloudLevel: -1                   // the cloud opacity setting, for the widget's slider
+    // a switch or the cloud slider changed: tell the widget now, not at the next poll (its chips mirror these)
+    onLayersChanged: soon.restart()
+    onCloudLevelChanged: soon.restart()
+    Timer { id: soon; interval: 300; onTriggered: watch.post() }
+    function post() { if (watch.helper !== "") exec.connectSource("python3 '" + watch.helper + "' power --layers '" + watch.layers + "' --cloud-level " + watch.cloudLevel + " --units " + watch.units + " --fire-focus " + watch.fireFocus + " --flood-level " + watch.floodLevel + " --nws-each " + (watch.nwsEach ? 1 : 0) + " --fire-sources " + watch.fireSources + " --flood-sources " + watch.floodSources + " --quake-sources " + watch.quakeSources + (watch.home !== "" ? " --home '" + watch.home.replace(/[^0-9.,-]/g, "") + "' --home-name '" + watch.homeName.replace(/[^\w .,'-]/g, "").replace(/'/g, "") + "'" : "") + " --passes " + watch.passes + " --maritime-days " + watch.maritimeDays + " --pulsing '" + watch.pulsing.replace(/[^a-z,]/g, "") + "' --fps " + watch.fps + " --saving " + watch.saving + " --why '" + watch.savingWhy.replace(/[^\w %:?.,-]/g, "") + "' # " + Date.now()) }
     property string units: "0,0,0,0"              // distance, wind, clock (1 = 12-hour), temperature: the Units choices, for the widget
     property int fireFocus: 1                     // the Wildfire focus, for the widget's feed
     property int floodLevel: 1                    // the flood filter, likewise
@@ -79,6 +85,6 @@ Item {
         running: watch.helper !== ""
         repeat: true
         triggeredOnStart: true
-        onTriggered: exec.connectSource("python3 '" + watch.helper + "' power --layers '" + watch.layers + "' --units " + watch.units + " --fire-focus " + watch.fireFocus + " --flood-level " + watch.floodLevel + " --nws-each " + (watch.nwsEach ? 1 : 0) + " --fire-sources " + watch.fireSources + " --flood-sources " + watch.floodSources + " --quake-sources " + watch.quakeSources + (watch.home !== "" ? " --home '" + watch.home.replace(/[^0-9.,-]/g, "") + "' --home-name '" + watch.homeName.replace(/[^\w .,'-]/g, "").replace(/'/g, "") + "'" : "") + " --passes " + watch.passes + " --maritime-days " + watch.maritimeDays + " --pulsing '" + watch.pulsing.replace(/[^a-z,]/g, "") + "' --fps " + watch.fps + " --saving " + watch.saving + " --why '" + watch.savingWhy.replace(/[^\w %:?.,-]/g, "") + "' # " + Date.now())
+        onTriggered: watch.post()
     }
 }
