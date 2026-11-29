@@ -13,7 +13,7 @@ release notes written at the time; their dates are the day the version was hande
   spins, its source line says "downloading now", green when it lands, orange if it failed (tried again after six
   hours). The Download buttons are Update now; only the 330 MB hi-res set is still a download of your own. No
   user-facing message tells you to run a command any more. Countries, rivers, tectonic plates and oil and gas
-  and storms are on by default, wildfires off, every label on the map starts at 7 px (country names at 5), the plate boundaries are red at 25 %
+  and storms are on by default, wildfires and floods off, every label on the map starts at 7 px (country names at 5), the plate boundaries are red at 25 %
   and three-quarter width, and the earthquake ring is orange (#ff5500); country borders at 35 % and a third of the width with the
   country names on at 5 px, plain; rivers at 30 % and half width; clouds on at 30 %; the widget fades to 85 % when idle.
 - The settings sidebar's dot is grey while a layer is off, instead of orange for data it does not need.
