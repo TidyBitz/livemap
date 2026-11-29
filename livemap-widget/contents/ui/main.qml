@@ -1193,8 +1193,11 @@ PlasmoidItem {
                         from: 0; to: 100; stepSize: 5
                         // the state drives the slider only while the pointer is off it, or a report mid-drag yanks it back
                         Binding on value { when: !cloudOpacity.pressed; value: root.pending.CloudOpacity !== undefined ? root.pending.CloudOpacity : root.cloudLevel >= 0 ? root.cloudLevel : 30 }
-                        onMoved: cloudSend.restart()
-                        Timer { id: cloudSend; interval: 400; onTriggered: root.setWallpaper("CloudOpacity", Math.round(cloudOpacity.value)) }
+                        // the number is taken as it is moved (reading it later could return a value the binding had put back),
+                        // sent 400 ms after the last move or the moment the pointer lets go
+                        onMoved: { cloudSend.asked = Math.round(value); cloudSend.restart(); }
+                        onPressedChanged: if (!pressed && cloudSend.running) { cloudSend.stop(); cloudSend.triggered(); }
+                        Timer { id: cloudSend; property int asked: -1; interval: 400; onTriggered: if (asked >= 0) root.setWallpaper("CloudOpacity", asked) }
                         PC3.ToolTip.text: "Cloud opacity - the wallpaper's own setting"; PC3.ToolTip.visible: hovered
                     }
                     PC3.Label { text: Math.round(cloudOpacity.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5; enabled: parent.cloudsOn }
