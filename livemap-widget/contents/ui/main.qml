@@ -1196,6 +1196,10 @@ PlasmoidItem {
                 Flow {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
+                    // with "Plain map only" on, every chip is parked: dimmed and not clickable until it is off again
+                    enabled: !root.mode.plain
+                    opacity: root.mode.plain ? 0.35 : 1
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
                     Repeater {
                         model: root.layerChips
                         Rectangle {

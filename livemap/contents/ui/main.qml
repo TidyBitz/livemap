@@ -97,15 +97,15 @@ WallpaperItem {
     // ---- a line pointing to the Events widget, for the first three days, until it is on a desktop --------------
     property string widgetTip: ""
     Timer { interval: 20000; running: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
-    Timer { interval: 10 * 60 * 1000; running: root.widgetTip !== ""; repeat: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
+    Timer { interval: 60 * 1000; running: root.widgetTip !== ""; repeat: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }   // gone within a minute of adding it
     Exec {
         id: widgetExec
         onNewData: (source, data) => {
             var r; try { r = JSON.parse(data.stdout); } catch (e) { return; }
             var placed = r.placed && r.placed.length > 0, fresh = r.days !== null && r.days !== undefined && r.days < 3;
             root.widgetTip = !fresh || placed ? "" : r.installed
-                ? "Events widget (the list beside the map): Configure Desktop and Wallpaper > Essentials > Add it"
-                : "Events widget (the list beside the map): Configure Desktop and Wallpaper > Essentials > Install";
+                ? "Events widget: right-click the desktop > Configure > Essentials > Add it"
+                : "Events widget: right-click the desktop > Configure > Essentials > Install";
         }
     }
 
