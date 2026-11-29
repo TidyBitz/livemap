@@ -405,7 +405,8 @@ PlasmoidItem {
     Timer { interval: 180000; running: root.statusBusy; onTriggered: { root.statusBusy = false; root.statusProblem = root.statusProblem || "The checks did not finish in three minutes"; } }
     function refreshMode() { exec.connectSource(helperShell + "power # " + Date.now()) }
     // while Map controls is open, look every 10 s so a switch flipped on the settings page shows here too
-    readonly property bool controlsOpen: inFront && tabs.currentIndex === 3
+    property int tab: 0                                   // the tab bar's index, mirrored here: the bar is created after these properties are first evaluated
+    readonly property bool controlsOpen: inFront && tab === 3
     onControlsOpenChanged: if (controlsOpen) refreshMode()
     Timer { interval: 10000; running: root.controlsOpen; repeat: true; onTriggered: root.refreshMode() }
     function setMode(args) { exec.connectSource(helperShell + "mode " + args + " # " + Date.now()) }
@@ -617,6 +618,7 @@ PlasmoidItem {
             PC3.TabBar {
                 id: tabs
                 Layout.fillWidth: true
+                onCurrentIndexChanged: root.tab = currentIndex
                 PC3.TabButton { text: "Events" }
                 PC3.TabButton { text: "Live" }
                 PC3.TabButton { text: "Sky" }

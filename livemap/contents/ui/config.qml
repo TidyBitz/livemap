@@ -29,6 +29,8 @@ import org.kde.kquickcontrols as KQuickControls
  */
 RowLayout {
     id: form
+    property var configDialog: null               // Plasma sets these two on the page's root when it opens the dialog; declared so it has somewhere to put them
+    property var wallpaperConfiguration: null
     property alias formLayout: pageForm
     spacing: Kirigami.Units.largeSpacing
     Layout.fillWidth: true
