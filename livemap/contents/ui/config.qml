@@ -532,6 +532,9 @@ RowLayout {
     function sideRank(s) { var g = groupOrder.indexOf(s.group), i = sideOrder.indexOf(s.title); return (g < 0 ? 99 : g) * 100 + (i < 0 ? 99 : i); }
     readonly property var sideList: sections.slice().sort(function (a, b) { return form.sideRank(a) - form.sideRank(b); })
     property string page: "Essentials"
+    // the sidebar icon of a page that has no switch
+    readonly property var pageIcon: ({ "Essentials": "starred-symbolic", "Map": "map-globe", "Units": "format-text-superscript", "Markers and labels": "label",
+                                       "Ageing and pulses": "chronometer", "Performance and power": "speedometer", "Status": "view-list-details", "Coverage": "globe" })
     // "Find a setting": the sidebar keeps only the sections whose title, summary or keywords contain the words
     property string filter: ""
     readonly property int matching: filter === "" ? sections.length : sections.filter(function (s) { return s.matches; }).length
@@ -627,7 +630,17 @@ RowLayout {
                     anchors.leftMargin: Kirigami.Units.largeSpacing; anchors.rightMargin: Kirigami.Units.largeSpacing
                     spacing: Kirigami.Units.smallSpacing
                     TwinSwitch { id: sideSwitch; twin: se.modelData.twin }
-                    Item { visible: se.modelData.twin === null; implicitWidth: sideSwitch.implicitWidth; implicitHeight: 1 }
+                    // a page with no switch (Essentials, Map, the Shared pages): a quiet icon where the switch would be
+                    Item {
+                        visible: se.modelData.twin === null
+                        implicitWidth: sideSwitch.implicitWidth; implicitHeight: sideSwitch.implicitHeight
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: Kirigami.Units.iconSizes.small; height: width
+                            source: form.pageIcon[se.modelData.title] || "configure"
+                            opacity: 0.55
+                        }
+                    }
                     QQC2.Label {
                         Layout.fillWidth: true
                         text: se.modelData.title
