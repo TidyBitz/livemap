@@ -1340,8 +1340,8 @@ RowLayout {
                         text: "Install from the KDE Store"; icon.name: "get-hot-new-stuff"
                         onClicked: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
                     }
-                    QQC2.ToolButton {                              // the listing itself, in the browser
-                        visible: form.widgetInfo.installed === false
+                    QQC2.ToolButton {                              // the listing itself, in the browser - installed or not
+                        visible: form.widgetInfo.installed !== undefined
                         text: "View on the KDE Store"; icon.name: "internet-services"
                         onClicked: Qt.openUrlExternally(form.widgetInfo.store || "https://store.kde.org/p/2382952/")
                     }
