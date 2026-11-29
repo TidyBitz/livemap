@@ -20,6 +20,7 @@ ColumnLayout {
     property string oceanFrom: ""        // the fallback image: its dark ocean is kept when the NASA maps are downloaded
     property var checks: []
     property string version: ""
+    property string running: ""                   // what the desktop actually runs; differs from version after a Store update until the shell restarts
     property var logLines: []
     property bool busy: false
     property string problem: ""
@@ -67,6 +68,7 @@ ColumnLayout {
                 var r = JSON.parse(data.stdout);
                 panel.checks = r.checks || [];
                 panel.version = r.version || "";
+                panel.running = r.running || "";
                 panel.logLines = r.log || [];
             } catch (e) {
                 panel.problem = "The helper did not answer properly: " + String(data.stderr || data.stdout).trim().split("\n").pop();

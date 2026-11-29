@@ -694,8 +694,9 @@ RowLayout {
                 }
                 QQC2.ToolButton {                              // and when it is fine: a quiet way to refresh the data
                     readonly property string command: statusLoader.item ? statusLoader.item.fetchCommand(modelData) : ""
-                    visible: command !== "" && check && check.state === "ok"
-                    enabled: statusLoader.item && !statusLoader.item.busy
+                    // shown from the first second - dimmed while the check runs - so it is clear where the update lives
+                    visible: command !== "" && (!check || check.state === "ok")
+                    enabled: check && check.state === "ok" && statusLoader.item && !statusLoader.item.busy
                     icon.name: "view-refresh"
                     QQC2.ToolTip.text: "Fetch the latest files again (" + (statusLoader.item ? statusLoader.item.fetchLabel(modelData).replace(/^\w+ \(/, "").replace(")", "") : "") + ")"
                     QQC2.ToolTip.visible: hovered
@@ -1056,6 +1057,16 @@ RowLayout {
         spacing: Kirigami.Units.largeSpacing
         // what the wallpaper is doing about its picture, where it cannot be missed: a banner over the page while a
         // base map or view is built (with the helper's progress), green for a moment when it lands, red if it failed
+        // a Store update replaced the files but the desktop still runs the old wallpaper: say so, or the update
+        // looks as if it did nothing
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.maximumWidth: pageForm.width
+            visible: statusLoader.item && statusLoader.item.running !== "" && statusLoader.item.version !== "" && statusLoader.item.running !== statusLoader.item.version
+            type: Kirigami.MessageType.Warning
+            text: "<b>Updated to " + (statusLoader.item ? statusLoader.item.version : "") + "</b>, but the desktop still runs " + (statusLoader.item ? statusLoader.item.running : "")
+                  + " - <b>log out and back in</b> to finish the update (Plasma keeps the old wallpaper running until then)."
+        }
         Kirigami.InlineMessage {
             id: imageryBanner
             Layout.fillWidth: true
@@ -1104,7 +1115,7 @@ RowLayout {
             Layout.preferredWidth: form.fieldRoom(x, parent, Kirigami.Units.gridUnit * 40)
             Layout.maximumWidth: Kirigami.Units.gridUnit * 40
             type: Kirigami.MessageType.Information
-            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - from the KDE Store:" : ".")
+            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - from the KDE Store (search for Live World Map Events):" : ".")
             // the widget's own button, up here until it is on a desktop
             // one action, always present (a Kirigami message lays its buttons out once; one that starts hidden can
             // stay hidden): its label follows the widget's state
@@ -1114,7 +1125,7 @@ RowLayout {
                     icon.name: welcome.widgetMissing ? "get-hot-new-stuff" : welcome.widgetToPlace ? "list-add" : "dialog-ok"
                     enabled: (welcome.widgetMissing || welcome.widgetToPlace) && !form.widgetBusy
                     onTriggered: welcome.widgetMissing
-                        ? knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
+                        ? knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &) || echo missing' # " + Date.now())
                         : form.widgetRun("--add")
                 }
             ]
@@ -1367,7 +1378,7 @@ RowLayout {
                     QQC2.Button {
                         visible: form.widgetInfo.installed === false
                         text: "Install from the KDE Store"; icon.name: "get-hot-new-stuff"
-                        onClicked: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &) || echo missing' # " + Date.now())
+                        onClicked: knsExec.connectSource("sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 && (knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &) || echo missing' # " + Date.now())
                     }
                     QQC2.ToolButton {                              // the listing itself, in the browser - installed or not
                         visible: form.widgetInfo.installed !== undefined
@@ -1380,7 +1391,7 @@ RowLayout {
                         text: "✓ On " + (form.widgetInfo.placed && form.widgetInfo.placed.length > 1 ? form.widgetInfo.placed.length + " desktops" : "this desktop")
                         color: Kirigami.Theme.positiveTextColor
                     }
-                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed yet - one click from the Store, then add it here"; opacity: 0.7 }
+                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed yet - search the Store for Live World Map Events, install, then add it here"; opacity: 0.7 }
                     QQC2.BusyIndicator { visible: form.widgetBusy; running: visible; implicitHeight: Kirigami.Units.gridUnit * 1.2; implicitWidth: implicitHeight }
                 }
                 QQC2.Label { visible: !!form.widgetInfo.error; text: form.widgetInfo.error || ""; color: Kirigami.Theme.negativeTextColor; wrapMode: Text.Wrap; Layout.fillWidth: true }

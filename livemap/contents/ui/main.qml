@@ -39,6 +39,9 @@ WallpaperItem {
     // fetched bottom-right; the settings page says it beside the source and in the sidebar. The first start
     // always fetches the seasonal maps and the border data, whatever is on.
     readonly property string helperPath: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
+    // the version of the QML plasmashell actually runs: a Store update replaces the files but not the running
+    // wallpaper until the shell restarts, so the settings page compares this with the files' version and says so
+    readonly property string runningVersion: "0.51"
     function want(on, w) { return on ? w : "" }
     readonly property string wantedData: [
         want(mapStyle === 0, "maps"),
@@ -56,7 +59,10 @@ WallpaperItem {
     Timer { interval: 10 * 60 * 1000; running: true; repeat: true; onTriggered: root.setupCheck() }
     Timer { interval: 8000; running: root.setupRunning; repeat: true; onTriggered: root.setupCheck() }   // each layer reloads as its data lands
     function setupLanded(list) {
-        if (list.indexOf("maps") >= 0) { root.seasonalOk = true; root.lightsPng = true; }
+        if (list.indexOf("maps") >= 0) {
+            root.seasonalOk = true; root.lightsPng = true;
+            if (frameLoader.item) frameLoader.item.ask();          // the frame build that failed for want of the maps: now, not in an hour
+        }
         if (list.indexOf("borders") >= 0) { borderLoader.source = ""; borderLoader.source = "BorderLayer.qml"; plateLoader.source = ""; plateLoader.source = "PlateLayer.qml"; }
         if (list.indexOf("geoip") >= 0) { netLoader.source = ""; netLoader.source = "NetLayer.qml"; }
         if (list.indexOf("infrastructure") >= 0) { infraLoader.source = ""; infraLoader.source = "InfraLayer.qml"; }
@@ -122,6 +128,7 @@ WallpaperItem {
             item.plainAt = Qt.binding(function () { return cfg.GuardPlain });
             item.layers = Qt.binding(function () { return root.shownLayers });
             item.cloudLevel = Qt.binding(function () { return cfg.CloudOpacity });
+            item.running = root.runningVersion;
             item.units = Qt.binding(function () { return cfg.DistanceUnits + "," + cfg.StormUnits + "," + (cfg.ZoneClock12 ? 1 : 0) + "," + (cfg.TempUnits === undefined ? 0 : cfg.TempUnits) });
             item.fireFocus = Qt.binding(function () { return cfg.FireFocus });
             item.floodLevel = Qt.binding(function () { return cfg.FloodMinLevel });
@@ -210,7 +217,7 @@ WallpaperItem {
 
     // A few lines in the journal so problems can be diagnosed without guessing.
     // (console.warn, because Fedora's default Qt logging rules hide console.log.)
-    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.50 loaded - settings:", JSON.stringify({
+    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.51 loaded - settings:", JSON.stringify({
         seasonal: cfg.Seasonal, fill: cfg.FillMode, dayNight: cfg.ShowDayNight, cityLights: cfg.ShowCityLights,
         clouds: cfg.ShowClouds, borders: cfg.ShowBorders, quakes: cfg.ShowQuakes, quakeFeed: cfg.QuakeFeed, network: cfg.ShowNetwork })) }
 
@@ -487,7 +494,7 @@ WallpaperItem {
                     ctx.clearRect(0, 0, width, height);
                     var n = Geo.paintNight(ctx, width, height, root.sun.lat, root.sun.lon,
                                            cfg.NightDarkness / 100, "3,5,14", cfg.Twilight, 0, root.nightEverywhere);
-                    if (paints++ < 3) console.warn("livemap 0.50: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
+                    if (paints++ < 3) console.warn("livemap 0.51: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
                                  "- gradient columns:", n, "- map", Math.round(map.width) + "x" + Math.round(map.height));
                 }
                 onAvailableChanged: if (available) requestPaint()
