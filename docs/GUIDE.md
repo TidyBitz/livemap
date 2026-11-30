@@ -106,7 +106,7 @@ region imagery, the time zone tint, faster cloud stitching), `python3-numpy` (ci
 | Layer | Source | Refresh |
 |---|---|---|
 | Base map, seasons, city lights | NASA Blue Marble Next Generation, Black Marble (downloaded once) | monthly blend, computed locally |
-| Today's satellite view, relief and bathymetry | NASA GIBS (VIIRS SNPP corrected reflectance; Blue Marble shaded relief and bathymetry), WMS, no key | daily / once per frame |
+| Today's satellite view, relief and bathymetry | NASA GIBS (VIIRS corrected reflectance from NOAA-21, or NOAA-20 when it has the day; Blue Marble shaded relief and bathymetry), WMS, no key | daily / once per frame |
 | Day / night, twilight | computed locally from the sun's position | every 2 min |
 | Clouds | Matt Eason's live-cloud-maps (EUMETSAT); fallback stitched from GOES-East/West, Himawari (NASA GIBS) and Meteosat (EUMETView) | every 3 h |
 | Coastlines, country and state borders, rivers, country and state names, capitals and cities, time zones | Natural Earth 1:110m and 1:50m vectors, admin-1 label points, populated places (downloaded once, about 12 MB) | - |

@@ -3,6 +3,17 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.53 - 2026-11-30
+
+**"Satellite today" is back**: it is built from NOAA-21's VIIRS (or NOAA-20's when that has the day).
+
+### Fixed
+- "Satellite today" showed a black map with a green "Map imagery ready": Suomi NPP's data delivery ended on
+  2 November 2026 and NASA GIBS answers its layer with a black picture since. The daily picture now comes from
+  NOAA-21, with NOAA-20 and the day before as fallbacks, and a small probe rejects a layer or day that is black
+  - a black picture is never declared ready again. The banner says which satellite and day the picture is from.
+  Frames built before this version are rebuilt on the next look.
+
 ## 0.52 - 2026-11-29
 
 **The Status page no longer waits for a slow source, and the "log out and back in" notice works.**

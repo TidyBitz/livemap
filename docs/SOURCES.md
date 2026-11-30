@@ -41,7 +41,7 @@ Conventions that hold for every source:
 - **Processing:** frames cut at quality 96 without chroma subsampling, so the picture is not degraded a second time.
 
 ### NASA GIBS (satellite view, relief and bathymetry)
-- **What:** WMS tiles of VIIRS SNPP corrected reflectance (today's satellite picture) and `BlueMarble_ShadedRelief_Bathymetry`.
+- **What:** WMS tiles of VIIRS corrected reflectance from NOAA-21, or NOAA-20 when it has the day (today's satellite picture; Suomi NPP's delivery ended 2 Nov 2026 and its layer is black since - a small probe rejects a black layer or day) and `BlueMarble_ShadedRelief_Bathymetry`.
 - **Format:** `image/jpeg` via WMS 1.1.1, EPSG:4326, requested in 2 048 px chunks (`GIBS_CHUNK`) and stitched.
 - **Processing:** written under `frames/<key>/`; the satellite image is fetched once per day per frame.
 
