@@ -618,12 +618,14 @@ PlasmoidItem {
             PC3.TabBar {
                 id: tabs
                 Layout.fillWidth: true
-                onCurrentIndexChanged: root.tab = currentIndex
                 PC3.TabButton { text: "Events" }
                 PC3.TabButton { text: "Live" }
                 PC3.TabButton { text: "Sky" }
                 PC3.TabButton { text: "Map controls" }
-                onCurrentIndexChanged: if (currentIndex === 3 && (root.checks.length === 0 || Date.now() / 1000 - root.statusAt > 300)) root.checkStatus()
+                onCurrentIndexChanged: {
+                    root.tab = currentIndex                        // mirrored on root: the bar is created after root's own bindings run
+                    if (currentIndex === 3 && (root.checks.length === 0 || Date.now() / 1000 - root.statusAt > 300)) root.checkStatus()
+                }
             }
 
             // ---- Events -------------------------------------------------------------

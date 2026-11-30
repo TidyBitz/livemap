@@ -13,6 +13,8 @@ release notes written at the time; their dates are the day the version was hande
   NOAA-21, with NOAA-20 and the day before as fallbacks, and a small probe rejects a layer or day that is black
   - a black picture is never declared ready again. The banner says which satellite and day the picture is from.
   Frames built before this version are rebuilt on the next look.
+- The Events widget failed to load in 0.52 ("Property value set multiple times", main.qml:626): a handler added
+  twice to the tab bar. A test now scans every QML file for a property or handler set twice in one object.
 
 ## 0.52 - 2026-11-29
 
