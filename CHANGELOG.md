@@ -3,6 +3,20 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.54 - 2026-11-30
+
+**Six new dark styles, and the Events widget installs with one click again.**
+
+### Added
+- Six built-in dark styles: Blueprint (cyanotype), Amber Terminal, Obsidian & Gold, Abyss (deep-sea teal),
+  Ultraviolet (nebula) and Noir (graphite with every event in one red). Each is a flat map in its own two colours
+  with matching lines, labels and event colours; the style picker shows each in its own colours.
+
+### Fixed
+- "Install the Events widget" opens the widget's own Store entry again (one click to install), as it did in 0.50;
+  0.51 had replaced that with the general widget browser, which needs a search. If the direct form is refused,
+  the browser opens instead.
+
 ## 0.53 - 2026-11-30
 
 **"Satellite today" is back**: it is built from NOAA-21's VIIRS (or NOAA-20's when that has the day).

@@ -108,8 +108,12 @@ def list_styles():
     for p in sorted(BUILTIN_STYLES.glob("*.json")):
         s = _load_style(p)
         if s:
-            out.append({"id": "builtin:" + p.stem, "name": s.get("name", p.stem), "builtin": True, "order": s.get("order", 99),
-                        "includes": 3, "base": s.get("values", {}).get("MapStyle", 0)})
+            v = s.get("values", {})
+            row = {"id": "builtin:" + p.stem, "name": s.get("name", p.stem), "builtin": True, "order": s.get("order", 99),
+                   "includes": 3, "base": v.get("MapStyle", 0)}
+            if v.get("MapStyle") == 3 and "OceanColor" in v and "LandColor" in v:      # a flat style in its own colours: its own tile
+                row["swatch"] = [v["OceanColor"], v["LandColor"], v.get("NameTextColor", "#ffffff")]
+            out.append(row)
     out.sort(key=lambda s: s["order"])
     users = []
     for p in sorted(STYLES.glob("*.json")):
