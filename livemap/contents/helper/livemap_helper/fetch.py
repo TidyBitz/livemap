@@ -110,7 +110,12 @@ FRAMES = DATA / "frames"
 GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&FORMAT=image/jpeg"
 
 
-GIBS_LAYERS = {"viirs": "VIIRS_SNPP_CorrectedReflectance_TrueColor", "relief": "BlueMarble_ShadedRelief_Bathymetry"}
+# the daily true-colour picture comes from whichever VIIRS satellite has the day: NOAA-21 (NOAA's primary) first,
+# NOAA-20 second. Suomi NPP's delivery ended on 2 November 2026; GIBS answers its layer with a black picture
+# since, which is why a tile is never trusted blindly (gibs_probe) - the next retirement will look the same.
+GIBS_LAYERS = {"viirs": ("VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS_NOAA20_CorrectedReflectance_TrueColor"),
+               "relief": ("BlueMarble_ShadedRelief_Bathymetry",)}
+SATELLITE_OF = {"VIIRS_NOAA21_CorrectedReflectance_TrueColor": "NOAA-21", "VIIRS_NOAA20_CorrectedReflectance_TrueColor": "NOAA-20"}
 
 
 GIBS_CHUNK = 2048                           # pixels per WMS request, each way
@@ -174,6 +179,41 @@ def _frame_args(args):
     width = max(256, min(16384, int(args.width)))
     height = max(1, int(round(width * (n - so) / (e - w))))
     return n, so, w, e, width, height
+
+
+def gibs_probe(layer, w, e, day, log=print):
+    """Whether a GIBS layer has a picture for the day: a small request over the sunlit band of the frame (50N-50S,
+    so that polar night cannot fool it), rejected when mostly black - a retired satellite's layer or a day the
+    service has not processed yet both come back black."""
+    from .feed import mostly_black
+    from PIL import Image
+    import io
+    url = "%s&LAYERS=%s&BBOX=%.5f,-50,%.5f,50&WIDTH=256&HEIGHT=128%s" % (GIBS_WMS, layer, w, e, "&TIME=" + day if day else "")
+    try:
+        _c, _h, body, _t = _http(url, timeout=60, limit=MAX_DOWNLOAD)
+        tile = Image.open(io.BytesIO(body)).convert("RGB")
+    except Exception as exc:                                       # noqa: BLE001 - any failure: not this one
+        log("  GIBS %s for %s: %s" % (layer, day, exc))
+        return False
+    black = mostly_black(tile, 0.5)
+    log("  GIBS %s for %s: %s" % (layer, day, "no picture (black)" if black else "has the picture"))
+    return not black
+
+
+def pick_daily_layer(layers, w, e, day, log=print):
+    """The (layer, day) to build the daily picture from: each satellite for the day, then each for the day before.
+    Exits with a plain message when none has a picture."""
+    from datetime import date as _date, timedelta
+    days = [day]
+    try:
+        days.append((_date.fromisoformat(day) - timedelta(days=1)).isoformat())
+    except ValueError:
+        pass
+    for d in days:
+        for layer in layers:
+            if gibs_probe(layer, w, e, d, log):
+                return layer, d
+    sys.exit("no satellite picture for %s or the day before from NOAA-21 or NOAA-20 - NASA has not processed them yet; tried again in an hour" % day)
 
 
 def gibs_image(layer, n, so, w, e, width, height, day, log=print, progress=None):
@@ -250,7 +290,7 @@ def cmd_fetch_frame(args):
     dest = FRAMES / key
     dest.mkdir(parents=True, exist_ok=True)
     world = (n, so, w, e) == (90, -90, -180, 180)
-    day = ""
+    day = satellite = ""
     if args.style == "dark":
         draw_land(n, so, w, e, width, height, args.land, args.ocean, args.detail).save(dest / "base.png")
         print("  land drawn in %s over %s, %d x %d" % (args.land, args.ocean, width, height))
@@ -273,9 +313,19 @@ def cmd_fetch_frame(args):
         print("  classic Blue Marble cropped from %s" % src)
         frame_progress(1, 2, "cropped")
     elif args.style in GIBS_LAYERS:
+        layer = GIBS_LAYERS[args.style][0]
         if args.style == "viirs":                  # today's picture is still being taken: yesterday's is whole
             day = (date.today() - timedelta(days=1)).isoformat() if not args.date else args.date
-        gibs_image(GIBS_LAYERS[args.style], n, so, w, e, width, height, day, progress=frame_progress).save(dest / "base.jpg", quality=90)
+            layer, day = pick_daily_layer(GIBS_LAYERS[args.style], w, e, day)
+        satellite = SATELLITE_OF.get(layer, "")
+        img = gibs_image(layer, n, so, w, e, width, height, day, progress=frame_progress)
+        if args.style == "viirs":
+            from .feed import mostly_black
+            if mostly_black(img, 0.6):
+                sys.exit("the satellite picture for %s came back black from %s - tried again in an hour" % (day, satellite))
+        img.save(dest / "base.jpg", quality=90)
+        if satellite:
+            print("  %s's picture of %s" % (satellite, day))
     else:
         sys.exit("unknown style %r" % args.style)
     night = night_source()
@@ -288,7 +338,7 @@ def cmd_fetch_frame(args):
             frame_progress(1, 1, "city lights")
         except ImportError:
             print("  numpy missing: no city lights for this view (the whole-world lights are stretched instead)")
-    meta = {"style": args.style, "frame": [n, so, w, e], "width": width, "height": height, "day": day, "at": int(time.time())}
+    meta = {"style": args.style, "frame": [n, so, w, e], "width": width, "height": height, "day": day, "satellite": satellite, "at": int(time.time())}
     (dest / "frame.json").write_text(json.dumps(meta), encoding="utf-8")
     emit({"key": key, "note": "", **meta})
 
@@ -301,13 +351,14 @@ def frame_state(style, key):
         return {"ready": False, "stale": True}
     ready = meta.get("style") == style and any((FRAMES / key / f).exists() for f in ("base.jpg", "base.png", "base01.jpg"))
     age_h = (time.time() - meta.get("at", 0)) / 3600
-    stale = style == "viirs" and age_h > 20       # a new day's picture
+    stale = style == "viirs" and (age_h > 20 or not meta.get("satellite"))   # a new day's picture; or one built before
+                                                                              # the satellite was recorded (pre-0.53: Suomi NPP, black)
     if style == "classic" and ready:              # a bigger picture put in place since: cut again from that one
         try:
             stale = classic_source().stat().st_mtime > meta.get("at", 0)
         except (OSError, FileNotFoundError):
             pass
-    return {"ready": ready, "stale": stale, "day": meta.get("day", ""), "age_hours": round(age_h, 1)}
+    return {"ready": ready, "stale": stale, "day": meta.get("day", ""), "satellite": meta.get("satellite", ""), "age_hours": round(age_h, 1)}
 
 
 FRAME_STATE = DATA / "frame-state.json"

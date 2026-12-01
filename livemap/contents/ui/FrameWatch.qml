@@ -66,7 +66,12 @@ Item {
                 watch.busy = false;
                 if (data["exit code"] === 0) {
                     watch.failedAt = 0; watch.note = ""; watch.readyAt = Date.now(); watch.tick = watch.readyAt; watch.builds += 1;
-                    watch.report("ready", watch.styleWords);
+                    var words = watch.styleWords;
+                    try {                                         // the daily picture says which satellite and day it is from
+                        var m = JSON.parse(String(data.stdout).trim().split("\n").pop());
+                        if (m.satellite) words = m.satellite + "'s picture of " + m.day;
+                    } catch (e) {}
+                    watch.report("ready", words);
                     watch.askAgain = false; watch.ask();
                 } else if (watch.askAgain) {
                     watch.askAgain = false; watch.ask();
