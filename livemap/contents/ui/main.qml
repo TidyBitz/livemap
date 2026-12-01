@@ -41,7 +41,7 @@ WallpaperItem {
     readonly property string helperPath: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
     // the version of the QML plasmashell actually runs: a Store update replaces the files but not the running
     // wallpaper until the shell restarts, so the settings page compares this with the files' version and says so
-    readonly property string runningVersion: "0.54"
+    readonly property string runningVersion: "0.55"
     function want(on, w) { return on ? w : "" }
     readonly property string wantedData: [
         want(mapStyle === 0, "maps"),
@@ -217,7 +217,7 @@ WallpaperItem {
 
     // A few lines in the journal so problems can be diagnosed without guessing.
     // (console.warn, because Fedora's default Qt logging rules hide console.log.)
-    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.54 loaded - settings:", JSON.stringify({
+    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.55 loaded - settings:", JSON.stringify({
         seasonal: cfg.Seasonal, fill: cfg.FillMode, dayNight: cfg.ShowDayNight, cityLights: cfg.ShowCityLights,
         clouds: cfg.ShowClouds, borders: cfg.ShowBorders, quakes: cfg.ShowQuakes, quakeFeed: cfg.QuakeFeed, network: cfg.ShowNetwork })) }
 
@@ -494,7 +494,7 @@ WallpaperItem {
                     ctx.clearRect(0, 0, width, height);
                     var n = Geo.paintNight(ctx, width, height, root.sun.lat, root.sun.lon,
                                            cfg.NightDarkness / 100, "3,5,14", cfg.Twilight, 0, root.nightEverywhere);
-                    if (paints++ < 3) console.warn("livemap 0.54: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
+                    if (paints++ < 3) console.warn("livemap 0.55: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
                                  "- gradient columns:", n, "- map", Math.round(map.width) + "x" + Math.round(map.height));
                 }
                 onAvailableChanged: if (available) requestPaint()

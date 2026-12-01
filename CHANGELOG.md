@@ -3,19 +3,23 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
-## 0.54 - 2026-11-30
+## 0.55 - 2026-11-30
 
-**Six new dark styles, and the Events widget installs with one click again.**
-
-### Added
-- Six built-in dark styles: Blueprint (cyanotype), Amber Terminal, Obsidian & Gold, Abyss (deep-sea teal),
-  Ultraviolet (nebula) and Noir (graphite with every event in one red). Each is a flat map in its own two colours
-  with matching lines, labels and event colours; the style picker shows each in its own colours.
+**The Events widget installs with one click again.**
 
 ### Fixed
 - "Install the Events widget" opens the widget's own Store entry in Discover, with its Install button - one click
   to install. Since 0.51 it opened the general widget browser, which needs a search (the knewstuff dialog cannot
   open an entry directly; Discover can). Without Discover, the widget browser opens as before.
+
+## 0.54 - 2026-11-30
+
+**Six new dark styles.**
+
+### Added
+- Six built-in dark styles: Blueprint (cyanotype), Amber Terminal, Obsidian & Gold, Abyss (deep-sea teal),
+  Ultraviolet (nebula) and Noir (graphite with every event in one red). Each is a flat map in its own two colours
+  with matching lines, labels and event colours; the style picker shows each in its own colours.
 
 ## 0.53 - 2026-11-30
 
