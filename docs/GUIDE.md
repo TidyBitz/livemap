@@ -65,8 +65,9 @@ one download left to you is the hi-res seasonal set, 330 MB, on the Map page. Wh
 | Oil and gas infrastructure | Oil and gas infrastructure | a few MB | Offshore platforms and refineries; off by default |
 | GeoIP database | Network activity | 20 MB | Offline geolocation for the Network layer; off by default |
 
-The other map styles (today's satellite view, relief, dark cartographic, Dark Matter, Matrix, Classic Blue Marble
-- the last shipped in the package, nothing to download) build their own imagery for whatever is on screen when
+The other map styles (today's satellite view, relief, the flat dark styles - Dark cartographic, Dark Matter, Matrix,
+Blueprint, Amber Terminal, Obsidian & Gold, Abyss, Ultraviolet and Noir - and Classic Blue Marble, the last shipped
+in the package, nothing to download) build their own imagery for whatever is on screen when
 you choose them - a few seconds, a few MB, with a banner in the settings and a toast on the map while they do.
 
 Everything is per user and nothing runs in the background: the wallpaper is QML inside plasmashell, and the
