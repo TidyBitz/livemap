@@ -241,6 +241,44 @@ def gibs_image(layer, n, so, w, e, width, height, day, log=print, progress=None)
     return out
 
 
+def month_source(month):
+    """The whole-world picture for a month: the hi-res Blue Marble when downloaded, else the 5 400 px one, else
+    the classic picture that ships with the package. None when there is nothing at all."""
+    for cand in (DATA / "base" / ("hires%02d.jpg" % month), DATA / "base" / ("%02d.jpg" % month)):
+        if cand.exists():
+            return cand
+    try:
+        return classic_source()
+    except FileNotFoundError:
+        return None
+
+
+def fill_polar_night(img, n, so, w, e, day, log=print):
+    """VIIRS sees by daylight only: the daily picture is black wherever the sun was down when the satellite passed -
+    in winter everything north of about 60 N, in summer the far south - with a stair-stepped edge where the orbit
+    swaths meet. Those pixels are filled with the month's Blue Marble, darkened to read as winter land under the
+    night, feathered along the edge so the join does not show. The picture is untouched where the satellite saw
+    daylight. Returns (picture, share of the frame that was filled)."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageStat
+    try:
+        month = int(day[5:7])
+    except (TypeError, ValueError):
+        month = date.today().month
+    src = month_source(month)
+    if src is None:
+        return img, 0.0
+    mask = img.convert("L").point(lambda v: 255 if v < 10 else 0)     # the pixels the satellite left black
+    share = ImageStat.Stat(mask).mean[0] / 255
+    if share < 0.002:                              # nothing to fill (a few black pixels are JPEG, not night)
+        return img, 0.0
+    px = max(6, img.width // 500)                  # the feather, scaled to the picture
+    mask = mask.filter(ImageFilter.GaussianBlur(px)).point(lambda v: 255 if v > 96 else 0)   # specks go, the night edge grows a little
+    mask = mask.filter(ImageFilter.GaussianBlur(px * 3))
+    under = ImageEnhance.Brightness(crop_world_image(src, n, so, w, e, img.width, img.height)).enhance(0.55)
+    log("  polar night: %d %% of the frame filled from %s" % (round(share * 100), src.name))
+    return Image.composite(under, img, mask), share
+
+
 def crop_world_image(src, n, so, w, e, width, height):
     """The frame cut out of a whole-world 2:1 image and scaled to width x height (one Lanczos pass; none at all when
     the cut already is that size)."""
@@ -323,6 +361,7 @@ def cmd_fetch_frame(args):
             from .feed import mostly_black
             if mostly_black(img, 0.6):
                 sys.exit("the satellite picture for %s came back black from %s - tried again in an hour" % (day, satellite))
+            img, _filled = fill_polar_night(img, n, so, w, e, day)
         img.save(dest / "base.jpg", quality=90)
         if satellite:
             print("  %s's picture of %s" % (satellite, day))

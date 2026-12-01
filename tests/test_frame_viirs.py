@@ -59,3 +59,25 @@ def test_a_frame_without_a_satellite_is_stale(tmp_path, monkeypatch):
     (tmp_path / "k" / "frame.json").write_text(json.dumps({"style": "viirs", "day": "2026-11-29", "satellite": "NOAA-21", "at": int(time.time())}))
     st = fetch.frame_state("viirs", "k")
     assert st["ready"] and not st["stale"] and st["satellite"] == "NOAA-21"
+
+
+def test_polar_night_is_filled_from_the_month_map(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch, "DATA", tmp_path)
+    (tmp_path / "base").mkdir()
+    Image.new("RGB", (720, 360), (120, 100, 60)).save(tmp_path / "base" / "11.jpg")      # November's map: a brown world
+    pic = Image.new("RGB", (800, 400), (40, 90, 140))                                       # the satellite picture: blue sea
+    pic.paste((0, 0, 0), (0, 0, 800, 120))                                                  # black polar night across the top
+    out, share = fetch.fill_polar_night(pic, 72, -56, -180, 180, "2026-11-29", log=lambda *a: None)
+    assert 0.25 < share < 0.35
+    top = out.getpixel((400, 40))
+    assert top[0] > 40 and top != (0, 0, 0)                                                # brown-ish, darkened, not black
+    assert out.getpixel((400, 300)) == (40, 90, 140)                                        # daylight untouched
+    mid = out.getpixel((400, 120))                                                          # the join is a blend, not a step
+    assert mid != (0, 0, 0) and mid != (40, 90, 140)
+
+
+def test_a_daylight_picture_is_left_alone(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch, "DATA", tmp_path)
+    pic = Image.new("RGB", (800, 400), (40, 90, 140))
+    out, share = fetch.fill_polar_night(pic, 72, -56, -180, 180, "2026-06-15", log=lambda *a: None)
+    assert share == 0 and out is pic

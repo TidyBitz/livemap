@@ -7,6 +7,12 @@ release notes written at the time; their dates are the day the version was hande
 
 **"Satellite today" is back**: it is built from NOAA-21's VIIRS (or NOAA-20's when that has the day).
 
+### Added
+- "Satellite today" no longer has a black void over the polar night. VIIRS sees by daylight only, so in winter the
+  daily picture is black north of about 60 N (in summer, the far south), with a stair-stepped edge where the orbit
+  swaths meet. That area is now filled with the month's Blue Marble, darkened and feathered along the edge; the
+  picture is untouched wherever the satellite saw daylight.
+
 ### Fixed
 - "Satellite today" showed a black map with a green "Map imagery ready": Suomi NPP's data delivery ended on
   2 November 2026 and NASA GIBS answers its layer with a black picture since. The daily picture now comes from
