@@ -13,9 +13,9 @@ release notes written at the time; their dates are the day the version was hande
   with matching lines, labels and event colours; the style picker shows each in its own colours.
 
 ### Fixed
-- "Install the Events widget" opens the widget's own Store entry again (one click to install), as it did in 0.50;
-  0.51 had replaced that with the general widget browser, which needs a search. If the direct form is refused,
-  the browser opens instead.
+- "Install the Events widget" opens the widget's own Store entry in Discover, with its Install button - one click
+  to install. Since 0.51 it opened the general widget browser, which needs a search (the knewstuff dialog cannot
+  open an entry directly; Discover can). Without Discover, the widget browser opens as before.
 
 ## 0.53 - 2026-11-30
 
