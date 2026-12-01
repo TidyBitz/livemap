@@ -931,12 +931,13 @@ RowLayout {
         return [["#2d5f8a", "#3b6b3a", "#ffffff"], ["#0a2a4a", "#15528f", "#ffffff"], ["#d9c9a3", "#7f9a62", "#2b2418"],
                 ["#1b2129", "#2e3946", "#ffffff"], ["#0d0d0d", "#2b2b2b", "#ffffff"], ["#000000", "#0b3b1f", "#7dffb0"], ["#0a1a33", "#3f6b2e", "#ffffff"]][base] || ["#4a4f55", "#6b7178", "#ffffff"];
     }
-    // The Store entry opened directly (one click to install). If that dialog is gone within two seconds - a
-    // knewstuff that refuses the kns:// address - the plain widget browser opens instead, where the widget is a
-    // search away. "missing" when there is no knewstuff tool at all: the Store page opens in the browser.
-    readonly property string storeInstallCmd: "sh -c 'command -v knewstuff-dialog6 >/dev/null 2>&1 || { echo missing; exit 0; }; "
-        + "knewstuff-dialog6 kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 & p=$!; sleep 2; "
-        + "kill -0 $p 2>/dev/null || knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &'"
+    // The widget's own Store entry, with its Install button, opened in Discover: Discover is what understands a
+    // kns:// address (knewstuff-dialog6 takes one for a file name and shows an error). Without Discover, the plain
+    // widget browser, where the widget is a search away; "missing" when there is neither: the Store page in the browser.
+    readonly property string storeInstallCmd: "sh -c 'if command -v plasma-discover >/dev/null 2>&1; then "
+        + "(plasma-discover kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &); "
+        + "elif command -v knewstuff-dialog6 >/dev/null 2>&1; then (knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &); "
+        + "else echo missing; fi'"
     readonly property string widgetHelper: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
     readonly property var widgetHidden: (widgetMode.hide || []).map(function (l) {
         return ({ quakes: "Earthquakes", volcanoes: "Volcanoes", storms: "Storms", fires: "Wildfires", floods: "Floods", tsunami: "Tsunami bulletins", alerts: "Air raid alerts", maritime: "Maritime incidents", sats: "Satellites", launches: "Launches", network: "Network activity" })[l] || l; })
