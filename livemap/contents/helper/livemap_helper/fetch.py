@@ -259,11 +259,7 @@ def fill_polar_night(img, n, so, w, e, day, log=print):
     swaths meet. Those pixels are filled with the month's Blue Marble, darkened to read as winter land under the
     night, feathered along the edge so the join does not show. The picture is untouched where the satellite saw
     daylight. Returns (picture, share of the frame that was filled)."""
-    try:
-        import numpy as np
-        from PIL import Image, ImageEnhance, ImageFilter
-    except ImportError:
-        return img, 0.0
+    from PIL import Image, ImageEnhance, ImageFilter, ImageStat
     try:
         month = int(day[5:7])
     except (TypeError, ValueError):
@@ -271,11 +267,10 @@ def fill_polar_night(img, n, so, w, e, day, log=print):
     src = month_source(month)
     if src is None:
         return img, 0.0
-    dark = np.asarray(img.convert("RGB")).max(axis=2) < 10
-    share = float(dark.mean())
+    mask = img.convert("L").point(lambda v: 255 if v < 10 else 0)     # the pixels the satellite left black
+    share = ImageStat.Stat(mask).mean[0] / 255
     if share < 0.002:                              # nothing to fill (a few black pixels are JPEG, not night)
         return img, 0.0
-    mask = Image.fromarray((dark * 255).astype("uint8"), "L")
     px = max(6, img.width // 500)                  # the feather, scaled to the picture
     mask = mask.filter(ImageFilter.GaussianBlur(px)).point(lambda v: 255 if v > 96 else 0)   # specks go, the night edge grows a little
     mask = mask.filter(ImageFilter.GaussianBlur(px * 3))
