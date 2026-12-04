@@ -16,6 +16,8 @@ A wallpaper and widget for KDE Plasma 6 that shows what the Earth is doing right
   <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-green?style=for-the-badge" alt="GPL-3.0"></a>
 </p>
 
+<p align="center"><b><a href="https://tidybitz.github.io/livemap/">tidybitz.github.io/livemap</a></b> - the page with the pictures</p>
+
 <p align="center">
   <a href="#install-in-a-minute">Install</a> ·
   <a href="#whats-on-the-map">What's on the map</a> ·
