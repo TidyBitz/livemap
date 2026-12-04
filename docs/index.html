@@ -58,6 +58,8 @@ nav .links a:hover{color:var(--text);text-decoration:none}
 .btn svg{width:18px;height:18px}
 .compat{margin:18px auto 0;color:var(--dim);font-size:14px}
 .compat b{color:var(--muted);font-weight:500}
+.compat.two{color:var(--text);font-size:15px;margin-top:22px}
+.compat.two b{color:var(--accent);font-weight:650}
 .hero-shot{margin:44px auto 0;max-width:var(--max);padding:0 24px}
 .hero-shot img{border-radius:var(--radius) var(--radius) 0 0;border:1px solid var(--line);border-bottom:0;box-shadow:0 -10px 60px #000a}
 .hero-caption{background:var(--bg2);border-top:1px solid var(--line);padding:12px 0 56px;color:var(--dim);font-size:14px;text-align:center}
@@ -79,6 +81,12 @@ section + section{border-top:1px solid var(--line)}
 .card .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#17284a;color:var(--accent);flex:none}
 .card .ic svg{width:17px;height:17px}
 
+.callout{display:flex;gap:16px;align-items:center;margin-top:16px;padding:18px 22px;border-radius:var(--radius);background:linear-gradient(90deg,#15264d,#121c33);border:1px solid #2a4070;color:var(--muted);font-size:15px}
+.callout:hover{text-decoration:none;border-color:var(--accent)}
+.callout b{color:var(--text)}
+.callout u{color:var(--accent);text-decoration:none;white-space:nowrap}
+.callout .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#1b2f5c;color:var(--accent);flex:none}
+.callout .ic svg{width:20px;height:20px}
 /* showcase rows */
 .row{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center;margin-top:28px}
 .row.flip{grid-template-columns:1fr 1.25fr}
@@ -103,6 +111,8 @@ section + section{border-top:1px solid var(--line)}
 .widget-wide img{border-radius:var(--radius);border:1px solid var(--line);box-shadow:0 8px 40px #0008}
 .widget-wide figcaption,.small figcaption{color:var(--dim);font-size:14px;margin-top:10px}
 .small{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.small.three{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:900px){.small.three{grid-template-columns:1fr 1fr}}
 .small figure{margin:0}
 .small img{border-radius:var(--radius);border:1px solid var(--line);aspect-ratio:3/2;object-fit:cover;object-position:left top;width:100%}
 @media (max-width:700px){.small{grid-template-columns:1fr}}
@@ -163,7 +173,7 @@ footer a{color:var(--muted)}
   <div class="wrap">
     <div class="eyebrow">Free and open source · KDE Plasma 6 · wallpaper + widget</div>
     <h1>The planet on your desktop. Live.</h1>
-    <p class="sub">A wallpaper and widget for KDE Plasma 6 that shows what the Earth is doing right now – earthquakes, storms, wildfires, floods, air raids, attacks at sea, the ISS and the next launch – and keeps doing it for months without asking anything of you.</p>
+    <p class="sub">A wallpaper for KDE Plasma 6 that shows what the Earth is doing right now – earthquakes, storms, wildfires, floods, air raids, attacks at sea, the ISS and the next launch – and the <a href="#widget">Events widget</a> that lists it all beside the map, with the facts, the sources and the live cameras. Both keep going for months without asking anything of you.</p>
     <div class="cta">
       <a class="btn primary" href="https://store.kde.org/p/2382950/">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -174,6 +184,7 @@ footer a{color:var(--muted)}
         View on GitHub
       </a>
     </div>
+    <p class="compat two"><b>Two packages, one click each:</b> the <a href="https://store.kde.org/p/2382950/">wallpaper</a> and the <a href="https://store.kde.org/p/2382952/">Events widget</a>. The map is only half of it without the list.</p>
     <p class="compat">Any Linux with KDE Plasma 6 – <b>Fedora, Kubuntu, openSUSE, Arch, Manjaro, KDE neon, Debian 13, Bazzite</b> and more. Python 3.9 or newer; nothing else.</p>
   </div>
   <div class="hero-shot">
@@ -198,6 +209,10 @@ footer a{color:var(--muted)}
       <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>Map layers</h3><p>Borders, state lines, rivers, lakes and seas, capitals and cities from Natural Earth. Every time zone with its clock. Offshore platforms and refineries, the ones in a storm's path lit. Your own network on the map – off by default, never leaving the machine.</p></div>
     </div>
 
+    <a class="callout" href="#widget">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg></span>
+      <span><b>And every one of them is a row in the Events widget</b> – newest first, with the facts, the full report and a link to the source. The map draws it; the widget tells you what it is. <u>See the widget ↓</u></span>
+    </a>
     <div class="row">
       <figure><img src="screenshots/europe-night-air-raid.webp" alt="Air raid alerts as edge lights over Europe at night"></figure>
       <div>
@@ -218,23 +233,31 @@ footer a{color:var(--muted)}
 <section id="widget">
   <div class="wrap">
     <div class="head">
-      <div class="eyebrow">The Events widget</div>
-      <h2>The list beside the map</h2>
-      <p>Rest the pointer on a row: the event lights up on the map, and the bubble carries the facts, the full report and – for incidents at sea – the ship herself.</p>
+      <div class="eyebrow">The Events widget · the other half</div>
+      <h2>It comes with a widget</h2>
+      <p>The map shows you where; the Events widget tells you what. Rest the pointer on a row: the event lights up on the map, and the bubble carries the facts, the full report and – for incidents at sea – the ship herself. It is a separate package on the Store, one click to install from the wallpaper's settings.</p>
     </div>
     <figure class="widget-wide">
       <img src="screenshots/widget-maritime-bubble.webp" alt="The widget's Events tab with the maritime incidents open; a ReCAAP robbery row hovered, its bubble showing the ship's photograph, the facts and the full report">
       <figcaption>The maritime incidents, one row hovered: the ship's photograph from Wikimedia Commons, the facts, the full report.</figcaption>
     </figure>
-    <div class="small">
+    <div class="small three">
       <figure><img src="screenshots/widget-storm-bubble.webp" alt="The storm bubble: the satellite's view and the facts"><figcaption>A storm: the satellite's view, the facts, the centre's own picture where it has one.</figcaption></figure>
       <figure><img src="screenshots/widget-iss-crew.webp" alt="The ISS bubble with the crew"><figcaption>The ISS right now, and who is aboard.</figcaption></figure>
+      <figure><img src="screenshots/widget-live-tab-small.webp" alt="The Live tab: Earth from the ISS in 4K, playing in the widget"><figcaption>The Live tab: Earth from the ISS in 4K, NASA's feeds and launch webcasts, playing right there.</figcaption></figure>
     </div>
     <div class="tabs">
       <div><b>Events</b>Newest first, NEW / SOON / LIVE tags, a link to the source on every row.</div>
       <div><b>Live</b>Earth from the ISS in 4K, NASA's feeds, launch webcasts.</div>
       <div><b>Sky</b>Your weather, air quality, aurora, passes over home, the last hour of rain radar.</div>
       <div><b>Map controls</b>Every layer's switch and the cloud opacity, in step with the wallpaper's settings.</div>
+    </div>
+    <div class="cta" style="margin-top:28px;justify-content:flex-start">
+      <a class="btn primary" href="https://store.kde.org/p/2382952/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        Get the Events widget on the KDE Store
+      </a>
+      <span class="muted" style="align-self:center;font-size:14px">Or from the wallpaper's settings: the welcome note has the button.</span>
     </div>
   </div>
 </section>
@@ -280,12 +303,12 @@ footer a{color:var(--muted)}
     <div class="head">
       <div class="eyebrow">Install</div>
       <h2>Install in a minute</h2>
-      <p>From inside Plasma, nothing to download. The first start fetches about 50 MB of maps and borders by itself; after that the traffic is a few hundred kB an hour.</p>
+      <p>Two packages – the wallpaper and the Events widget – one click each, from inside Plasma, nothing to download. The first start fetches about 50 MB of maps and borders by itself; after that the traffic is a few hundred kB an hour.</p>
     </div>
     <div class="steps">
       <div class="step"><h3>Open the wallpaper store</h3><p>Right-click the desktop › <kbd>Configure Desktop and Wallpaper…</kbd>. Next to <kbd>Wallpaper type</kbd>, click <kbd>Get New Plugins…</kbd>.</p></div>
       <div class="step"><h3>Install Live World Map</h3><p>Search for <b>Live World Map</b>, click <kbd>Install</kbd>, then choose it as the wallpaper type. Updates arrive through Discover like any other package.</p></div>
-      <div class="step"><h3>Add the Events widget</h3><p>The welcome note on the wallpaper's settings page has an <kbd>Install the Events widget</kbd> button; it opens the widget's Store page in Discover. One click, then place it on the desktop.</p></div>
+      <div class="step"><h3>Add the Events widget</h3><p>Don't stop at the map. The welcome note on the wallpaper's settings page has an <kbd>Install the Events widget</kbd> button; it opens the widget's Store page in Discover. One click, then place it beside the map.</p></div>
     </div>
     <div class="alt">
       <div class="card">
