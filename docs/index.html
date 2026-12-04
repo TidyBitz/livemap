@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live World Map – the planet on your KDE Plasma desktop, live</title>
+<meta name="description" content="A free wallpaper and widget for KDE Plasma 6 that shows what the Earth is doing right now: earthquakes, storms, wildfires, floods, air raids, attacks at sea, the ISS and the next launch. No keys, no accounts, nothing about you leaves the machine.">
+<meta name="theme-color" content="#0a1020">
+<meta property="og:title" content="Live World Map – the planet on your desktop. Live. Free. Yours.">
+<meta property="og:description" content="A wallpaper and widget for KDE Plasma 6 that shows what the Earth is doing right now, and keeps doing it for months without asking anything of you.">
+<meta property="og:image" content="https://tidybitz.github.io/livemap/screenshots/world-day-clouds.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230a1020' stroke='%2363b3ff' stroke-width='2'/%3E%3Cpath d='M9 12q4-3 8-1t6 4M7 19q5 1 9 4t7 0' fill='none' stroke='%2363b3ff' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='11' r='2.2' fill='%23ff7a1a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a1020; --bg2:#0f172b; --card:#121c33; --line:#1f2b47; --text:#e6ecf7; --muted:#9aa7c2; --dim:#6b7797;
+  --accent:#63b3ff; --accent2:#2b6cb0; --warm:#ff7a1a; --ok:#49d49a;
+  --radius:14px; --max:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Inter","Noto Sans","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+img{max-width:100%;height:auto;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:700}
+h3{font-size:18px;font-weight:650}
+p{margin:0}
+.muted{color:var(--muted)}
+.eyebrow{color:var(--accent);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+code,pre{font-family:"JetBrains Mono","Fira Code","DejaVu Sans Mono",ui-monospace,monospace;font-size:14px}
+pre{background:#070c18;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;color:#cfe0ff;line-height:1.55}
+kbd{background:#1a2642;border:1px solid #2a3960;border-bottom-width:2px;border-radius:6px;padding:1px 7px;font:13px/1.5 inherit;color:#dbe6ff;white-space:nowrap}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(10,16,32,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:700;font-size:17px}
+.brand:hover{text-decoration:none}
+.brand svg{width:26px;height:26px}
+nav .links{margin-left:auto;display:flex;gap:22px;font-size:15px}
+nav .links a{color:var(--muted)}
+nav .links a:hover{color:var(--text);text-decoration:none}
+@media (max-width:640px){nav .links a:not(.keep){display:none}}
+
+/* hero */
+.hero{padding:72px 0 0;text-align:center;background:radial-gradient(1200px 500px at 50% -10%,#15264d 0%,transparent 70%)}
+.hero h1{font-size:clamp(36px,6vw,64px);font-weight:800;margin:14px auto 18px;max-width:14em}
+.hero .sub{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:44em;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:10px;font-weight:650;font-size:15px;border:1px solid transparent;transition:transform .12s,background .12s}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn.primary{background:var(--accent);color:#06101f}
+.btn.primary:hover{background:#86c5ff}
+.btn.ghost{background:transparent;color:var(--text);border-color:#2b3a5e}
+.btn.ghost:hover{background:#15203a}
+.btn svg{width:18px;height:18px}
+.compat{margin:18px auto 0;color:var(--dim);font-size:14px}
+.compat b{color:var(--muted);font-weight:500}
+.compat.two{color:var(--text);font-size:15px;margin-top:22px}
+.compat.two b{color:var(--accent);font-weight:650}
+.hero-shot{margin:44px auto 0;max-width:var(--max);padding:0 24px}
+.hero-shot img{border-radius:var(--radius) var(--radius) 0 0;border:1px solid var(--line);border-bottom:0;box-shadow:0 -10px 60px #000a}
+.hero-caption{background:var(--bg2);border-top:1px solid var(--line);padding:12px 0 56px;color:var(--dim);font-size:14px;text-align:center}
+
+/* sections */
+section{padding:72px 0}
+section + section{border-top:1px solid var(--line)}
+.head{max-width:46em;margin-bottom:34px}
+.head p{margin-top:10px;color:var(--muted);font-size:17px}
+.grid{display:grid;gap:16px}
+.grid.cols3{grid-template-columns:repeat(3,1fr)}
+.grid.cols2{grid-template-columns:repeat(2,1fr)}
+.grid.cols4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.grid.cols3,.grid.cols4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.grid.cols3,.grid.cols2,.grid.cols4{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card h3{margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.card p{color:var(--muted);font-size:15px}
+.card .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#17284a;color:var(--accent);flex:none}
+.card .ic svg{width:17px;height:17px}
+
+.callout{display:flex;gap:16px;align-items:center;margin-top:16px;padding:18px 22px;border-radius:var(--radius);background:linear-gradient(90deg,#15264d,#121c33);border:1px solid #2a4070;color:var(--muted);font-size:15px}
+.callout:hover{text-decoration:none;border-color:var(--accent)}
+.callout b{color:var(--text)}
+.callout u{color:var(--accent);text-decoration:none;white-space:nowrap}
+.callout .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#1b2f5c;color:var(--accent);flex:none}
+.callout .ic svg{width:20px;height:20px}
+/* showcase rows */
+.row{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center;margin-top:28px}
+.row.flip{grid-template-columns:1fr 1.25fr}
+.row.flip figure{order:2}
+.row figure{margin:0}
+.row img{border-radius:var(--radius);border:1px solid var(--line);box-shadow:0 8px 40px #0008}
+.row h3{font-size:22px;margin-bottom:10px}
+.row p{color:var(--muted)}
+@media (max-width:860px){.row,.row.flip{grid-template-columns:1fr}.row.flip figure{order:0}}
+
+/* gallery */
+.gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.gallery img{aspect-ratio:2000/828;object-fit:cover;width:100%}
+.gallery figcaption{padding:10px 14px 12px}
+.gallery b{font-size:14px}
+.gallery span{font-size:13px}
+.gallery figcaption{padding:12px 16px 14px}
+.gallery b{display:block;font-size:15px}
+.gallery span{color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:14px;color:var(--muted);background:var(--card)}
+.chip i{width:18px;height:18px;border-radius:50%;display:inline-block;border:1px solid #0008}
+
+/* widget */
+.widget-wide img{border-radius:var(--radius);border:1px solid var(--line);box-shadow:0 8px 40px #0008}
+.widget-wide figcaption,.small figcaption{color:var(--dim);font-size:14px;margin-top:10px}
+.small{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.small.three{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:900px){.small.three{grid-template-columns:1fr 1fr}}
+.small figure{margin:0}
+.small img{border-radius:var(--radius);border:1px solid var(--line);aspect-ratio:3/2;object-fit:cover;object-position:left top;width:100%}
+@media (max-width:700px){.small{grid-template-columns:1fr}}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.tabs div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--muted)}
+.tabs b{display:block;color:var(--text);margin-bottom:3px}
+@media (max-width:800px){.tabs{grid-template-columns:repeat(2,1fr)}}
+
+/* install */
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 22px 20px;position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-14px;left:18px;background:var(--accent);color:#06101f;font-weight:800;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px}
+.step h3{margin:6px 0 8px}
+.step p{color:var(--muted);font-size:15px}
+@media (max-width:800px){.steps{grid-template-columns:1fr}}
+.alt{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:800px){.alt{grid-template-columns:1fr}}
+.alt .card p{margin-bottom:10px}
+
+/* sources */
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+td{color:var(--muted)}
+.promise{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 26px}
+.promise div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--muted)}
+.promise b{display:flex;align-items:center;gap:8px;color:var(--text);margin-bottom:3px}
+.promise b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+@media (max-width:800px){.promise{grid-template-columns:repeat(2,1fr)}}
+
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+footer .links{margin-left:auto;display:flex;gap:20px}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#0a1020" stroke="#63b3ff" stroke-width="2"/><path d="M9 12q4-3 8-1t6 4M7 19q5 1 9 4t7 0" fill="none" stroke="#63b3ff" stroke-width="1.6" stroke-linecap="round"/><circle cx="22" cy="11" r="2.2" fill="#ff7a1a"/></svg>
+      Live World Map
+    </a>
+    <div class="links">
+      <a href="#features">What's on the map</a>
+      <a href="#widget">The widget</a>
+      <a href="#styles">Styles</a>
+      <a class="keep" href="#install">Install</a>
+      <a href="#sources">Sources</a>
+      <a class="keep" href="https://github.com/TidyBitz/livemap">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Free and open source · KDE Plasma 6 · wallpaper + widget</div>
+    <h1>The planet on your desktop. Live.</h1>
+    <p class="sub">A wallpaper for KDE Plasma 6 that shows what the Earth is doing right now – earthquakes, storms, wildfires, floods, air raids, attacks at sea, the ISS and the next launch – and the <a href="#widget">Events widget</a> that lists it all beside the map, with the facts, the sources and the live cameras. Both keep going for months without asking anything of you.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://store.kde.org/p/2382950/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        Get it on the KDE Store
+      </a>
+      <a class="btn ghost" href="https://github.com/TidyBitz/livemap">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+    <p class="compat two"><b>Two packages, one click each:</b> the <a href="https://store.kde.org/p/2382950/">wallpaper</a> and the <a href="https://store.kde.org/p/2382952/">Events widget</a>. The map is only half of it without the list.</p>
+    <p class="compat">Any Linux with KDE Plasma 6 – <b>Fedora, Kubuntu, openSUSE, Arch, Manjaro, KDE neon, Debian 13, Bazzite</b> and more. Python 3.9 or newer; nothing else.</p>
+  </div>
+  <div class="hero-shot">
+    <img src="screenshots/world-day-clouds.webp" width="2000" height="828" alt="Midday over the Americas, night over Asia: live clouds, a typhoon's forecast cone, the volcanoes above normal, the day's earthquakes, the incidents in the Gulf, Tiangong and Hubble on their orbits">
+  </div>
+  <div class="hero-caption">Midday over the Americas, night over Asia. The clouds are live, the typhoon has its forecast cone, Tiangong and Hubble are on their orbits – every mark is something happening now.</div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">What's on the map</div>
+      <h2>Everything the Earth is doing, on one picture</h2>
+      <p>Every layer is its own switch; a layer that is off is not even loaded. Every colour, size and label is a setting.</p>
+    </div>
+    <div class="grid cols3">
+      <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l4-8 3 5 3-9 3 7 2-3 3 8"/></svg></span>Earthquakes and volcanoes</h3><p>USGS and EMSC merged, rings by magnitude, swarms clustered. Volcano alert levels from four agencies; ash advisories with their height and forecast. The plate boundaries the quakes line up on, drawn as fault lines.</p></div>
+      <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1"/></svg></span>Storms, floods and fires</h3><p>Tropical storms from NHC, JTWC and GDACS with intensity-coloured tracks and a forecast cone for every one. Wildfire perimeters from NIFC, CWFIS and EFFIS, NASA FIRMS hotspots. Floods from GDACS and the official warnings of five agencies.</p></div>
+      <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16M6 18l2-8h8l2 8M12 10V4M9 7l3-3 3 3"/></svg></span>Air raids and the sea</h3><p>Ukraine's air raid alerts by oblast, every minute, as edge lights. Attacks, boardings, hijacks and kidnaps at sea from UKMTO, MDAT-GoG and ReCAAP – the Red Sea to Hormuz, the Gulf of Guinea, Asia. Tsunami bulletins with the threatened coast drawn.</p></div>
+      <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M3 12a9 4 0 0 0 18 0 9 4 0 0 0-18 0"/><path d="M12 3v2M12 19v2"/></svg></span>Space</h3><p>The ISS, Hubble and Tiangong on their orbits, with their crews. The next week's launches counting down on their pads, the last day's with their outcome. Passes over your home and the planetary K index.</p></div>
+      <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17a4 4 0 1 1 1-7.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 17z"/></svg></span>Clouds, day and night</h3><p>Clouds live from the geostationary satellites, stitched from five when the mosaic is down. The terminator, the city lights, or the whole map at night. Today's satellite picture as a base map, built from NOAA-21's orbits of yesterday.</p></div>
+      <div class="card"><h3><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>Map layers</h3><p>Borders, state lines, rivers, lakes and seas, capitals and cities from Natural Earth. Every time zone with its clock. Offshore platforms and refineries, the ones in a storm's path lit. Your own network on the map – off by default, never leaving the machine.</p></div>
+    </div>
+
+    <a class="callout" href="#widget">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg></span>
+      <span><b>And every one of them is a row in the Events widget</b> – newest first, with the facts, the full report and a link to the source. The map draws it; the widget tells you what it is. <u>See the widget ↓</u></span>
+    </a>
+    <div class="row">
+      <figure><img src="screenshots/europe-night-air-raid.webp" alt="Air raid alerts as edge lights over Europe at night"></figure>
+      <div>
+        <h3>Air raid alerts as edge lights</h3>
+        <p>Every oblast's border glows while an alert is on; new ones breathe, the frontline's settle to ochre. Checked every minute, from Ukraine's civil alert system.</p>
+      </div>
+    </div>
+    <div class="row flip">
+      <figure><img src="screenshots/storm-tracks.webp" alt="Three hurricanes in the eastern Pacific: Polo at category 5, Odalys at 3, Nolo at 2 - each with its track coloured by intensity and its forecast cone"></figure>
+      <div>
+        <h3>Every storm with its cone</h3>
+        <p>Three hurricanes at once in the eastern Pacific, each with its track coloured by intensity, its forecast cone, and its first fix two weeks back. The platforms and refineries in a cone's path are counted on the label. Three agencies merged, so a basin one does not cover is covered by another.</p>
+      </div>
+    </div>
+    <div class="row">
+      <figure><img src="screenshots/world-time-zones-colour.webp" alt="Every time zone tinted by its hour, with a ruler along the bottom marking noon, midnight and your own zone" loading="lazy"></figure>
+      <div>
+        <h3>Every time zone, with its clock</h3>
+        <p>The zones as they are in force today, each tinted by its hour of the day, a ruler along the bottom with noon, midnight and your own zone marked. Or just the outlines, if you prefer the map underneath.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="widget">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">The Events widget · the other half</div>
+      <h2>It comes with a widget</h2>
+      <p>The map shows you where; the Events widget tells you what. Rest the pointer on a row: the event lights up on the map, and the bubble carries the facts, the full report and – for incidents at sea – the ship herself. It is a separate package on the Store, one click to install from the wallpaper's settings.</p>
+    </div>
+    <figure class="widget-wide">
+      <img src="screenshots/widget-maritime-bubble.webp" alt="The widget's Events tab with the maritime incidents open; a ReCAAP robbery row hovered, its bubble showing the ship's photograph, the facts and the full report">
+      <figcaption>The maritime incidents, one row hovered: the ship's photograph from Wikimedia Commons, the facts, the full report.</figcaption>
+    </figure>
+    <div class="small three">
+      <figure><img src="screenshots/widget-storm-bubble.webp" alt="The storm bubble: the satellite's view and the facts"><figcaption>A storm: the satellite's view, the facts, the centre's own picture where it has one.</figcaption></figure>
+      <figure><img src="screenshots/widget-iss-crew.webp" alt="The ISS bubble with the crew"><figcaption>The ISS right now, and who is aboard.</figcaption></figure>
+      <figure><img src="screenshots/widget-live-tab-small.webp" alt="The Live tab: Earth from the ISS in 4K, playing in the widget"><figcaption>The Live tab: Earth from the ISS in 4K, NASA's feeds and launch webcasts, playing right there.</figcaption></figure>
+    </div>
+    <div class="tabs">
+      <div><b>Events</b>Newest first, NEW / SOON / LIVE tags, a link to the source on every row.</div>
+      <div><b>Live</b>Earth from the ISS in 4K, NASA's feeds, launch webcasts.</div>
+      <div><b>Sky</b>Your weather, air quality, aurora, passes over home, the last hour of rain radar.</div>
+      <div><b>Map controls</b>Every layer's switch and the cloud opacity, in step with the wallpaper's settings.</div>
+    </div>
+    <div class="cta" style="margin-top:28px;justify-content:flex-start">
+      <a class="btn primary" href="https://store.kde.org/p/2382952/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        Get the Events widget on the KDE Store
+      </a>
+      <span class="muted" style="align-self:center;font-size:14px">Or in Plasma: <kbd>Add Widgets…</kbd> › <kbd>Get New Widgets…</kbd> › search “Live World Map Events”.</span>
+    </div>
+  </div>
+</section>
+
+<section id="styles">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Styles</div>
+      <h2>Make it yours</h2>
+      <p>Thirteen built-in looks, one click each – and every colour, line width and label is still a setting. Save your own; it is kept with everything the style covers.</p>
+    </div>
+    <div class="grid cols4 gallery">
+      <figure><img src="screenshots/world-seasonal.webp" alt="Seasonal: December's Blue Marble, snow across the north" loading="lazy"><figcaption><b>Seasonal</b><span>NASA's Blue Marble for the month – December's snow across the north</span></figcaption></figure>
+      <figure><img src="screenshots/world-classic-blue-marble-2.webp" alt="Classic Blue Marble" loading="lazy"><figcaption><b>Classic Blue Marble</b><span>The 2002 picture everyone knows; ships in the package</span></figcaption></figure>
+      <figure><img src="screenshots/world-satellite-today.webp" alt="Satellite today: yesterday's VIIRS picture from NOAA-21, the polar night filled" loading="lazy"><figcaption><b>Satellite today</b><span>Yesterday's real picture from NOAA-21's orbits; the polar night filled from the month's map</span></figcaption></figure>
+      <figure><img src="screenshots/world-relief.webp" alt="Relief with bathymetry" loading="lazy"><figcaption><b>Relief</b><span>Shaded relief and the ocean floor</span></figcaption></figure>
+      <figure><img src="screenshots/world-night.webp" alt="The whole map at night" loading="lazy"><figcaption><b>Night</b><span>Any style with the day–night layer set to night: Black Marble's city lights</span></figcaption></figure>
+      <figure><img src="screenshots/world-dark-cartographic.webp" alt="Dark cartographic" loading="lazy"><figcaption><b>Dark cartographic</b><span>Flat land over ocean, lines and labels doing the work</span></figcaption></figure>
+      <figure><img src="screenshots/world-dark-matter-2.webp" alt="Dark Matter" loading="lazy"><figcaption><b>Dark Matter</b><span>Near-black, for a desktop that stays out of the way</span></figcaption></figure>
+      <figure><img src="screenshots/world-matrix.webp" alt="Matrix" loading="lazy"><figcaption><b>Matrix</b><span>Green phosphor, monospace labels, a little glow</span></figcaption></figure>
+      <figure><img src="screenshots/world-obsidian-gold.webp" alt="Obsidian and Gold" loading="lazy"><figcaption><b>Obsidian &amp; Gold</b><span>Black glass, gold-leaf borders, one lacquer red for events</span></figcaption></figure>
+      <figure><img src="screenshots/world-abyss.webp" alt="Abyss" loading="lazy"><figcaption><b>Abyss</b><span>Deep-sea teal, aqua rivers, coral events</span></figcaption></figure>
+      <figure><img src="screenshots/world-ultraviolet.webp" alt="Ultraviolet" loading="lazy"><figcaption><b>Ultraviolet</b><span>Nebula violet, hot-pink quakes, cyan storms</span></figcaption></figure>
+      <figure><img src="screenshots/world-noir.webp" alt="Noir" loading="lazy"><figcaption><b>Noir</b><span>Charcoal and graphite; every event in one red ink</span></figcaption></figure>
+    </div>
+    <div class="chips" aria-label="More built-in styles">
+      <span class="chip muted" style="border:0;background:none;padding-left:0">And two more:</span>
+      <span class="chip"><i style="background:#10275a;border-color:#7fb0ff"></i>Blueprint</span>
+      <span class="chip"><i style="background:#1c1206;border-color:#c47a12"></i>Amber Terminal</span>
+    </div>
+
+    <div class="row" style="margin-top:44px">
+      <figure><img src="screenshots/settings-essentials-2.webp" alt="The settings page: a sidebar with a switch and a health dot for every layer, and the Essentials page with the welcome note, the thirteen style tiles and the home place" loading="lazy"></figure>
+      <div>
+        <h3>Every layer is a switch</h3>
+        <p>The settings are laid out like KDE's own System Settings: a sidebar with one row per layer – its switch, its name, the health of its sources – and a page for each. <b>Essentials</b> holds the handful of choices most people make; everything else is one click away.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Install</div>
+      <h2>Install in a minute</h2>
+      <p>Two packages – the wallpaper and the Events widget – one click each, from inside Plasma, nothing to download. The first start fetches about 50 MB of maps and borders by itself; after that the traffic is a few hundred kB an hour.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Open the wallpaper store</h3><p>Right-click the desktop › <kbd>Configure Desktop and Wallpaper…</kbd>. Next to <kbd>Wallpaper type</kbd>, click <kbd>Get New Plugins…</kbd>.</p></div>
+      <div class="step"><h3>Install Live World Map</h3><p>Search for <b>Live World Map</b>, click <kbd>Install</kbd>, then choose it as the wallpaper type. Updates arrive through Discover like any other package.</p></div>
+      <div class="step"><h3>Add the Events widget</h3><p>Don't stop at the map. Right-click the desktop › <kbd>Add Widgets…</kbd> › <kbd>Get New Widgets…</kbd>, search for <b>Live World Map Events</b>, click <kbd>Install</kbd>, then drag it onto the desktop beside the map. The wallpaper's settings page has an <kbd>Install the Events widget</kbd> button for the same thing.</p></div>
+    </div>
+    <div class="alt">
+      <div class="card">
+        <h3>From the release</h3>
+        <p>Download <code>livemap.zip</code> from the <a href="https://github.com/TidyBitz/livemap/releases/latest">latest release</a>; the script checks what is missing, installs both packages and restarts the shell for you.</p>
+<pre>bash livemap.sh doctor      # what is missing, with the package names for your distro
+bash livemap.sh install ~/Downloads/livemap.zip
+bash livemap.sh activate    # the map on every desktop</pre>
+      </div>
+      <div class="card">
+        <h3>The two packages</h3>
+        <p>The same two on the KDE Store, if you would rather browse there:</p>
+        <p><a href="https://store.kde.org/p/2382950/">Live World Map – wallpaper</a><br><a href="https://store.kde.org/p/2382952/">Live World Map Events – widget</a></p>
+        <p>After a Store update, Plasma keeps the old wallpaper running until you log out and back in; the settings page says so when it happens.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">What goes online</div>
+      <h2>Free sources, nothing about you</h2>
+      <p>Every source is free and public. No keys, no accounts, no telemetry; nothing about you leaves the machine, and nothing downloaded is code.</p>
+    </div>
+    <div class="promise">
+      <div><b>Keeps its last good data</b>Every feed shows what it last had, with its age. Nothing ever goes blank.</div>
+      <div><b>Two sources where one would do</b>EMSC beside USGS, three agencies for storms, three centres for the sea, five satellites for clouds.</div>
+      <div><b>A daily probe</b>Asks every source whether it still answers, and opens an issue when one stops. <a href="https://github.com/TidyBitz/livemap/actions/workflows/sources.yml">Today's run.</a></div>
+      <div><b>Light on your PC</b>A load guard pauses the animation, or unloads the live layers, when the CPU or GPU is busy. On battery, a plain map.</div>
+    </div>
+    <table>
+      <thead><tr><th>Layer</th><th>Where it comes from</th></tr></thead>
+      <tbody>
+        <tr><td>Base maps</td><td>NASA Blue Marble and Black Marble; NASA GIBS for the satellite picture (VIIRS on NOAA-21 / NOAA-20) and relief; Natural Earth for coasts, borders, rivers, places and time zones; PB2002 plate boundaries</td></tr>
+        <tr><td>Clouds</td><td>Matt Eason's live cloud map from EUMETSAT and GOES, about every 3 h; the five geostationary views stitched from NASA GIBS and EUMETView when it is down</td></tr>
+        <tr><td>Earthquakes</td><td>USGS Earthquake Hazards Program, with EMSC</td></tr>
+        <tr><td>Storms and floods</td><td>NOAA National Hurricane Center, Joint Typhoon Warning Center, GDACS; flood warnings from the NWS, MeteoAlarm, Environment Canada and the Environment Agency</td></tr>
+        <tr><td>Wildfires</td><td>NIFC (US), CWFIS (Canada), EFFIS (Europe) perimeters; NASA FIRMS hotspots</td></tr>
+        <tr><td>Volcanoes and tsunami</td><td>Smithsonian Global Volcanism Program; alert levels from USGS, GeoNet and JMA; Washington VAAC ash advisories; PTWC and NTWC bulletins</td></tr>
+        <tr><td>Air raids and the sea</td><td>alerts.in.ua; UKMTO, MDAT-GoG and ReCAAP incident reports</td></tr>
+        <tr><td>Space</td><td>CelesTrak orbits; The Space Devs' Launch Library for launches and crews; NOAA SWPC for the K index</td></tr>
+        <tr><td>Your sky</td><td>Open-Meteo for the forecast and air quality; RainViewer for the radar – only when the Sky tab is open, only round the home you set</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:16px;font-size:14px">The full list, with every feed's format and how it is handled, is in <a href="https://github.com/TidyBitz/livemap/blob/main/docs/SOURCES.md">Sources</a>; what the packages depend on, in <a href="https://github.com/TidyBitz/livemap/blob/main/docs/DEPENDENCIES.md">Dependencies</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Live World Map · free software under GPL-3.0 · by TidyBitz</span>
+    <div class="links">
+      <a href="https://github.com/TidyBitz/livemap">Source</a>
+      <a href="https://github.com/TidyBitz/livemap/issues">Ideas &amp; bugs</a>
+      <a href="https://github.com/TidyBitz/livemap/blob/main/docs/GUIDE.md">Guide</a>
+      <a href="https://github.com/TidyBitz/livemap/blob/main/CHANGELOG.md">What's new</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
