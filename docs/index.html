@@ -100,6 +100,9 @@ section + section{border-top:1px solid var(--line)}
 /* gallery */
 .gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .gallery img{aspect-ratio:2000/828;object-fit:cover;width:100%}
+.gallery figcaption{padding:10px 14px 12px}
+.gallery b{font-size:14px}
+.gallery span{font-size:13px}
 .gallery figcaption{padding:12px 16px 14px}
 .gallery b{display:block;font-size:15px}
 .gallery span{color:var(--muted);font-size:14px}
@@ -227,6 +230,13 @@ footer a{color:var(--muted)}
         <p>Three hurricanes at once in the eastern Pacific, each with its track coloured by intensity, its forecast cone, and its first fix two weeks back. The platforms and refineries in a cone's path are counted on the label. Three agencies merged, so a basin one does not cover is covered by another.</p>
       </div>
     </div>
+    <div class="row">
+      <figure><img src="screenshots/world-time-zones-colour.webp" alt="Every time zone tinted by its hour, with a ruler along the bottom marking noon, midnight and your own zone" loading="lazy"></figure>
+      <div>
+        <h3>Every time zone, with its clock</h3>
+        <p>The zones as they are in force today, each tinted by its hour of the day, a ruler along the bottom with noon, midnight and your own zone marked. Or just the outlines, if you prefer the map underneath.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -269,23 +279,24 @@ footer a{color:var(--muted)}
       <h2>Make it yours</h2>
       <p>Thirteen built-in looks, one click each – and every colour, line width and label is still a setting. Save your own; it is kept with everything the style covers.</p>
     </div>
-    <div class="grid cols3 gallery">
-      <figure><img src="screenshots/world-day-clouds.webp" alt="Seasonal Blue Marble"><figcaption><b>Seasonal</b><span>NASA's Blue Marble for the month – snow where there is snow</span></figcaption></figure>
-      <figure><img src="screenshots/world-classic-blue-marble.webp" alt="Classic Blue Marble"><figcaption><b>Classic Blue Marble</b><span>The 2002 picture everyone knows; ships in the package</span></figcaption></figure>
-      <figure><img src="screenshots/world-night.webp" alt="The whole map at night"><figcaption><b>Night</b><span>Any style with the day–night layer set to night: Black Marble's city lights</span></figcaption></figure>
-      <figure><img src="screenshots/world-dark-cartographic.webp" alt="Dark cartographic"><figcaption><b>Dark cartographic</b><span>Flat land over ocean, lines and labels doing the work</span></figcaption></figure>
-      <figure><img src="screenshots/world-dark-matter.webp" alt="Dark Matter"><figcaption><b>Dark Matter</b><span>Near-black, for a desktop that stays out of the way</span></figcaption></figure>
-      <figure><img src="screenshots/world-matrix.webp" alt="Matrix"><figcaption><b>Matrix</b><span>Green phosphor, monospace labels, a little glow</span></figcaption></figure>
+    <div class="grid cols4 gallery">
+      <figure><img src="screenshots/world-seasonal.webp" alt="Seasonal: December's Blue Marble, snow across the north" loading="lazy"><figcaption><b>Seasonal</b><span>NASA's Blue Marble for the month – December's snow across the north</span></figcaption></figure>
+      <figure><img src="screenshots/world-classic-blue-marble-2.webp" alt="Classic Blue Marble" loading="lazy"><figcaption><b>Classic Blue Marble</b><span>The 2002 picture everyone knows; ships in the package</span></figcaption></figure>
+      <figure><img src="screenshots/world-satellite-today.webp" alt="Satellite today: yesterday's VIIRS picture from NOAA-21, the polar night filled" loading="lazy"><figcaption><b>Satellite today</b><span>Yesterday's real picture from NOAA-21's orbits; the polar night filled from the month's map</span></figcaption></figure>
+      <figure><img src="screenshots/world-relief.webp" alt="Relief with bathymetry" loading="lazy"><figcaption><b>Relief</b><span>Shaded relief and the ocean floor</span></figcaption></figure>
+      <figure><img src="screenshots/world-night.webp" alt="The whole map at night" loading="lazy"><figcaption><b>Night</b><span>Any style with the day–night layer set to night: Black Marble's city lights</span></figcaption></figure>
+      <figure><img src="screenshots/world-dark-cartographic.webp" alt="Dark cartographic" loading="lazy"><figcaption><b>Dark cartographic</b><span>Flat land over ocean, lines and labels doing the work</span></figcaption></figure>
+      <figure><img src="screenshots/world-dark-matter-2.webp" alt="Dark Matter" loading="lazy"><figcaption><b>Dark Matter</b><span>Near-black, for a desktop that stays out of the way</span></figcaption></figure>
+      <figure><img src="screenshots/world-matrix.webp" alt="Matrix" loading="lazy"><figcaption><b>Matrix</b><span>Green phosphor, monospace labels, a little glow</span></figcaption></figure>
+      <figure><img src="screenshots/world-obsidian-gold.webp" alt="Obsidian and Gold" loading="lazy"><figcaption><b>Obsidian &amp; Gold</b><span>Black glass, gold-leaf borders, one lacquer red for events</span></figcaption></figure>
+      <figure><img src="screenshots/world-abyss.webp" alt="Abyss" loading="lazy"><figcaption><b>Abyss</b><span>Deep-sea teal, aqua rivers, coral events</span></figcaption></figure>
+      <figure><img src="screenshots/world-ultraviolet.webp" alt="Ultraviolet" loading="lazy"><figcaption><b>Ultraviolet</b><span>Nebula violet, hot-pink quakes, cyan storms</span></figcaption></figure>
+      <figure><img src="screenshots/world-noir.webp" alt="Noir" loading="lazy"><figcaption><b>Noir</b><span>Charcoal and graphite; every event in one red ink</span></figcaption></figure>
     </div>
     <div class="chips" aria-label="More built-in styles">
-      <span class="chip"><i style="background:linear-gradient(135deg,#2a6fd6,#1f5fb8)"></i>Satellite today</span>
-      <span class="chip"><i style="background:linear-gradient(135deg,#c9c3a0,#8a9a6a)"></i>Relief</span>
+      <span class="chip muted" style="border:0;background:none;padding-left:0">And two more:</span>
       <span class="chip"><i style="background:#10275a;border-color:#7fb0ff"></i>Blueprint</span>
       <span class="chip"><i style="background:#1c1206;border-color:#c47a12"></i>Amber Terminal</span>
-      <span class="chip"><i style="background:#16171e;border-color:#a8862c"></i>Obsidian &amp; Gold</span>
-      <span class="chip"><i style="background:#0b2a2c;border-color:#2f8f86"></i>Abyss</span>
-      <span class="chip"><i style="background:#1b0f3a;border-color:#8a5cff"></i>Ultraviolet</span>
-      <span class="chip"><i style="background:#1d1d21;border-color:#6e6e74"></i>Noir</span>
     </div>
 
     <div class="row" style="margin-top:44px">
