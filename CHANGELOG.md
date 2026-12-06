@@ -3,6 +3,18 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.56 - 2026-12-06
+
+**The widget button opens the widget store - and says so.**
+
+### Fixed
+- The Events widget button on the settings page. Since 0.51 it has tried to open the widget's own Store entry
+  directly, through three different addresses, and on a current Plasma none of them works: Discover drops its Store
+  backends after a minute ("No entry"), and the standalone dialog's direct entry page never loads ("invalid or
+  unknown state", for any entry). The button is now "Open the widget store": it opens Plasma's own Get New Widgets
+  dialog, which works, and the text beside it says to search for Live World Map Events and click Install. One search
+  box, no error pages. The direct routes are noted in the code for when KDE fixes them.
+
 ## 0.55 - 2026-11-30
 
 **The Events widget installs with one click again.**
