@@ -931,13 +931,14 @@ RowLayout {
         return [["#2d5f8a", "#3b6b3a", "#ffffff"], ["#0a2a4a", "#15528f", "#ffffff"], ["#d9c9a3", "#7f9a62", "#2b2418"],
                 ["#1b2129", "#2e3946", "#ffffff"], ["#0d0d0d", "#2b2b2b", "#ffffff"], ["#000000", "#0b3b1f", "#7dffb0"], ["#0a1a33", "#3f6b2e", "#ffffff"]][base] || ["#4a4f55", "#6b7178", "#ffffff"];
     }
-    // The widget's own Store entry, with its Install button, opened in Discover: Discover is what understands a
-    // kns:// address (knewstuff-dialog6 takes one for a file name and shows an error). Without Discover, the plain
-    // widget browser, where the widget is a search away; "missing" when there is neither: the Store page in the browser.
-    readonly property string storeInstallCmd: "sh -c 'if command -v plasma-discover >/dev/null 2>&1; then "
-        + "(plasma-discover kns://plasmoids.knsrc/api.kde-look.org/2382952 >/dev/null 2>&1 &); "
-        + "elif command -v knewstuff-dialog6 >/dev/null 2>&1; then (knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &); "
-        + "else echo missing; fi'"
+    // The widget browser (Plasma's own "Get New Widgets" dialog), where the widget is one search away. Tested on
+    // Fedora 45 / Plasma 6.8, December 2026: this is the only route that opens on something usable. The two direct
+    // ones both fail there - `plasma-discover kns://plasmoids.knsrc/2382952` (Discover's current one-part address;
+    // it drops every Store backend after 60 s, "No entry") and `knewstuff-dialog6 --url
+    // kns://plasmoids.knsrc/api.kde-look.org/2382952` (opens the entry page, which never loads: "invalid or unknown
+    // state", for any entry). Revisit when KDE fixes either. "missing" when there is no dialog: the Store page in the browser.
+    readonly property string storeInstallCmd: "sh -c 'if command -v knewstuff-dialog6 >/dev/null 2>&1; then "
+        + "(knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &); else echo missing; fi'"
     readonly property string widgetHelper: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
     readonly property var widgetHidden: (widgetMode.hide || []).map(function (l) {
         return ({ quakes: "Earthquakes", volcanoes: "Volcanoes", storms: "Storms", fires: "Wildfires", floods: "Floods", tsunami: "Tsunami bulletins", alerts: "Air raid alerts", maritime: "Maritime incidents", sats: "Satellites", launches: "Launches", network: "Network activity" })[l] || l; })
@@ -1124,13 +1125,13 @@ RowLayout {
             Layout.preferredWidth: form.fieldRoom(x, parent, Kirigami.Units.gridUnit * 40)
             Layout.maximumWidth: Kirigami.Units.gridUnit * 40
             type: Kirigami.MessageType.Information
-            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - from the KDE Store:" : ".")
+            text: "<b>Welcome.</b> The map runs as it is; the data it needs downloads by itself on the first start (about 50 MB). Two things it cannot guess: <b>where you are</b> - set your home city under Where you are, below; the Sky tab, satellite passes and the rain radar start from it - and whether you want the <b>Events widget</b>, the live list beside the map" + (widgetToPlace ? " - one click:" : widgetMissing ? " - the button opens the widget store; search there for <b>Live World Map Events</b>, click Install, then come back here to add it:" : ".")
             // the widget's own button, up here until it is on a desktop
             // one action, always present (a Kirigami message lays its buttons out once; one that starts hidden can
             // stay hidden): its label follows the widget's state
             actions: [
                 Kirigami.Action {
-                    text: welcome.widgetMissing ? "Install the Events widget" : welcome.widgetToPlace ? "Add the Events widget to this desktop" : "Events widget: on this desktop"
+                    text: welcome.widgetMissing ? "Open the widget store" : welcome.widgetToPlace ? "Add the Events widget to this desktop" : "Events widget: on this desktop"
                     icon.name: welcome.widgetMissing ? "get-hot-new-stuff" : welcome.widgetToPlace ? "list-add" : "dialog-ok"
                     enabled: (welcome.widgetMissing || welcome.widgetToPlace) && !form.widgetBusy
                     onTriggered: welcome.widgetMissing
@@ -1386,7 +1387,7 @@ RowLayout {
                     // the Store page in the browser when the knewstuff tool is not installed
                     QQC2.Button {
                         visible: form.widgetInfo.installed === false
-                        text: "Install from the KDE Store"; icon.name: "get-hot-new-stuff"
+                        text: "Open the widget store"; icon.name: "get-hot-new-stuff"
                         onClicked: knsExec.connectSource(form.storeInstallCmd + " # " + Date.now())
                     }
                     QQC2.ToolButton {                              // the listing itself, in the browser - installed or not
@@ -1400,7 +1401,7 @@ RowLayout {
                         text: "✓ On " + (form.widgetInfo.placed && form.widgetInfo.placed.length > 1 ? form.widgetInfo.placed.length + " desktops" : "this desktop")
                         color: Kirigami.Theme.positiveTextColor
                     }
-                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed yet - search the Store for Live World Map Events, install, then add it here"; opacity: 0.7 }
+                    QQC2.Label { visible: form.widgetInfo.installed === false; text: "Not installed yet - in the widget store, search for Live World Map Events and click Install; then add it here"; opacity: 0.7 }
                     QQC2.BusyIndicator { visible: form.widgetBusy; running: visible; implicitHeight: Kirigami.Units.gridUnit * 1.2; implicitWidth: implicitHeight }
                 }
                 QQC2.Label { visible: !!form.widgetInfo.error; text: form.widgetInfo.error || ""; color: Kirigami.Theme.negativeTextColor; wrapMode: Text.Wrap; Layout.fillWidth: true }
