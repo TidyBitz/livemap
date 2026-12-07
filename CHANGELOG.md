@@ -8,6 +8,9 @@ release notes written at the time; their dates are the day the version was hande
 **The widget button opens the widget store - and says so.**
 
 ### Fixed
+- The "Events widget: right-click the desktop …" line at the bottom of the map stayed on screen for three days
+  until the widget was placed. It now shows for two minutes after each start during those three days, then goes
+  by itself; its wording matches the new button.
 - The Events widget button on the settings page. Since 0.51 it has tried to open the widget's own Store entry
   directly, through three different addresses, and on a current Plasma none of them works: Discover drops its Store
   backends after a minute ("No entry"), and the standalone dialog's direct entry page never loads ("invalid or

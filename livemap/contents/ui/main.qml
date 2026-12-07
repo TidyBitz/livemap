@@ -100,18 +100,22 @@ WallpaperItem {
         }
     }
 
-    // ---- a line pointing to the Events widget, for the first three days, until it is on a desktop --------------
+    // ---- a line pointing to the Events widget: two minutes after each start, during the first three days, until
+    // it is on a desktop. A reminder, not a fixture: it goes by itself.
     property string widgetTip: ""
+    property bool widgetTipShown: false                      // once per start
     Timer { interval: 20000; running: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
-    Timer { interval: 60 * 1000; running: root.widgetTip !== ""; repeat: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }   // gone within a minute of adding it
+    Timer { interval: 120 * 1000; running: root.widgetTip !== ""; onTriggered: root.widgetTip = "" }
     Exec {
         id: widgetExec
         onNewData: (source, data) => {
             var r; try { r = JSON.parse(data.stdout); } catch (e) { return; }
             var placed = r.placed && r.placed.length > 0, fresh = r.days !== null && r.days !== undefined && r.days < 3;
-            root.widgetTip = !fresh || placed ? "" : r.installed
-                ? "Events widget: right-click the desktop > Configure > Essentials > Add it"
-                : "Events widget: right-click the desktop > Configure > Essentials > Install";
+            if (root.widgetTipShown || !fresh || placed) return;
+            root.widgetTipShown = true;
+            root.widgetTip = r.installed
+                ? "Events widget: right-click the desktop > Configure Desktop > Essentials > Add it to this desktop"
+                : "Events widget: right-click the desktop > Configure Desktop > Essentials > Open the widget store";
         }
     }
 
