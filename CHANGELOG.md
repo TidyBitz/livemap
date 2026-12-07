@@ -5,12 +5,13 @@ release notes written at the time; their dates are the day the version was hande
 
 ## 0.57 - 2026-12-07
 
-**The widget reminder on the map goes away by itself.**
+**Nothing stays on the desktop.**
 
-### Fixed
-- The "Events widget: right-click the desktop …" line at the bottom of the map stayed on screen for three days
-  until the widget was placed. It now shows for two minutes after each start during those three days, then goes
-  by itself; its wording matches the new button.
+### Changed
+- The notices in the corner of the map - a source gone quiet, imagery being built, the line about the Events
+  widget - used to stay for as long as the condition lasted, which for the widget line meant three days. A notice
+  now shows for a minute and a half when its text changes, then fades out. The Status page keeps the detail. The
+  Events-widget line is gone altogether: the settings page carries that.
 
 ## 0.56 - 2026-12-06
 

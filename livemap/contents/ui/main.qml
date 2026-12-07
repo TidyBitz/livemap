@@ -100,25 +100,6 @@ WallpaperItem {
         }
     }
 
-    // ---- a line pointing to the Events widget: two minutes after each start, during the first three days, until
-    // it is on a desktop. A reminder, not a fixture: it goes by itself.
-    property string widgetTip: ""
-    property bool widgetTipShown: false                      // once per start
-    Timer { interval: 20000; running: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
-    Timer { interval: 120 * 1000; running: root.widgetTip !== ""; onTriggered: root.widgetTip = "" }
-    Exec {
-        id: widgetExec
-        onNewData: (source, data) => {
-            var r; try { r = JSON.parse(data.stdout); } catch (e) { return; }
-            var placed = r.placed && r.placed.length > 0, fresh = r.days !== null && r.days !== undefined && r.days < 3;
-            if (root.widgetTipShown || !fresh || placed) return;
-            root.widgetTipShown = true;
-            root.widgetTip = r.installed
-                ? "Events widget: right-click the desktop > Configure Desktop > Essentials > Add it to this desktop"
-                : "Events widget: right-click the desktop > Configure Desktop > Essentials > Open the widget store";
-        }
-    }
-
     // fps 0 means "frozen": no animation clocks run, so the desktop is not redrawn at all
     // between data updates. saving: 0 normal, 1 paused + slow polling, 2 plain map only.
     Loader {
@@ -859,7 +840,6 @@ WallpaperItem {
         readonly property var lines: [
             cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
             root.setupNote,
-            root.widgetTip,
             lights.wanted && lights.status === Image.Error && !root.setupRunning ? "City lights not downloaded yet" : "",
             root.frameNote,
             borderLoader.item && borderLoader.item.hint !== "" && !root.setupRunning ? borderLoader.item.hint : "",
@@ -881,7 +861,15 @@ WallpaperItem {
             cloudWatch.item && cloudWatch.item.note !== "" ? cloudWatch.item.note : ""
         ].filter(function (t) { return t !== "" })
         readonly property int corner: cfg.HintCorner          // 0 bottom right, 1 bottom left, 2 top right, 3 top left, 4 never
-        visible: lines.length > 0 && corner < 4
+        // A notice, not a fixture: when the text changes it shows for 90 seconds and fades out. Nothing stays on
+        // the desktop; Settings > Status has the detail for as long as it matters.
+        readonly property string text: lines.slice(0, 3).map(short).join("\n") + (lines.length > 3 ? "\n+" + (lines.length - 3) + " more (Settings > Status)" : "")
+        property bool fresh: false
+        onTextChanged: { if (text !== "") { fresh = true; hintsGone.restart() } }
+        Timer { id: hintsGone; interval: 90 * 1000; onTriggered: hints.fresh = false }
+        visible: opacity > 0 && corner < 4
+        opacity: fresh && text !== "" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 1500 } }
         x: corner === 1 || corner === 3 ? 24 * unit : root.width - width - 24 * unit
         y: corner >= 2 ? 24 * unit : root.height - height - 56 * unit
         // Small on purpose: one short line per problem, tiny type, no border. Settings > Status has the detail.
@@ -895,7 +883,7 @@ WallpaperItem {
             width: Math.min(root.width * 0.2, implicitWidth)
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
-            text: hints.lines.slice(0, 3).map(hints.short).join("\n") + (hints.lines.length > 3 ? "\n+" + (hints.lines.length - 3) + " more (Settings > Status)" : "")
+            text: hints.text
             color: "#ffd9a0"
             font.pixelSize: Math.round(7.5 * hints.unit)
             opacity: 0.7
