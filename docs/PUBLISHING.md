@@ -52,7 +52,7 @@ description. Link each listing to the other in its description.
   1. `world-day-clouds.webp` - the day side with the live clouds
   2. `europe-night-air-raid.webp`
   3. `world-classic-blue-marble.webp` - storms on their tracks
-  4. `settings-essentials.webp` - every layer is a switch
+  4. `settings-essentials-3.webp` - every layer is a switch (the current page: sidebar icons, thirteen styles)
   5. `world-matrix.webp`
   6. `world-time-zones-clouds.webp`
 - **Description** (plain text; the Store's editor keeps line breaks):
