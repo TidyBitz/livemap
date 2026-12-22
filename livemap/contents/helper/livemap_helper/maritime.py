@@ -80,6 +80,57 @@ def maritime_level(type_name, pin="", pirate=False):
     return level
 
 
+# ---- the position guard ---------------------------------------------------------------------------------------
+# Every record names its sea area, and a position is only believed inside that area's box (a few degrees of slack:
+# the names are loose at their edges). UKMTO 248 of December 2026 said 28.25 N 5.04 E - "96 NM east of Ras Al
+# Khafji", the northern Arabian Gulf, 50 E - and the tanker was drawn in the Algerian Sahara. The slips people make
+# are tried first (a dropped leading digit, latitude and longitude swapped, a lost sign); a position that cannot be
+# repaired stays in the list and off the map (lat/lon None: the layer and the widget already skip those).
+AREA_BOXES = {                                   # (south, north, west, east), with slack
+    "Northern Arabian Gulf": (25.5, 31.0, 46.5, 52.5), "Central Arabian Gulf": (24.0, 29.0, 48.5, 54.0),
+    "Southern Arabian Gulf": (22.5, 27.5, 50.5, 57.0), "Persian Gulf": (22.5, 31.0, 46.5, 57.0),
+    "Strait of Hormuz": (23.5, 28.0, 54.0, 58.5), "Gulf of Oman": (21.5, 27.0, 55.5, 61.5),
+    "Arabian Sea": (5.0, 26.0, 50.0, 78.0), "Gulf of Aden": (9.5, 16.0, 41.5, 53.0),
+    "Bab el Mandeb": (10.5, 15.0, 41.0, 45.0), "Southern Red Sea": (11.0, 20.0, 36.0, 45.0),
+    "Northern Red Sea": (17.0, 30.5, 31.5, 42.5), "Somali Basin": (-6.0, 14.0, 40.0, 60.0),
+    "Indian Ocean Basin": (-40.0, 26.0, 20.0, 110.0), "UKMTO VRA": (-15.0, 32.0, 30.0, 80.0),   # the Voluntary Reporting Area
+    "GoG": (-20.0, 16.0, -22.0, 16.0),             # MDAT-GoG: Senegal round to Angola
+    "Asia": (-15.0, 45.0, 60.0, 150.0),            # ReCAAP
+}
+
+
+def _inside(lat, lon, box):
+    s, n, w, e = box
+    return s <= lat <= n and w <= lon <= e
+
+
+def _fmt(lat, lon):
+    return "%.1f\u00b0%s %.1f\u00b0%s" % (abs(lat), "N" if lat >= 0 else "S", abs(lon), "E" if lon >= 0 else "W")
+
+
+def check_position(lat, lon, area, region=""):
+    """(lat, lon, note): the position as given when it is inside its area's box; a repaired one with a note when a
+    common slip puts it inside; (None, None, note) when nothing does. Unknown area: believed as given."""
+    box = AREA_BOXES.get(area) or AREA_BOXES.get(region)
+    if box is None or _inside(lat, lon, box):
+        return lat, lon, ""
+    for cand in ((lat, lon * 10), (lat * 10, lon), (lon, lat), (lat, -lon), (-lat, lon)):   # a dropped digit, a swap, a lost sign
+        if -90 <= cand[0] <= 90 and -180 <= cand[1] <= 180 and _inside(cand[0], cand[1], box):
+            return cand[0], cand[1], "position corrected: the report gives %s, outside the %s; the area puts it at %s" % (_fmt(lat, lon), area or region, _fmt(*cand))
+    return None, None, "position not shown: the report gives %s, which is outside the %s" % (_fmt(lat, lon), area or region)
+
+
+def guard_positions(records):
+    """check_position over a list of records, in place; returns the list."""
+    for it in records:
+        if it.get("lat") is None or it.get("lon") is None:
+            continue
+        lat, lon, note = check_position(it["lat"], it["lon"], it.get("place") or "", it.get("region") or "")
+        if note:
+            it["lat"], it["lon"], it["pos_note"] = lat, lon, note
+    return records
+
+
 def parse_incidents(data):
     """The API's list -> records, newest first. Every record keeps the source's own strings (type, place, pin)
     and gets the contract keys the feed and the layer read: kind, id, when, lat, lon, title, level."""
@@ -118,7 +169,7 @@ def parse_incidents(data):
                     "taken": _epoch(r.get("dateVesselTaken")), "text": _clean(r.get("otherDetails"))[:1200],
                     "title": "%s · %s" % (type_name, " ".join(str(r.get("place") or "").split()) or "at sea"), "url": UKMTO_PAGE})
     out.sort(key=lambda it: -it["when"])
-    return out
+    return guard_positions(out)
 
 
 def parse_mdat_event(d, marker=None):
@@ -196,7 +247,7 @@ def parse_recaap(data):
                     "pirate_control": type_name.lower() == "hijack", "crew_held": 0, "taken": None,
                     "text": _clean(r.get("detailsAttackMethod"))[:1200], "title": "%s \u00b7 %s" % (type_name, place or "at sea"), "url": RECAAP_PAGE})
     out.sort(key=lambda it: -it["when"])
-    return out
+    return guard_positions(out)
 
 
 def fetch_recaap(now=None):
@@ -251,7 +302,7 @@ def fetch_mdat(now=None):
         except OSError:
             pass
     out.sort(key=lambda it: -it["when"])
-    return out
+    return guard_positions(out)
 
 
 def fetch_maritime():

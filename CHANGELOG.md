@@ -3,6 +3,24 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.57 - 2026-12-22
+
+**Nothing stays on the desktop, and a ship is never drawn in the desert.**
+
+### Fixed
+- A maritime incident was drawn in the Algerian Sahara: UKMTO's own record gave 5.0 E for a tanker "96 NM east of
+  Ras Al Khafji" (50 E). Every incident names its sea area; a position outside that area's box is no longer
+  believed. The slips people make are tried first - a dropped leading digit, latitude and longitude swapped, a lost
+  sign - and when one lands inside the area the pin goes there and the bubble says "position corrected", with the
+  report's own figures. When nothing fits, the incident stays in the widget's list, off the map, with "position not
+  shown". Same guard for MDAT-GoG and ReCAAP.
+
+### Changed
+- The notices in the corner of the map - a source gone quiet, imagery being built, the line about the Events
+  widget - used to stay for as long as the condition lasted, which for the widget line meant three days. A notice
+  now shows for a minute and a half when its text changes, then fades out. The Status page keeps the detail. The
+  Events-widget line is gone altogether: the settings page carries that.
+
 ## 0.56 - 2026-12-06
 
 **The widget button opens the widget store - and says so.**

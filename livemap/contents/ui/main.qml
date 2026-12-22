@@ -41,7 +41,7 @@ WallpaperItem {
     readonly property string helperPath: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
     // the version of the QML plasmashell actually runs: a Store update replaces the files but not the running
     // wallpaper until the shell restarts, so the settings page compares this with the files' version and says so
-    readonly property string runningVersion: "0.56"
+    readonly property string runningVersion: "0.57"
     function want(on, w) { return on ? w : "" }
     readonly property string wantedData: [
         want(mapStyle === 0, "maps"),
@@ -97,21 +97,6 @@ WallpaperItem {
             root.setupLanded(done);
             root.setupPending = [];
             root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
-        }
-    }
-
-    // ---- a line pointing to the Events widget, for the first three days, until it is on a desktop --------------
-    property string widgetTip: ""
-    Timer { interval: 20000; running: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }
-    Timer { interval: 60 * 1000; running: root.widgetTip !== ""; repeat: true; onTriggered: widgetExec.connectSource("python3 '" + root.helperPath + "' widget # " + Date.now()) }   // gone within a minute of adding it
-    Exec {
-        id: widgetExec
-        onNewData: (source, data) => {
-            var r; try { r = JSON.parse(data.stdout); } catch (e) { return; }
-            var placed = r.placed && r.placed.length > 0, fresh = r.days !== null && r.days !== undefined && r.days < 3;
-            root.widgetTip = !fresh || placed ? "" : r.installed
-                ? "Events widget: right-click the desktop > Configure > Essentials > Add it"
-                : "Events widget: right-click the desktop > Configure > Essentials > Install";
         }
     }
 
@@ -217,7 +202,7 @@ WallpaperItem {
 
     // A few lines in the journal so problems can be diagnosed without guessing.
     // (console.warn, because Fedora's default Qt logging rules hide console.log.)
-    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.56 loaded - settings:", JSON.stringify({
+    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.57 loaded - settings:", JSON.stringify({
         seasonal: cfg.Seasonal, fill: cfg.FillMode, dayNight: cfg.ShowDayNight, cityLights: cfg.ShowCityLights,
         clouds: cfg.ShowClouds, borders: cfg.ShowBorders, quakes: cfg.ShowQuakes, quakeFeed: cfg.QuakeFeed, network: cfg.ShowNetwork })) }
 
@@ -494,7 +479,7 @@ WallpaperItem {
                     ctx.clearRect(0, 0, width, height);
                     var n = Geo.paintNight(ctx, width, height, root.sun.lat, root.sun.lon,
                                            cfg.NightDarkness / 100, "3,5,14", cfg.Twilight, 0, root.nightEverywhere);
-                    if (paints++ < 3) console.warn("livemap 0.56: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
+                    if (paints++ < 3) console.warn("livemap 0.57: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
                                  "- gradient columns:", n, "- map", Math.round(map.width) + "x" + Math.round(map.height));
                 }
                 onAvailableChanged: if (available) requestPaint()
@@ -855,7 +840,6 @@ WallpaperItem {
         readonly property var lines: [
             cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
             root.setupNote,
-            root.widgetTip,
             lights.wanted && lights.status === Image.Error && !root.setupRunning ? "City lights not downloaded yet" : "",
             root.frameNote,
             borderLoader.item && borderLoader.item.hint !== "" && !root.setupRunning ? borderLoader.item.hint : "",
@@ -877,7 +861,15 @@ WallpaperItem {
             cloudWatch.item && cloudWatch.item.note !== "" ? cloudWatch.item.note : ""
         ].filter(function (t) { return t !== "" })
         readonly property int corner: cfg.HintCorner          // 0 bottom right, 1 bottom left, 2 top right, 3 top left, 4 never
-        visible: lines.length > 0 && corner < 4
+        // A notice, not a fixture: when the text changes it shows for 90 seconds and fades out. Nothing stays on
+        // the desktop; Settings > Status has the detail for as long as it matters.
+        readonly property string text: lines.slice(0, 3).map(short).join("\n") + (lines.length > 3 ? "\n+" + (lines.length - 3) + " more (Settings > Status)" : "")
+        property bool fresh: false
+        onTextChanged: { if (text !== "") { fresh = true; hintsGone.restart() } }
+        Timer { id: hintsGone; interval: 90 * 1000; onTriggered: hints.fresh = false }
+        visible: opacity > 0 && corner < 4
+        opacity: fresh && text !== "" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 1500 } }
         x: corner === 1 || corner === 3 ? 24 * unit : root.width - width - 24 * unit
         y: corner >= 2 ? 24 * unit : root.height - height - 56 * unit
         // Small on purpose: one short line per problem, tiny type, no border. Settings > Status has the detail.
@@ -891,7 +883,7 @@ WallpaperItem {
             width: Math.min(root.width * 0.2, implicitWidth)
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
-            text: hints.lines.slice(0, 3).map(hints.short).join("\n") + (hints.lines.length > 3 ? "\n+" + (hints.lines.length - 3) + " more (Settings > Status)" : "")
+            text: hints.text
             color: "#ffd9a0"
             font.pixelSize: Math.round(7.5 * hints.unit)
             opacity: 0.7
