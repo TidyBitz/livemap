@@ -1603,7 +1603,7 @@ RowLayout {
             enabled: clouds.checked
             model: ["White cloud (for a dark map)", "Shadow (for a light map)"]
         }
-        Note { visible: sec18.open; text: "White cloud is the satellites' picture as it is. Shadow draws the same cloud as a slate-grey shade, which reads on a pale map - the light styles choose it." }
+        Note { visible: sec18.open; text: "White cloud is the satellites' picture as it is. Shadow is the same cloud as a slate-grey shade, made by the helper from the same picture every three hours; it reads on a pale map, and the light styles choose it." }
 
         // #################################################################### Geographic layers
 

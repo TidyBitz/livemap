@@ -423,11 +423,12 @@ WallpaperItem {
             readonly property real cloudOpacity: cfg.CloudOpacity / 100
             Loader {
                 id: cloudWatch
-                active: still.cloudsWanted && cfg.CloudSource !== 2
+                active: still.cloudsWanted && (cfg.CloudSource !== 2 || cfg.CloudTone === 1)
                 source: "CloudWatch.qml"
                 onLoaded: {
                     item.mode = Qt.binding(function () { return cfg.CloudSource });
                     item.stamp = Qt.binding(function () { return root.cloudStamp });
+                    item.tone = Qt.binding(function () { return cfg.CloudTone });     // 1: the helper's slate shade of the same cloud, for a light map
                     item.helper = String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "");
                 }
             }
@@ -440,9 +441,6 @@ WallpaperItem {
                 sourceSize: map.tex
                 visible: still.cloudsWanted
                 opacity: still.cloudOpacity
-                // on a light map white cloud is a grey smudge: the light styles draw it as a slate shade instead (CloudTone 1)
-                layer.enabled: cfg.CloudTone === 1
-                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: "#5a6678" }
                 source: !still.cloudsWanted || !map.sized ? ""
                     : still.cloudsLocal ? cloudWatch.item.localSource
                     : "https://clouds.matteason.co.uk/images/4096x2048/clouds-alpha.png?t=" + root.cloudStamp

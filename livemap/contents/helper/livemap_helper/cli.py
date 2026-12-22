@@ -90,7 +90,8 @@ def main():
     pw.add_argument("--saving", type=int); pw.add_argument("--why"); pw.add_argument("--maritime-days", dest="maritime_days", type=int); pw.add_argument("--cloud-level", dest="cloud_level", type=int); pw.add_argument("--running"); pw.add_argument("--pulsing"); pw.add_argument("--fps", type=int)           # what the wallpaper holds back and why, for the widget
     pw.set_defaults(fn=cmd_power)
     cl = sub.add_parser("clouds"); cl.add_argument("--stitch", action="store_true"); cl.add_argument("--force", action="store_true")
-    cl.add_argument("--max-age", type=float, default=2.5); cl.set_defaults(fn=cmd_clouds)
+    cl.add_argument("--max-age", type=float, default=2.5); cl.add_argument("--tone", default="", choices=["", "shadow"])
+    cl.add_argument("--source", default="web", choices=["web", "stitch"]); cl.set_defaults(fn=cmd_clouds)
     mo = sub.add_parser("mode"); mo.add_argument("--pause", choices=["on", "off"]); mo.add_argument("--plain", choices=["on", "off"])
     mo.add_argument("--hide"); mo.add_argument("--clear", action="store_true")
     mo.add_argument("--clouds", choices=["on", "off", "auto"]); mo.add_argument("--cloud-opacity", dest="cloud_opacity")
