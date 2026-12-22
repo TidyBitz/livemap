@@ -17,6 +17,8 @@ release notes written at the time; their dates are the day the version was hande
   A light map needs its own treatment and the styles bring it: pale label plates, a gentler night and softer city
   lights, and the clouds drawn as a slate shade rather than white - a new choice on the Clouds page, "Drawn as",
   which any style can use. Switching back to a dark style puts all of it back.
+- Style names sit on a dark band at the foot of each tile, in white at the normal size: readable on every picture
+  and colour, where the small outlined text in the style's own ink was not.
 - A small gold star on the Seasonal and Classic Blue Marble tiles: the two to start with ("Recommended" on hover).
 - The picture styles' tiles show their own imagery: Seasonal is cut from this month's Blue Marble on disk, Satellite
   today and Relief from one small NASA GIBS request each (`styles tiles`, asked once when the settings open; the

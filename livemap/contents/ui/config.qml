@@ -1188,8 +1188,6 @@ RowLayout {
                     required property var modelData
                     readonly property bool current: form.cfg_StyleName === modelData.id
                     readonly property var tile: modelData.tile || form.tileFor(modelData.base)
-                    readonly property color ink: tile.text
-                    readonly property bool lightInk: (ink.r * 0.299 + ink.g * 0.587 + ink.b * 0.114) > 0.55
                     width: Kirigami.Units.gridUnit * 6; height: Kirigami.Units.gridUnit * 3.5
                     radius: Kirigami.Units.smallSpacing
                     border.width: current ? 2 : 1
@@ -1215,14 +1213,25 @@ RowLayout {
                         QQC2.ToolTip.text: "Recommended"; QQC2.ToolTip.visible: starHover.containsMouse; QQC2.ToolTip.delay: 300
                         MouseArea { id: starHover; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                     }
+                    // the name on a dark band across the foot of the tile, white: readable on every picture and colour,
+                    // where a one-pixel outline in the style's own ink was not
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+                        height: tileName.implicitHeight + Kirigami.Units.smallSpacing * 2
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 0.45; color: "#99000000" }
+                            GradientStop { position: 1; color: "#cc000000" }
+                        }
+                    }
                     QQC2.Label {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.smallSpacing }
+                        id: tileName
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: Kirigami.Units.smallSpacing; rightMargin: Kirigami.Units.smallSpacing; bottomMargin: Math.round(Kirigami.Units.smallSpacing * 0.75) }
                         text: swatch.modelData.name + (swatch.modelData.builtin ? "" : " ·")
                         elide: Text.ElideRight
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize
                         font.bold: swatch.current
-                        color: swatch.ink
-                        style: Text.Outline; styleColor: swatch.lightInk ? "#000000aa" : "#ffffffaa"
+                        color: "#ffffff"
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: form.applyStyle(swatch.modelData.id) }
                     QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)") + (swatch.recommended ? " \u00b7 recommended" : ""); QQC2.ToolTip.visible: hoverArea.containsMouse && !starHover.containsMouse
