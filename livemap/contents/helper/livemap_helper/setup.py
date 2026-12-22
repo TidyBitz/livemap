@@ -8,7 +8,8 @@ asks `setup --check --what ...` for what its switched-on layers lack and runs `s
 with the first start always fetching the maps and borders. The Status page's buttons become Update: fetch the
 latest files again. The hi-res seasonal set (330 MB) stays a button.
 
-State in DATA/setup.json: {"running": [...], "tried": {what: epoch}, "failed": {what: "why"}, "first": epoch}.
+State in DATA/setup.json: {"running": [...], "tried": {what: epoch}, "failed": {what: "why"}, "first": epoch,
+"took": {what: seconds}}.
 A failed download is tried again after six hours, not sooner, so an offline machine is left alone. The status
 command reads `running` to say "downloading now" beside the source.
 """
@@ -109,7 +110,8 @@ def cmd_setup(args):
     todo = needed(wanted, state)
     if args.check:
         emit({"needed": todo, "running": sorted(running()), "size": {w: SIZE[w] for w in todo},
-              "failed": {w: v for w, v in (state.get("failed") or {}).items() if missing(w)}})
+              "failed": {w: v for w, v in (state.get("failed") or {}).items() if missing(w)},
+              "took": state.get("took") or {}})
         return
     if not state.get("first"):
         state["first"] = time.time()
@@ -120,6 +122,7 @@ def cmd_setup(args):
         state.setdefault("tried", {})[w] = time.time()
         state["running"] = [x for x in todo if x not in done and x not in failed]
         write_state(state)
+        t0 = time.time()
         try:
             fetch(w)
             if missing(w):
@@ -130,9 +133,14 @@ def cmd_setup(args):
             failed[w] = _short(e.code if e.code is not None else "")
         except Exception as e:                                  # no network, a server away, a full disk
             failed[w] = _short(e)
+        # how long each one took, kept in the state and said in the journal: the first run on a Store install
+        # took 41 minutes once, and the time has to be seen per item before it can be cut
+        took = round(time.time() - t0)
+        state.setdefault("took", {})[w] = took
+        print("setup: %s %s in %d:%02d" % (w, "failed" if w in failed else "done", took // 60, took % 60), file=sys.stderr)
         state["running"] = [x for x in todo if x not in done and x not in failed]
         state.setdefault("failed", {}).update(failed)
         write_state(state)
     state["running"] = []
     write_state(state)
-    emit({"needed": todo, "done": done, "failed": failed})
+    emit({"needed": todo, "done": done, "failed": failed, "took": {w: state["took"][w] for w in todo if w in (state.get("took") or {})}})

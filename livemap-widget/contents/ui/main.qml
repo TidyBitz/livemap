@@ -238,8 +238,13 @@ PlasmoidItem {
     readonly property var problemWords: ({ quake: "quakes", storm: "storms", volcano: "volcano", fire: "fire", flood: "flood", tsunami: "tsunami", alert: "air alerts", maritime: "maritime", launch: "launch", sat: "sat" })
     function emptyFact(k) {
         var w = problemWords[k] || k, p = problems.find(function (t) { return String(t).toLowerCase().indexOf(w) === 0; });
-        return p ? "source not answering" : (k === "flood" ? "none at the map's level" : "none right now") + (ages[k] !== undefined ? " \u00b7 " + asOf(k) : " \u00b7 no data yet");
+        return p ? "source not answering" : (k === "flood" ? "none at the map's level" : "none right now");
     }
+    // the small stamp at the right end of a group's header: when its source was last read, orange when that is
+    // long ago or the source is not answering (the facts stay in the header's middle)
+    function kindProblem(k) { var w = problemWords[k] || k; return !!problems.find(function (t) { return String(t).toLowerCase().indexOf(w) === 0; }); }
+    function kindStamp(k) { var m = ages[k]; return m === undefined ? "no data" : m < 1.5 ? "just now" : m < 90 ? Math.round(m) + " min ago" : (m / 60).toFixed(m < 600 ? 1 : 0) + " h ago"; }
+    function kindStale(k) { var m = ages[k]; return m === undefined || m > 60 || kindProblem(k); }
     function kindFact(k, list) {
         if (list.length === 0) return emptyFact(k);
         if (k === "launch") { var next = list.filter(function (it) { return it.future && it.when > nowSec; }).sort(function (a, b) { return a.when - b.when; })[0]; return next ? "next " + ago(next.when) : ""; }
@@ -638,12 +643,14 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     PC3.Label { text: root.shown.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
                     PC3.ComboBox {                            // the groups already sort by kind; "By kind" (2) reads as newest first
+                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
                         Layout.fillWidth: true
                         model: ["Newest first", "Oldest first", "Most severe first", "Soonest launch first"]
                         currentIndex: root.sortMode === 4 ? 1 : root.sortMode === 1 ? 2 : root.sortMode === 3 ? 3 : 0
                         onActivated: function (i) { Plasmoid.configuration.SortMode = [0, 4, 1, 3][i] }
                     }
                     PC3.ComboBox {                            // which kinds: what the map shows (its Show switches), or every kind
+                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 7.5
                         model: ["On the map", "All events"]
                         currentIndex: Plasmoid.configuration.FollowMap ? 0 : 1
@@ -651,6 +658,7 @@ PlasmoidItem {
                         PC3.ToolTip.text: "On the map: only the kinds the wallpaper has switched on. All events: every kind, whatever the map shows."; PC3.ToolTip.visible: hovered
                     }
                     PC3.ComboBox {
+                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8
                         model: ["On the map now", "Past 24 hours", "Past 7 days", "Past 30 days", "Custom dates\u2026"]
                         currentIndex: root.range
@@ -819,6 +827,16 @@ PlasmoidItem {
                             PC3.Label { text: root.kindPlural[modelData.kind] || modelData.kind; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                             PC3.Label { Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize; horizontalAlignment: Text.AlignRight
                                         text: modelData.hidden ? "off on the map \u00b7 " + modelData.count + " hidden" : modelData.count + (modelData.fact ? " \u00b7 " + modelData.fact : "") }
+                            PC3.Label {                              // when the source was last read; orange when stale or failing
+                                readonly property bool stale: root.kindStale(modelData.kind)
+                                text: root.kindStamp(modelData.kind)
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                color: stale ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+                                opacity: stale ? 0.95 : 0.45
+                                Layout.rightMargin: Kirigami.Units.smallSpacing
+                                PC3.ToolTip.text: "Source " + (stale && root.kindProblem(modelData.kind) ? "not answering; last read " : "last read ") + root.kindStamp(modelData.kind); PC3.ToolTip.visible: stampHover.containsMouse
+                                MouseArea { id: stampHover; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                            }
                         }
                     }
                 }
@@ -1068,6 +1086,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     PC3.ComboBox {
+                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
                         Layout.fillWidth: true
                         model: liveTab.choices.map(function (c) { return c.title })
                         currentIndex: Math.min(liveTab.chosen, liveTab.choices.length - 1)
@@ -1239,6 +1258,7 @@ PlasmoidItem {
                         PC3.ToolTip.text: "Ignore the wallpaper's on-battery policy and its load guard for a while"; PC3.ToolTip.visible: hovered
                     }
                     PC3.ComboBox {
+                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
                         id: fullHours
                         model: ["until switched off", "for 1 hour", "for 4 hours", "for 8 hours"]
                         currentIndex: 1
@@ -1339,6 +1359,7 @@ PlasmoidItem {
                     PC3.Label { text: "Preview on hover" }
                     Item { Layout.fillWidth: true }
                     PC3.ComboBox {
+                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                         model: ["Off", "Details", "Details and pictures"]
                         currentIndex: root.previewMode
