@@ -27,7 +27,8 @@ MAIN_XML = PKG / "config" / "main.xml"
 
 
 BASE_KEYS = {"MapStyle", "MapTone", "Seasonal", "SeasonalBlend", "SeasonalHires", "FillMode", "LandColor", "OceanColor", "MapDim",
-             "ShowDayNight", "ShowCityLights", "NightDarkness", "Twilight", "LightsBrightness"}
+             "ShowDayNight", "ShowCityLights", "NightDarkness", "Twilight", "LightsBrightness",
+             "CloudTone"}                       # white cloud or shadow: a property of how light the base map is, so it resets with the base
 
 
 LAYER_KEYS = {"SatIss", "SatHubble", "SatTiangong", "SatTrack", "InfraPlatforms", "InfraRefineries", "InfraMode", "CityMinPop",

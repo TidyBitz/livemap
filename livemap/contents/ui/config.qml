@@ -64,6 +64,7 @@ RowLayout {
     property alias cfg_ShowClouds: clouds.checked
     property alias cfg_CloudSource: cloudSource.currentIndex
     property int cfg_CloudOpacity
+    property alias cfg_CloudTone: cloudTone.currentIndex
     // countries
     property alias cfg_ShowBorders: borders.checked
     property alias cfg_ShowCoast: coast.checked
@@ -1595,6 +1596,14 @@ RowLayout {
             value: form.cfg_CloudOpacity
             onValueChanged: form.cfg_CloudOpacity = value
         }
+        QQC2.ComboBox {
+            visible: sec18.open
+            id: cloudTone
+            Kirigami.FormData.label: "Drawn as:"
+            enabled: clouds.checked
+            model: ["White cloud (for a dark map)", "Shadow (for a light map)"]
+        }
+        Note { visible: sec18.open; text: "White cloud is the satellites' picture as it is. Shadow draws the same cloud as a slate-grey shade, which reads on a pale map - the light styles choose it." }
 
         // #################################################################### Geographic layers
 

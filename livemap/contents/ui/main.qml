@@ -440,6 +440,9 @@ WallpaperItem {
                 sourceSize: map.tex
                 visible: still.cloudsWanted
                 opacity: still.cloudOpacity
+                // on a light map white cloud is a grey smudge: the light styles draw it as a slate shade instead (CloudTone 1)
+                layer.enabled: cfg.CloudTone === 1
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: "#5a6678" }
                 source: !still.cloudsWanted || !map.sized ? ""
                     : still.cloudsLocal ? cloudWatch.item.localSource
                     : "https://clouds.matteason.co.uk/images/4096x2048/clouds-alpha.png?t=" + root.cloudStamp

@@ -1,7 +1,7 @@
 {
  "name": "Atlas",
  "order": 13,
- "description": "Paper and ink, like a printed atlas: parchment ocean, cream land, borders in sepia, labels in near-black; events in red, blue and ochre.",
+ "description": "Paper and ink, like a printed atlas: parchment ocean, cream land, borders in sepia, labels in near-black; events in red, blue and ochre. Pale label plates, cloud drawn as shadow, a gentler night.",
  "version": 1,
  "values": {
   "MapStyle": 3,
@@ -30,6 +30,10 @@
   "StateCapitalColor": "#1f1a15",
   "CapitalColor": "#1f1a15",
   "QuakeTextFollows": true,
-  "ZoneTextFollows": true
+  "ZoneTextFollows": true,
+  "PlateColor": "#fbf7ee",
+  "CloudTone": 1,
+  "NightDarkness": 55,
+  "LightsBrightness": 75
  }
 }

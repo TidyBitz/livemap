@@ -1,7 +1,7 @@
 {
  "name": "Ice",
  "order": 14,
- "description": "Pale and cool: blue-white water, white land, borders in slate, labels in deep blue; events in clear red and blue.",
+ "description": "Pale and cool: blue-white water, white land, borders in slate, labels in deep blue; events in clear red and blue. Pale label plates, cloud drawn as shadow, a gentler night.",
  "version": 1,
  "values": {
   "MapStyle": 3,
@@ -30,6 +30,10 @@
   "StateCapitalColor": "#1a2735",
   "CapitalColor": "#1a2735",
   "QuakeTextFollows": true,
-  "ZoneTextFollows": true
+  "ZoneTextFollows": true,
+  "PlateColor": "#ffffff",
+  "CloudTone": 1,
+  "NightDarkness": 55,
+  "LightsBrightness": 75
  }
 }
