@@ -1,18 +1,18 @@
 {
  "name": "Matrix",
  "order": 6,
- "description": "Black ocean, darkest-green land, graticule, monospace labels with a green glow, scanlines; every line and label green.",
- "version": 1,
+ "description": "Black ocean, darkest-green land, graticule, monospace labels with a thin green glow, scanlines; names in a paler mint so they read.",
+ "version": 2,
  "values": {
   "MapStyle": 5,
-  "BorderColor": "#1f9e5a",
+  "BorderColor": "#2f8f86",
   "RiverColor": "#157a48",
   "ZoneColor": "#2ec27e",
   "PlateLineColor": "#39ff8a",
   "NameTextFollows": false,
-  "NameTextColor": "#7dffb0",
+  "NameTextColor": "#c8f2ec",
   "StateNameTextFollows": false,
-  "StateNameTextColor": "#4fd48a",
+  "StateNameTextColor": "#7fc9c0",
   "CapitalColor": "#b8ffd0",
   "StateCapitalColor": "#b8ffd0",
   "CityColor": "#b8ffd0",
@@ -24,6 +24,7 @@
   "SatColor": "#9dffc4",
   "LaunchColor": "#7dffb0",
   "ArcColor": "#2ec27e",
-  "ZoneTextFollows": true
+  "ZoneTextFollows": true,
+  "NameHalo": 10
  }
 }

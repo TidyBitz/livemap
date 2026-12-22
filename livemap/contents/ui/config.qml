@@ -64,6 +64,7 @@ RowLayout {
     property alias cfg_ShowClouds: clouds.checked
     property alias cfg_CloudSource: cloudSource.currentIndex
     property int cfg_CloudOpacity
+    property alias cfg_CloudTone: cloudTone.currentIndex
     // countries
     property alias cfg_ShowBorders: borders.checked
     property alias cfg_ShowCoast: coast.checked
@@ -793,6 +794,7 @@ RowLayout {
     property string cfg_StyleName
     property int cfg_StyleIncludes
     property var styleList: []
+    property bool tilesAsked: false
     property var styleKeys: ({ base: [], look: [], layers: [], machine: [] })
     property var styleValues: ({})          // the current style as its file has it
     property string styleFileName: ""
@@ -874,7 +876,14 @@ RowLayout {
                 if (!form.hasOriginal) form.snapshot("user:original", "Original settings, before styles");
                 return;
             }
-            if (source.indexOf("' styles list") >= 0) { form.styleList = r; return; }
+            if (source.indexOf("' styles list") >= 0) {
+                form.styleList = r;
+                // once: cut the picture styles' tiles from their own imagery (Seasonal from disk, two small GIBS
+                // requests), then list again so the tiles pick them up. Quiet when it fails: the tinted crop stays.
+                if (!form.tilesAsked) { form.tilesAsked = true; styleExec.connectSource(form.styleCmd("tiles")); }
+                return;
+            }
+            if (source.indexOf("' styles tiles") >= 0) { if (r.tiles && Object.keys(r.tiles).length) styleExec.connectSource(form.styleCmd("list")); return; }
             if (source.indexOf("' styles read") >= 0) {
                 form.styleValues = r.values; form.styleFileName = r.name; form.styleIsBuiltin = !!r.builtin;
                 if (source.indexOf("--name apply") >= 0) { form.applyValues(r.values); form.cfg_StyleName = r.id; }
@@ -927,9 +936,11 @@ RowLayout {
                                       : frameJustReady ? "<b>Map imagery ready</b> - " + (frameState.note || "") : ""
     // a style swatch: [top, bottom, text] for each base map (0 seasonal imagery, 1 satellite, 2 relief, 3 dark
     // cartographic, 4 Dark Matter, 5 Matrix)
-    function swatchColours(base) {
-        return [["#2d5f8a", "#3b6b3a", "#ffffff"], ["#0a2a4a", "#15528f", "#ffffff"], ["#d9c9a3", "#7f9a62", "#2b2418"],
-                ["#1b2129", "#2e3946", "#ffffff"], ["#0d0d0d", "#2b2b2b", "#ffffff"], ["#000000", "#0b3b1f", "#7dffb0"], ["#0a1a33", "#3f6b2e", "#ffffff"]][base] || ["#4a4f55", "#6b7178", "#ffffff"];
+    // a tile for a style the helper did not describe (an old list): the base map's colours only
+    function tileFor(base) {
+        var t = [["#2d5f8a", "#3b6b3a", true], ["#0a2a4a", "#15528f", true], ["#d9c9a3", "#7f9a62", true], ["#0b1119", "#2b3542", false],
+                 ["#0d0d0d", "#2b2b2b", false], ["#000000", "#0b3b1f", false], ["#0a1a33", "#3f6b2e", true]][base] || ["#4a4f55", "#6b7178", false];
+        return { ocean: t[0], land: t[1], imagery: t[2], border: "#ffffff", text: "#ffffff", quake: "#ff5500", tint: "transparent", tintOpacity: 0 };
     }
     // The widget browser (Plasma's own "Get New Widgets" dialog), where the widget is one search away. Tested on
     // Fedora 45 / Plasma 6.8, December 2026: this is the only route that opens on something usable. The two direct
@@ -1176,26 +1187,54 @@ RowLayout {
                     id: swatch
                     required property var modelData
                     readonly property bool current: form.cfg_StyleName === modelData.id
-                    readonly property var colours: modelData.swatch || form.swatchColours(modelData.base)
+                    readonly property var tile: modelData.tile || form.tileFor(modelData.base)
                     width: Kirigami.Units.gridUnit * 6; height: Kirigami.Units.gridUnit * 3.5
                     radius: Kirigami.Units.smallSpacing
                     border.width: current ? 2 : 1
                     border.color: current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: swatch.colours[0] }
-                        GradientStop { position: 1; color: swatch.colours[1] }
+                    color: swatch.tile.ocean
+                    clip: true
+                    // the same small map in every tile, in this style's colours (StyleTile.qml)
+                    StyleTile {
+                        anchors.fill: parent; anchors.margins: 1
+                        ocean: swatch.tile.ocean; land: swatch.tile.land; border: swatch.tile.border; text: swatch.tile.text; quake: swatch.tile.quake
+                        imagery: swatch.tile.imagery === true; tint: swatch.tile.tint || "transparent"; tintOpacity: swatch.tile.tintOpacity || 0
+                        picture: swatch.tile.picture || ""
+                    }
+                    // the two to start with: a small gold star, "Recommended" on hover. Two, so it keeps meaning something.
+                    readonly property bool recommended: modelData.id === "builtin:seasonal" || modelData.id === "builtin:classic"
+                    Text {
+                        visible: swatch.recommended
+                        anchors { top: parent.top; right: parent.right; margins: Kirigami.Units.smallSpacing }
+                        text: "\u2605"
+                        color: "#ffc83d"
+                        font.pixelSize: Math.round(Kirigami.Units.gridUnit * 0.8)
+                        style: Text.Outline; styleColor: "#000000aa"
+                        QQC2.ToolTip.text: "Recommended"; QQC2.ToolTip.visible: starHover.containsMouse; QQC2.ToolTip.delay: 300
+                        MouseArea { id: starHover; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                    }
+                    // the name on a dark band across the foot of the tile, white: readable on every picture and colour,
+                    // where a one-pixel outline in the style's own ink was not
+                    Rectangle {
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+                        height: tileName.implicitHeight + Kirigami.Units.smallSpacing * 2
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "transparent" }
+                            GradientStop { position: 0.45; color: "#99000000" }
+                            GradientStop { position: 1; color: "#cc000000" }
+                        }
                     }
                     QQC2.Label {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.smallSpacing }
+                        id: tileName
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: Kirigami.Units.smallSpacing; rightMargin: Kirigami.Units.smallSpacing; bottomMargin: Math.round(Kirigami.Units.smallSpacing * 0.75) }
                         text: swatch.modelData.name + (swatch.modelData.builtin ? "" : " ·")
                         elide: Text.ElideRight
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize
                         font.bold: swatch.current
-                        color: swatch.colours[2]
-                        style: Text.Outline; styleColor: swatch.colours[2] === "#2b2418" ? "#ffffffaa" : "#000000aa"
+                        color: "#ffffff"
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: form.applyStyle(swatch.modelData.id) }
-                    QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)"); QQC2.ToolTip.visible: hoverArea.containsMouse
+                    QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)") + (swatch.recommended ? " \u00b7 recommended" : ""); QQC2.ToolTip.visible: hoverArea.containsMouse && !starHover.containsMouse
                     MouseArea { id: hoverArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 }
             }
@@ -1587,6 +1626,14 @@ RowLayout {
             value: form.cfg_CloudOpacity
             onValueChanged: form.cfg_CloudOpacity = value
         }
+        QQC2.ComboBox {
+            visible: sec18.open
+            id: cloudTone
+            Kirigami.FormData.label: "Drawn as:"
+            enabled: clouds.checked
+            model: ["White cloud (for a dark map)", "Shadow (for a light map)"]
+        }
+        Note { visible: sec18.open; text: "White cloud is the satellites' picture as it is. Shadow is the same cloud as a slate-grey shade, made by the helper from the same picture every three hours; it reads on a pale map, and the light styles choose it." }
 
         // #################################################################### Geographic layers
 

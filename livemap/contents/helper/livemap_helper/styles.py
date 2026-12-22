@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -27,7 +28,9 @@ MAIN_XML = PKG / "config" / "main.xml"
 
 
 BASE_KEYS = {"MapStyle", "MapTone", "Seasonal", "SeasonalBlend", "SeasonalHires", "FillMode", "LandColor", "OceanColor", "MapDim",
-             "ShowDayNight", "ShowCityLights", "NightDarkness", "Twilight", "LightsBrightness"}
+             "ShowDayNight", "ShowCityLights", "NightDarkness", "Twilight", "LightsBrightness",
+             "CloudTone",                       # white cloud or shadow: a property of how light the base map is, so it resets with the base
+             "NameHalo"}                        # how thick the country-name outline is: Matrix thins it, the others want the default back
 
 
 LAYER_KEYS = {"SatIss", "SatHubble", "SatTiangong", "SatTrack", "InfraPlatforms", "InfraRefineries", "InfraMode", "CityMinPop",
@@ -102,6 +105,119 @@ def _load_style(path):
         return None
 
 
+# the base map's own ocean and land by MapStyle, for the tiles: 0 Seasonal, 1 Satellite today, 2 Relief,
+# 3 flat (the style's own colours), 4 Dark Matter, 5 Matrix, 6 Classic Blue Marble. The picture bases are drawn
+# from the classic picture with a tint that tells them apart.
+BASE_TILE = {0: ("#2d5f8a", "#3b6b3a", True, "#ffffff", 0.14), 1: ("#0a2a4a", "#15528f", True, "#9ec5ff", 0.18),
+             2: ("#d9c9a3", "#7f9a62", True, "#c9b27a", 0.38), 3: ("#0b1119", "#2b3542", False, "#000000", 0),
+             4: ("#0d0d0d", "#2b2b2b", False, "#000000", 0), 5: ("#000000", "#0b3b1f", False, "#000000", 0),
+             6: ("#0a1a33", "#3f6b2e", True, "#000000", 0)}
+
+
+# The picture styles' tiles: a real cut of the same window (25 W-65 E, 62 N-10 N) from each style's own imagery,
+# written by `styles tiles` - Seasonal from this month's Blue Marble on disk, Satellite today and Relief from one
+# small GIBS request each, Classic from the shipped picture - so the tiles show what the desktop will. Until a
+# cut exists the tile falls back to cropping the shipped picture itself, which Qt does not reliably draw.
+TILES = DATA / "tiles"
+TILE_W, TILE_H = 280, 162
+TILE_BOX = (62.0, 10.0, -25.0, 65.0)                     # north, south, west, east
+TILE_PICTURE = {0: "seasonal", 1: "viirs", 2: "relief", 6: "classic"}
+
+
+def tile_picture(base):
+    """The cut picture for a base map when it has been made, as a path with its mtime, else None."""
+    name = TILE_PICTURE.get(base)
+    if not name:
+        return None
+    f = TILES / (name + ".jpg")
+    if not f.exists():
+        return None
+    return str(f) + "#" + str(int(f.stat().st_mtime))
+
+
+def tile_for(values):
+    """What the settings draw as a style's tile: the same small map in the style's colours."""
+    base = values.get("MapStyle", 0)
+    ocean, land, imagery, tint, tint_opacity = BASE_TILE.get(base, BASE_TILE[3])
+    if base == 3:
+        ocean, land = values.get("OceanColor", ocean), values.get("LandColor", land)
+    picture = tile_picture(base) if imagery else None
+    if picture:
+        tint, tint_opacity = "#000000", 0                 # the real picture needs no telling apart
+    return {"ocean": ocean, "land": land, "imagery": imagery, "tint": tint, "tintOpacity": tint_opacity,
+            "picture": picture or "",
+            "border": values.get("BorderColor", "#ffffff"), "text": values.get("NameTextColor", "#ffffff"),
+            "quake": values.get("QuakeColor", "#ff5500")}
+
+
+def _cut(img):
+    """The tile window out of a whole-world 2:1 picture, at tile size."""
+    from PIL import Image
+    w, h = img.size
+    n, so, we, e = TILE_BOX
+    box = (int((we + 180) / 360 * w), int((90 - n) / 180 * h), int((e + 180) / 360 * w), int((90 - so) / 180 * h))
+    return img.crop(box).resize((TILE_W, TILE_H), Image.LANCZOS)
+
+
+def make_tiles(log=print):
+    """Cut the picture styles' tiles: Seasonal whenever the month's picture is newer than the tile, Relief once,
+    Satellite today once a day. Each on its own, so one failing (no network) leaves the others. Returns what
+    exists, and the failures."""
+    from datetime import date
+    from .fetch import month_source, pick_daily_layer, gibs_image, GIBS_LAYERS
+    from PIL import Image
+    TILES.mkdir(parents=True, exist_ok=True)
+    out, failed = {}, {}
+    n, so, w, e = TILE_BOX
+    # Seasonal: this month's picture, from disk - no network
+    target = TILES / "seasonal.jpg"
+    try:
+        src = month_source(date.today().month)
+        if src and (not target.exists() or src.stat().st_mtime > target.stat().st_mtime
+                    or date.fromtimestamp(target.stat().st_mtime).month != date.today().month):
+            with Image.open(src) as im:
+                im.draft("RGB", (im.size[0] // 4, im.size[1] // 4))           # a quarter-size decode is plenty for 280 px
+                _cut(im.convert("RGB")).save(target, quality=88)
+            log("tile seasonal: cut from %s" % src.name)
+    except Exception as exc:                                               # noqa: BLE001 - reported, not fatal
+        failed["seasonal"] = str(exc)
+    # Classic: the shipped picture, cut once - the settings cannot crop the 5 400 px file themselves
+    target = TILES / "classic.jpg"
+    try:
+        from .fetch import classic_source
+        src = classic_source()
+        if not target.exists() or src.stat().st_mtime > target.stat().st_mtime:
+            with Image.open(src) as im:
+                im.draft("RGB", (im.size[0] // 4, im.size[1] // 4))
+                _cut(im.convert("RGB")).save(target, quality=88)
+            log("tile classic: cut from %s" % src.name)
+    except Exception as exc:                                               # noqa: BLE001
+        failed["classic"] = str(exc)
+    # Relief: one GIBS request, kept for good
+    target = TILES / "relief.jpg"
+    try:
+        if not target.exists():
+            gibs_image(GIBS_LAYERS["relief"][0], n, so, w, e, TILE_W, TILE_H, "", log).save(target, quality=88)
+    except Exception as exc:                                               # noqa: BLE001
+        failed["relief"] = str(exc)
+    # Satellite today: yesterday's complete picture, once a day
+    target = TILES / "viirs.jpg"
+    try:
+        if not target.exists() or time.time() - target.stat().st_mtime > 20 * 3600:
+            day = date.today().isoformat()
+            layer, day = pick_daily_layer(GIBS_LAYERS["viirs"], w, e, day, log)
+            gibs_image(layer, n, so, w, e, TILE_W, TILE_H, day, log).save(target, quality=88)
+    except SystemExit as exc:                                              # pick_daily_layer's "no picture" exit
+        failed["viirs"] = str(exc)
+    except Exception as exc:                                               # noqa: BLE001
+        failed["viirs"] = str(exc)
+    for base, name in TILE_PICTURE.items():
+        pic = tile_picture(base)
+        if pic:
+            out[name] = pic
+    return {"tiles": out, "failed": failed}
+
+
 def list_styles():
     """Built-ins in their declared order, then the user's styles by name, then Previous when it exists."""
     out = []
@@ -111,8 +227,7 @@ def list_styles():
             v = s.get("values", {})
             row = {"id": "builtin:" + p.stem, "name": s.get("name", p.stem), "builtin": True, "order": s.get("order", 99),
                    "includes": 3, "base": v.get("MapStyle", 0)}
-            if v.get("MapStyle") == 3 and "OceanColor" in v and "LandColor" in v:      # a flat style in its own colours: its own tile
-                row["swatch"] = [v["OceanColor"], v["LandColor"], v.get("NameTextColor", "#ffffff")]
+            row["tile"] = tile_for(v)
             out.append(row)
     out.sort(key=lambda s: s["order"])
     users = []
@@ -121,7 +236,7 @@ def list_styles():
         if not s:
             continue
         row = {"id": "user:" + p.stem, "name": s.get("name", p.stem), "builtin": False, "includes": int(s.get("includes", 3)),
-               "base": s.get("values", {}).get("MapStyle", -1), "saved": s.get("at", 0)}
+               "base": s.get("values", {}).get("MapStyle", -1), "saved": s.get("at", 0), "tile": tile_for(s.get("values", {}))}
         if p.stem in ("previous", "original"):
             continue
         users.append(row)
@@ -176,6 +291,8 @@ def cmd_styles(args):
         emit(buckets)
     elif act == "list":
         emit(list_styles())
+    elif act == "tiles":
+        emit(make_tiles(log=lambda m: print(m, file=sys.stderr)))
     elif act == "read":
         s = read_style(args.id or "")
         if s is None:

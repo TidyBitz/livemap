@@ -2,7 +2,7 @@
  "name": "Noir",
  "order": 12,
  "description": "Newsprint at night: charcoal and graphite, lines in grey, labels in white - and every event in one red ink, nothing else coloured. The quietest of the dark styles.",
- "version": 1,
+ "version": 2,
  "values": {
   "MapStyle": 3,
   "OceanColor": "#0c0c0e",
@@ -10,7 +10,7 @@
   "BorderColor": "#6e6e74",
   "RiverColor": "#3a3a42",
   "ZoneColor": "#4a4a52",
-  "PlateLineColor": "#9a3a3a",
+  "PlateLineColor": "#ff0000",
   "NameTextColor": "#e8e8e8",
   "StateNameTextColor": "#a8a8ae",
   "CityColor": "#ffffff",

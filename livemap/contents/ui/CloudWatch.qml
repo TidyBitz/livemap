@@ -13,7 +13,8 @@ Item {
     property int mode: 0                          // 0 web first, stitch on failure; 1 always stitch; 2 web only
     property bool webFailed: false
     property int stamp: 0                         // the wallpaper's 3-hour cloud stamp
-    readonly property bool wantLocal: mode === 1 || (mode === 0 && webFailed)
+    property int tone: 0                          // 0 white cloud, 1 shadow: the helper makes the shaded file (light map styles)
+    readonly property bool wantLocal: tone === 1 || mode === 1 || (mode === 0 && webFailed)
     property string file: ""
     property int fileStamp: 0
     readonly property string localSource: file !== "" ? "file://" + file + "?t=" + fileStamp : ""
@@ -40,9 +41,10 @@ Item {
     function update() {
         if (helper === "" || !wantLocal || busy) return;
         busy = true;
-        exec.connectSource("python3 '" + helper + "' clouds # " + Date.now());
+        exec.connectSource("python3 '" + helper + "' clouds" + (tone === 1 ? " --tone shadow --source " + (mode === 1 ? "stitch" : "web") : "") + " # " + Date.now());
     }
     onWantLocalChanged: if (wantLocal) update(); else note = ""
+    onToneChanged: { file = ""; if (wantLocal) update() }
     onStampChanged: update()                      // every three hours, like the web image
     onHelperChanged: update()
 }

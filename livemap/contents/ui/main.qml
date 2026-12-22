@@ -423,11 +423,12 @@ WallpaperItem {
             readonly property real cloudOpacity: cfg.CloudOpacity / 100
             Loader {
                 id: cloudWatch
-                active: still.cloudsWanted && cfg.CloudSource !== 2
+                active: still.cloudsWanted && (cfg.CloudSource !== 2 || cfg.CloudTone === 1)
                 source: "CloudWatch.qml"
                 onLoaded: {
                     item.mode = Qt.binding(function () { return cfg.CloudSource });
                     item.stamp = Qt.binding(function () { return root.cloudStamp });
+                    item.tone = Qt.binding(function () { return cfg.CloudTone });     // 1: the helper's slate shade of the same cloud, for a light map
                     item.helper = String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "");
                 }
             }

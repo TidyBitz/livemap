@@ -5,9 +5,36 @@ release notes written at the time; their dates are the day the version was hande
 
 ## 0.57 - 2026-12-22
 
-**Nothing stays on the desktop, and a ship is never drawn in the desert.**
+**Style tiles that show the style; two light styles; nothing stays on the desktop; a ship is never drawn in the desert.**
+
+### Added
+- The style tiles in the settings are small maps now - the same stretch of Europe, the Mediterranean and North
+  Africa in every tile, drawn in that style's own colours (ocean, land, borders, an earthquake ring, the label),
+  so the tiles compare like for like. The picture styles show the Blue Marble crop with a tint that tells them
+  apart. Your own saved styles get tiles the same way. Drawn from the style, never from a screenshot, so they
+  cannot go stale.
+- Two light styles, since every other one was dark: Atlas (paper and ink, like a printed atlas) and Ice (blue-white).
+  A light map needs its own treatment and the styles bring it: pale label plates, a gentler night and softer city
+  lights, and the clouds drawn as a slate shade rather than white - a new choice on the Clouds page, "Drawn as",
+  which any style can use. Switching back to a dark style puts all of it back.
+- Style names sit on a dark band at the foot of each tile, in white at the normal size: readable on every picture
+  and colour, where the small outlined text in the style's own ink was not.
+- A small gold star on the Seasonal and Classic Blue Marble tiles: the two to start with ("Recommended" on hover).
+- The picture styles' tiles show their own imagery: Seasonal is cut from this month's Blue Marble on disk, Satellite
+  today and Relief from one small NASA GIBS request each (`styles tiles`, asked once when the settings open; the
+  satellite cut is renewed daily), Classic Blue Marble from the shipped picture - the settings' own crop of the
+  5 400 px file never drew, so the Classic tile had been a dark square with borders.
+
+### Changed
+- Matrix is easier to read: country names in a paler mint, borders teal, and the name outline thinned to 10 % (it was
+  fattening every letter). The outline setting now resets with the style, like the base-map keys.
+- One red fault line on every picture map and plain dark style (Abyss, Dark Matter and Noir had their own); the
+  one-colour looks (Matrix, Amber Terminal, Blueprint, Ultraviolet, Obsidian & Gold) and the light pair keep theirs.
 
 ### Fixed
+- The corner notice no longer repeats "building the imagery" while the toast in the middle of the screen says the
+  same; every rebuild (a new style, a resize, log-in) had restarted its 90 seconds. Only a failed build reaches
+  the corner now, and it fades like everything else there.
 - A maritime incident was drawn in the Algerian Sahara: UKMTO's own record gave 5.0 E for a tanker "96 NM east of
   Ras Al Khafji" (50 E). Every incident names its sea area; a position outside that area's box is no longer
   believed. The slips people make are tried first - a dropped leading digit, latitude and longitude swapped, a lost

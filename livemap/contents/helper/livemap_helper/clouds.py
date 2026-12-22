@@ -36,6 +36,9 @@ CLOUDS_OUT = DATA / "clouds.png"           # white clouds on transparent, what t
 
 
 CLOUD_STATE = DATA / "clouds.json"
+CLOUDS_SHADOW = DATA / "clouds-shadow.png"  # the same cloud as a slate shade, for the light map styles (CloudTone 1)
+WEB_CLOUDS = "https://clouds.matteason.co.uk/images/4096x2048/clouds-alpha.png"
+SHADOW = (90, 102, 120)                     # #5a6678
 
 
 # -- a small PNG reader/writer, so the stitching works without Pillow (used when Pillow is missing) --
@@ -202,12 +205,58 @@ def stitch_clouds(width=2048, height=1024, lo=120, hi=235, timeout=40, log=print
     return ok, failed
 
 
+def shadow_clouds(prefer_web=True, max_age=2.5, log=print):
+    """clouds-shadow.png: the cloud cover as a slate shade with the cloud's own transparency, for a light map. Made
+    from the ready-made web image when it can be had (and prefer_web), else from the stitched clouds.png. Kept for
+    max_age hours. Returns (path or None, note)."""
+    import io
+    import time
+    from PIL import Image
+    if CLOUDS_SHADOW.exists() and time.time() - CLOUDS_SHADOW.stat().st_mtime < max_age * 3600:
+        return CLOUDS_SHADOW, ""
+    src = None
+    note = ""
+    if prefer_web:
+        try:
+            code, _h, body, _t = _http(WEB_CLOUDS + "?t=%d" % (time.time() // 10800), timeout=60, limit=MAX_BODY)
+            if code == 200 and body[:4] == b"\x89PNG":
+                src = Image.open(io.BytesIO(body))
+        except Exception as e:                                        # noqa: BLE001 - fall back to the stitched picture
+            note = "Clouds: the web image could not be fetched (%s); shade from the stitched picture" % e
+    if src is None:
+        if not CLOUDS_OUT.exists():
+            ok, failed = stitch_clouds(log=log)
+        if not CLOUDS_OUT.exists():
+            return None, note or "Clouds: no picture to shade"
+        src = Image.open(CLOUDS_OUT)
+    alpha = src.convert("RGBA").getchannel("A")
+    out = Image.new("RGBA", src.size, SHADOW + (0,))
+    out.putalpha(alpha)
+    tmp = CLOUDS_SHADOW.with_suffix(".tmp.png")
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    out.save(tmp, "PNG", optimize=False)
+    tmp.replace(CLOUDS_SHADOW)
+    return CLOUDS_SHADOW, note
+
+
 def cmd_clouds(args):
     """`clouds` (JSON for the wallpaper) / `clouds --stitch` (human readable). Stitches when the file is older
     than --max-age hours or missing, else reports the file. Never raises: the wallpaper reads the result."""
     import time
     quiet = not args.stitch
     log = (lambda *a: None) if quiet else print
+    if getattr(args, "tone", "") == "shadow":                    # the light styles: the shade, not the white cloud
+        try:
+            path, note = shadow_clouds(prefer_web=getattr(args, "source", "web") != "stitch", max_age=args.max_age, log=log)
+        except Exception as e:                                    # noqa: BLE001 - the wallpaper reads the answer
+            path, note = None, "Clouds: shading failed - %s" % e
+        res = {"file": str(path) if path else "", "age_h": round((time.time() - path.stat().st_mtime) / 3600, 2) if path else None,
+               "sources_ok": [], "sources_failed": [], "size": None, "pillow": True, "note": note, "tone": "shadow"}
+        if quiet:
+            emit(res)
+        else:
+            print(note or "Done: %s" % path)
+        return
     fresh = CLOUDS_OUT.exists() and time.time() - CLOUDS_OUT.stat().st_mtime < args.max_age * 3600
     note = ""
     if not fresh or args.force:
