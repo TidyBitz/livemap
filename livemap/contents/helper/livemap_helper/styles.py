@@ -116,12 +116,12 @@ BASE_TILE = {0: ("#2d5f8a", "#3b6b3a", True, "#ffffff", 0.14), 1: ("#0a2a4a", "#
 
 # The picture styles' tiles: a real cut of the same window (25 W-65 E, 62 N-10 N) from each style's own imagery,
 # written by `styles tiles` - Seasonal from this month's Blue Marble on disk, Satellite today and Relief from one
-# small GIBS request each - so the tiles show what the desktop will. Until a cut exists the tile shows the
-# classic picture with a tint, which is also what Classic Blue Marble always shows.
+# small GIBS request each, Classic from the shipped picture - so the tiles show what the desktop will. Until a
+# cut exists the tile falls back to cropping the shipped picture itself, which Qt does not reliably draw.
 TILES = DATA / "tiles"
 TILE_W, TILE_H = 280, 162
 TILE_BOX = (62.0, 10.0, -25.0, 65.0)                     # north, south, west, east
-TILE_PICTURE = {0: "seasonal", 1: "viirs", 2: "relief"}
+TILE_PICTURE = {0: "seasonal", 1: "viirs", 2: "relief", 6: "classic"}
 
 
 def tile_picture(base):
@@ -181,6 +181,18 @@ def make_tiles(log=print):
             log("tile seasonal: cut from %s" % src.name)
     except Exception as exc:                                               # noqa: BLE001 - reported, not fatal
         failed["seasonal"] = str(exc)
+    # Classic: the shipped picture, cut once - the settings cannot crop the 5 400 px file themselves
+    target = TILES / "classic.jpg"
+    try:
+        from .fetch import classic_source
+        src = classic_source()
+        if not target.exists() or src.stat().st_mtime > target.stat().st_mtime:
+            with Image.open(src) as im:
+                im.draft("RGB", (im.size[0] // 4, im.size[1] // 4))
+                _cut(im.convert("RGB")).save(target, quality=88)
+            log("tile classic: cut from %s" % src.name)
+    except Exception as exc:                                               # noqa: BLE001
+        failed["classic"] = str(exc)
     # Relief: one GIBS request, kept for good
     target = TILES / "relief.jpg"
     try:

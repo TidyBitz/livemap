@@ -20,7 +20,8 @@ release notes written at the time; their dates are the day the version was hande
 - A small gold star on the Seasonal and Classic Blue Marble tiles: the two to start with ("Recommended" on hover).
 - The picture styles' tiles show their own imagery: Seasonal is cut from this month's Blue Marble on disk, Satellite
   today and Relief from one small NASA GIBS request each (`styles tiles`, asked once when the settings open; the
-  satellite cut is renewed daily). Until a cut exists, the tinted classic crop stands in as before.
+  satellite cut is renewed daily), Classic Blue Marble from the shipped picture - the settings' own crop of the
+  5 400 px file never drew, so the Classic tile had been a dark square with borders.
 
 ### Changed
 - Matrix is easier to read: country names in a paler mint, borders teal, and the name outline thinned to 10 % (it was
