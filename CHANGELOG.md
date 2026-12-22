@@ -30,6 +30,9 @@ release notes written at the time; their dates are the day the version was hande
   one-colour looks (Matrix, Amber Terminal, Blueprint, Ultraviolet, Obsidian & Gold) and the light pair keep theirs.
 
 ### Fixed
+- The corner notice no longer repeats "building the imagery" while the toast in the middle of the screen says the
+  same; every rebuild (a new style, a resize, log-in) had restarted its 90 seconds. Only a failed build reaches
+  the corner now, and it fades like everything else there.
 - A maritime incident was drawn in the Algerian Sahara: UKMTO's own record gave 5.0 E for a tanker "96 NM east of
   Ras Al Khafji" (50 E). Every incident names its sea area; a position outside that area's box is no longer
   believed. The slips people make are tried first - a dropped leading digit, latitude and longitude swapped, a lost

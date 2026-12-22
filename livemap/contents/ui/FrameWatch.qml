@@ -53,7 +53,7 @@ Item {
         if (busy || helper === "") return;
         if (Date.now() - failedAt < 3600000) return;              // an hour between tries after a failure
         busy = true; done = 0; total = 0; what = ""; startedAt = Date.now(); readyAt = 0;
-        note = "Map style: building the imagery for this frame (" + styleWords + ")…";
+        note = "";                                                   // the imagery toast says "building"; the corner only hears of a failure
         report("building", styleWords);
         console.warn("livemap frame: building", frameArgs);
         exec.connectSource("python3 '" + helper + "' fetch-frame" + frameArgs + " # " + Date.now());
