@@ -102,6 +102,26 @@ def _load_style(path):
         return None
 
 
+# the base map's own ocean and land by MapStyle, for the tiles: 0 Seasonal, 1 Satellite today, 2 Relief,
+# 3 flat (the style's own colours), 4 Dark Matter, 5 Matrix, 6 Classic Blue Marble. The picture bases are drawn
+# from the classic picture with a tint that tells them apart.
+BASE_TILE = {0: ("#2d5f8a", "#3b6b3a", True, "#ffffff", 0.14), 1: ("#0a2a4a", "#15528f", True, "#9ec5ff", 0.18),
+             2: ("#d9c9a3", "#7f9a62", True, "#c9b27a", 0.38), 3: ("#0b1119", "#2b3542", False, "#000000", 0),
+             4: ("#0d0d0d", "#2b2b2b", False, "#000000", 0), 5: ("#000000", "#0b3b1f", False, "#000000", 0),
+             6: ("#0a1a33", "#3f6b2e", True, "#000000", 0)}
+
+
+def tile_for(values):
+    """What the settings draw as a style's tile: the same small map in the style's colours."""
+    base = values.get("MapStyle", 0)
+    ocean, land, imagery, tint, tint_opacity = BASE_TILE.get(base, BASE_TILE[3])
+    if base == 3:
+        ocean, land = values.get("OceanColor", ocean), values.get("LandColor", land)
+    return {"ocean": ocean, "land": land, "imagery": imagery, "tint": tint, "tintOpacity": tint_opacity,
+            "border": values.get("BorderColor", "#ffffff"), "text": values.get("NameTextColor", "#ffffff"),
+            "quake": values.get("QuakeColor", "#ff5500")}
+
+
 def list_styles():
     """Built-ins in their declared order, then the user's styles by name, then Previous when it exists."""
     out = []
@@ -111,8 +131,7 @@ def list_styles():
             v = s.get("values", {})
             row = {"id": "builtin:" + p.stem, "name": s.get("name", p.stem), "builtin": True, "order": s.get("order", 99),
                    "includes": 3, "base": v.get("MapStyle", 0)}
-            if v.get("MapStyle") == 3 and "OceanColor" in v and "LandColor" in v:      # a flat style in its own colours: its own tile
-                row["swatch"] = [v["OceanColor"], v["LandColor"], v.get("NameTextColor", "#ffffff")]
+            row["tile"] = tile_for(v)
             out.append(row)
     out.sort(key=lambda s: s["order"])
     users = []
@@ -121,7 +140,7 @@ def list_styles():
         if not s:
             continue
         row = {"id": "user:" + p.stem, "name": s.get("name", p.stem), "builtin": False, "includes": int(s.get("includes", 3)),
-               "base": s.get("values", {}).get("MapStyle", -1), "saved": s.get("at", 0)}
+               "base": s.get("values", {}).get("MapStyle", -1), "saved": s.get("at", 0), "tile": tile_for(s.get("values", {}))}
         if p.stem in ("previous", "original"):
             continue
         users.append(row)

@@ -5,7 +5,15 @@ release notes written at the time; their dates are the day the version was hande
 
 ## 0.57 - 2026-12-22
 
-**Nothing stays on the desktop, and a ship is never drawn in the desert.**
+**Style tiles that show the style; two light styles; nothing stays on the desktop; a ship is never drawn in the desert.**
+
+### Added
+- The style tiles in the settings are small maps now - the same stretch of Europe, the Mediterranean and North
+  Africa in every tile, drawn in that style's own colours (ocean, land, borders, an earthquake ring, the label),
+  so the tiles compare like for like. The picture styles show the Blue Marble crop with a tint that tells them
+  apart. Your own saved styles get tiles the same way. Drawn from the style, never from a screenshot, so they
+  cannot go stale.
+- Two light styles, since every other one was dark: Atlas (paper and ink, like a printed atlas) and Ice (blue-white).
 
 ### Fixed
 - A maritime incident was drawn in the Algerian Sahara: UKMTO's own record gave 5.0 E for a tanker "96 NM east of

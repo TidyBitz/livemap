@@ -927,9 +927,11 @@ RowLayout {
                                       : frameJustReady ? "<b>Map imagery ready</b> - " + (frameState.note || "") : ""
     // a style swatch: [top, bottom, text] for each base map (0 seasonal imagery, 1 satellite, 2 relief, 3 dark
     // cartographic, 4 Dark Matter, 5 Matrix)
-    function swatchColours(base) {
-        return [["#2d5f8a", "#3b6b3a", "#ffffff"], ["#0a2a4a", "#15528f", "#ffffff"], ["#d9c9a3", "#7f9a62", "#2b2418"],
-                ["#1b2129", "#2e3946", "#ffffff"], ["#0d0d0d", "#2b2b2b", "#ffffff"], ["#000000", "#0b3b1f", "#7dffb0"], ["#0a1a33", "#3f6b2e", "#ffffff"]][base] || ["#4a4f55", "#6b7178", "#ffffff"];
+    // a tile for a style the helper did not describe (an old list): the base map's colours only
+    function tileFor(base) {
+        var t = [["#2d5f8a", "#3b6b3a", true], ["#0a2a4a", "#15528f", true], ["#d9c9a3", "#7f9a62", true], ["#0b1119", "#2b3542", false],
+                 ["#0d0d0d", "#2b2b2b", false], ["#000000", "#0b3b1f", false], ["#0a1a33", "#3f6b2e", true]][base] || ["#4a4f55", "#6b7178", false];
+        return { ocean: t[0], land: t[1], imagery: t[2], border: "#ffffff", text: "#ffffff", quake: "#ff5500", tint: "transparent", tintOpacity: 0 };
     }
     // The widget browser (Plasma's own "Get New Widgets" dialog), where the widget is one search away. Tested on
     // Fedora 45 / Plasma 6.8, December 2026: this is the only route that opens on something usable. The two direct
@@ -1176,14 +1178,20 @@ RowLayout {
                     id: swatch
                     required property var modelData
                     readonly property bool current: form.cfg_StyleName === modelData.id
-                    readonly property var colours: modelData.swatch || form.swatchColours(modelData.base)
+                    readonly property var tile: modelData.tile || form.tileFor(modelData.base)
+                    readonly property color ink: tile.text
+                    readonly property bool lightInk: (ink.r * 0.299 + ink.g * 0.587 + ink.b * 0.114) > 0.55
                     width: Kirigami.Units.gridUnit * 6; height: Kirigami.Units.gridUnit * 3.5
                     radius: Kirigami.Units.smallSpacing
                     border.width: current ? 2 : 1
                     border.color: current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: swatch.colours[0] }
-                        GradientStop { position: 1; color: swatch.colours[1] }
+                    color: swatch.tile.ocean
+                    clip: true
+                    // the same small map in every tile, in this style's colours (StyleTile.qml)
+                    StyleTile {
+                        anchors.fill: parent; anchors.margins: 1
+                        ocean: swatch.tile.ocean; land: swatch.tile.land; border: swatch.tile.border; text: swatch.tile.text; quake: swatch.tile.quake
+                        imagery: swatch.tile.imagery === true; tint: swatch.tile.tint || "transparent"; tintOpacity: swatch.tile.tintOpacity || 0
                     }
                     QQC2.Label {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.smallSpacing }
@@ -1191,8 +1199,8 @@ RowLayout {
                         elide: Text.ElideRight
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         font.bold: swatch.current
-                        color: swatch.colours[2]
-                        style: Text.Outline; styleColor: swatch.colours[2] === "#2b2418" ? "#ffffffaa" : "#000000aa"
+                        color: swatch.ink
+                        style: Text.Outline; styleColor: swatch.lightInk ? "#000000aa" : "#ffffffaa"
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: form.applyStyle(swatch.modelData.id) }
                     QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)"); QQC2.ToolTip.visible: hoverArea.containsMouse
