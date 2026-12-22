@@ -17,6 +17,7 @@ release notes written at the time; their dates are the day the version was hande
   A light map needs its own treatment and the styles bring it: pale label plates, a gentler night and softer city
   lights, and the clouds drawn as a slate shade rather than white - a new choice on the Clouds page, "Drawn as",
   which any style can use. Switching back to a dark style puts all of it back.
+- A small gold star on the Seasonal and Classic Blue Marble tiles: the two to start with ("Recommended" on hover).
 
 ### Fixed
 - A maritime incident was drawn in the Algerian Sahara: UKMTO's own record gave 5.0 E for a tanker "96 NM east of

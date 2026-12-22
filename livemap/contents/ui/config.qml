@@ -1194,6 +1194,18 @@ RowLayout {
                         ocean: swatch.tile.ocean; land: swatch.tile.land; border: swatch.tile.border; text: swatch.tile.text; quake: swatch.tile.quake
                         imagery: swatch.tile.imagery === true; tint: swatch.tile.tint || "transparent"; tintOpacity: swatch.tile.tintOpacity || 0
                     }
+                    // the two to start with: a small gold star, "Recommended" on hover. Two, so it keeps meaning something.
+                    readonly property bool recommended: modelData.id === "builtin:seasonal" || modelData.id === "builtin:classic"
+                    Text {
+                        visible: swatch.recommended
+                        anchors { top: parent.top; right: parent.right; margins: Kirigami.Units.smallSpacing }
+                        text: "\u2605"
+                        color: "#ffc83d"
+                        font.pixelSize: Math.round(Kirigami.Units.gridUnit * 0.8)
+                        style: Text.Outline; styleColor: "#000000aa"
+                        QQC2.ToolTip.text: "Recommended"; QQC2.ToolTip.visible: starHover.containsMouse; QQC2.ToolTip.delay: 300
+                        MouseArea { id: starHover; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                    }
                     QQC2.Label {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.smallSpacing }
                         text: swatch.modelData.name + (swatch.modelData.builtin ? "" : " ·")
@@ -1204,7 +1216,7 @@ RowLayout {
                         style: Text.Outline; styleColor: swatch.lightInk ? "#000000aa" : "#ffffffaa"
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: form.applyStyle(swatch.modelData.id) }
-                    QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)"); QQC2.ToolTip.visible: hoverArea.containsMouse
+                    QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)") + (swatch.recommended ? " \u00b7 recommended" : ""); QQC2.ToolTip.visible: hoverArea.containsMouse && !starHover.containsMouse
                     MouseArea { id: hoverArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 }
             }
