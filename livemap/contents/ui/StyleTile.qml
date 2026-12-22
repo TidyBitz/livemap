@@ -1,7 +1,8 @@
 // A style's tile in the settings: the same small map (Europe, the Mediterranean, North Africa, Arabia) drawn in
 // the style's own colours, so the tiles compare like for like and never go stale. Flat styles get their ocean and
 // land colours; the picture styles (Seasonal, Classic Blue Marble, Satellite today, Relief) get the classic Blue
-// Marble that ships in the package, cropped to the same window, with a tint that tells them apart. Borders, one
+// Marble that ships in the package, cropped to the same window, with a tint that tells them apart, until the
+// helper has cut the same window from each one's own imagery (see styles.py make_tiles). Borders, one
 // earthquake ring and a label in the style's colours on top of either.
 import QtQuick
 import "MiniMapData.js" as Geo
@@ -16,13 +17,15 @@ Item {
     property bool imagery: false              // the Blue Marble crop under the lines instead of flat colours
     property color tint: "transparent"        // over the picture: Relief sepia, Satellite blue, Seasonal snow
     property real tintOpacity: 0
+    property string picture: ""               // a cut of the style's own imagery (the helper's `styles tiles`), path#mtime
 
-    // the window the geometry was cut to: 25 W-65 E, 62 N-10 N; classic.jpg is the whole world, 2:1
+    // the window the geometry was cut to: 25 W-65 E, 62 N-10 N; classic.jpg is the whole world, 2:1, the cut
+    // pictures are that window already
     Image {
         anchors.fill: parent
         visible: tile.imagery
-        source: tile.imagery ? Qt.resolvedUrl("../images/classic.jpg") : ""
-        sourceClipRect: Qt.rect(5400 * 155 / 360, 2700 * 28 / 180, 5400 * 90 / 360, 2700 * 52 / 180)
+        source: !tile.imagery ? "" : tile.picture !== "" ? "file://" + tile.picture : Qt.resolvedUrl("../images/classic.jpg")
+        sourceClipRect: tile.picture !== "" ? undefined : Qt.rect(5400 * 155 / 360, 2700 * 28 / 180, 5400 * 90 / 360, 2700 * 52 / 180)
         sourceSize: Qt.size(280, 162)
         fillMode: Image.Stretch
         asynchronous: true

@@ -794,6 +794,7 @@ RowLayout {
     property string cfg_StyleName
     property int cfg_StyleIncludes
     property var styleList: []
+    property bool tilesAsked: false
     property var styleKeys: ({ base: [], look: [], layers: [], machine: [] })
     property var styleValues: ({})          // the current style as its file has it
     property string styleFileName: ""
@@ -875,7 +876,14 @@ RowLayout {
                 if (!form.hasOriginal) form.snapshot("user:original", "Original settings, before styles");
                 return;
             }
-            if (source.indexOf("' styles list") >= 0) { form.styleList = r; return; }
+            if (source.indexOf("' styles list") >= 0) {
+                form.styleList = r;
+                // once: cut the picture styles' tiles from their own imagery (Seasonal from disk, two small GIBS
+                // requests), then list again so the tiles pick them up. Quiet when it fails: the tinted crop stays.
+                if (!form.tilesAsked) { form.tilesAsked = true; styleExec.connectSource(form.styleCmd("tiles")); }
+                return;
+            }
+            if (source.indexOf("' styles tiles") >= 0) { if (r.tiles && Object.keys(r.tiles).length) styleExec.connectSource(form.styleCmd("list")); return; }
             if (source.indexOf("' styles read") >= 0) {
                 form.styleValues = r.values; form.styleFileName = r.name; form.styleIsBuiltin = !!r.builtin;
                 if (source.indexOf("--name apply") >= 0) { form.applyValues(r.values); form.cfg_StyleName = r.id; }
@@ -1193,6 +1201,7 @@ RowLayout {
                         anchors.fill: parent; anchors.margins: 1
                         ocean: swatch.tile.ocean; land: swatch.tile.land; border: swatch.tile.border; text: swatch.tile.text; quake: swatch.tile.quake
                         imagery: swatch.tile.imagery === true; tint: swatch.tile.tint || "transparent"; tintOpacity: swatch.tile.tintOpacity || 0
+                        picture: swatch.tile.picture || ""
                     }
                     // the two to start with: a small gold star, "Recommended" on hover. Two, so it keeps meaning something.
                     readonly property bool recommended: modelData.id === "builtin:seasonal" || modelData.id === "builtin:classic"

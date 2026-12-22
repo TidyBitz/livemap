@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -113,15 +114,96 @@ BASE_TILE = {0: ("#2d5f8a", "#3b6b3a", True, "#ffffff", 0.14), 1: ("#0a2a4a", "#
              6: ("#0a1a33", "#3f6b2e", True, "#000000", 0)}
 
 
+# The picture styles' tiles: a real cut of the same window (25 W-65 E, 62 N-10 N) from each style's own imagery,
+# written by `styles tiles` - Seasonal from this month's Blue Marble on disk, Satellite today and Relief from one
+# small GIBS request each - so the tiles show what the desktop will. Until a cut exists the tile shows the
+# classic picture with a tint, which is also what Classic Blue Marble always shows.
+TILES = DATA / "tiles"
+TILE_W, TILE_H = 280, 162
+TILE_BOX = (62.0, 10.0, -25.0, 65.0)                     # north, south, west, east
+TILE_PICTURE = {0: "seasonal", 1: "viirs", 2: "relief"}
+
+
+def tile_picture(base):
+    """The cut picture for a base map when it has been made, as a path with its mtime, else None."""
+    name = TILE_PICTURE.get(base)
+    if not name:
+        return None
+    f = TILES / (name + ".jpg")
+    if not f.exists():
+        return None
+    return str(f) + "#" + str(int(f.stat().st_mtime))
+
+
 def tile_for(values):
     """What the settings draw as a style's tile: the same small map in the style's colours."""
     base = values.get("MapStyle", 0)
     ocean, land, imagery, tint, tint_opacity = BASE_TILE.get(base, BASE_TILE[3])
     if base == 3:
         ocean, land = values.get("OceanColor", ocean), values.get("LandColor", land)
+    picture = tile_picture(base) if imagery else None
+    if picture:
+        tint, tint_opacity = "#000000", 0                 # the real picture needs no telling apart
     return {"ocean": ocean, "land": land, "imagery": imagery, "tint": tint, "tintOpacity": tint_opacity,
+            "picture": picture or "",
             "border": values.get("BorderColor", "#ffffff"), "text": values.get("NameTextColor", "#ffffff"),
             "quake": values.get("QuakeColor", "#ff5500")}
+
+
+def _cut(img):
+    """The tile window out of a whole-world 2:1 picture, at tile size."""
+    from PIL import Image
+    w, h = img.size
+    n, so, we, e = TILE_BOX
+    box = (int((we + 180) / 360 * w), int((90 - n) / 180 * h), int((e + 180) / 360 * w), int((90 - so) / 180 * h))
+    return img.crop(box).resize((TILE_W, TILE_H), Image.LANCZOS)
+
+
+def make_tiles(log=print):
+    """Cut the picture styles' tiles: Seasonal whenever the month's picture is newer than the tile, Relief once,
+    Satellite today once a day. Each on its own, so one failing (no network) leaves the others. Returns what
+    exists, and the failures."""
+    from datetime import date
+    from .fetch import month_source, pick_daily_layer, gibs_image, GIBS_LAYERS
+    from PIL import Image
+    TILES.mkdir(parents=True, exist_ok=True)
+    out, failed = {}, {}
+    n, so, w, e = TILE_BOX
+    # Seasonal: this month's picture, from disk - no network
+    target = TILES / "seasonal.jpg"
+    try:
+        src = month_source(date.today().month)
+        if src and (not target.exists() or src.stat().st_mtime > target.stat().st_mtime
+                    or date.fromtimestamp(target.stat().st_mtime).month != date.today().month):
+            with Image.open(src) as im:
+                im.draft("RGB", (im.size[0] // 4, im.size[1] // 4))           # a quarter-size decode is plenty for 280 px
+                _cut(im.convert("RGB")).save(target, quality=88)
+            log("tile seasonal: cut from %s" % src.name)
+    except Exception as exc:                                               # noqa: BLE001 - reported, not fatal
+        failed["seasonal"] = str(exc)
+    # Relief: one GIBS request, kept for good
+    target = TILES / "relief.jpg"
+    try:
+        if not target.exists():
+            gibs_image(GIBS_LAYERS["relief"][0], n, so, w, e, TILE_W, TILE_H, "", log).save(target, quality=88)
+    except Exception as exc:                                               # noqa: BLE001
+        failed["relief"] = str(exc)
+    # Satellite today: yesterday's complete picture, once a day
+    target = TILES / "viirs.jpg"
+    try:
+        if not target.exists() or time.time() - target.stat().st_mtime > 20 * 3600:
+            day = date.today().isoformat()
+            layer, day = pick_daily_layer(GIBS_LAYERS["viirs"], w, e, day, log)
+            gibs_image(layer, n, so, w, e, TILE_W, TILE_H, day, log).save(target, quality=88)
+    except SystemExit as exc:                                              # pick_daily_layer's "no picture" exit
+        failed["viirs"] = str(exc)
+    except Exception as exc:                                               # noqa: BLE001
+        failed["viirs"] = str(exc)
+    for base, name in TILE_PICTURE.items():
+        pic = tile_picture(base)
+        if pic:
+            out[name] = pic
+    return {"tiles": out, "failed": failed}
 
 
 def list_styles():
@@ -197,6 +279,8 @@ def cmd_styles(args):
         emit(buckets)
     elif act == "list":
         emit(list_styles())
+    elif act == "tiles":
+        emit(make_tiles(log=lambda m: print(m, file=sys.stderr)))
     elif act == "read":
         s = read_style(args.id or "")
         if s is None:

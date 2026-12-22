@@ -18,6 +18,9 @@ release notes written at the time; their dates are the day the version was hande
   lights, and the clouds drawn as a slate shade rather than white - a new choice on the Clouds page, "Drawn as",
   which any style can use. Switching back to a dark style puts all of it back.
 - A small gold star on the Seasonal and Classic Blue Marble tiles: the two to start with ("Recommended" on hover).
+- The picture styles' tiles show their own imagery: Seasonal is cut from this month's Blue Marble on disk, Satellite
+  today and Relief from one small NASA GIBS request each (`styles tiles`, asked once when the settings open; the
+  satellite cut is renewed daily). Until a cut exists, the tinted classic crop stands in as before.
 
 ### Changed
 - Matrix is easier to read: country names in a paler mint, borders teal, and the name outline thinned to 10 % (it was

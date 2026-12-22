@@ -168,7 +168,7 @@ def main():
     m.set_defaults(fn=cmd_fetch_maps)
     su = sub.add_parser("setup"); su.add_argument("--check", action="store_true"); su.add_argument("--what", default="")
     su.set_defaults(fn=cmd_setup)
-    sy = sub.add_parser("styles"); sy.add_argument("action", choices=["keys", "list", "read", "save", "delete", "export", "import"])
+    sy = sub.add_parser("styles"); sy.add_argument("action", choices=["keys", "list", "read", "save", "delete", "export", "import", "tiles"])
     sy.add_argument("--id"); sy.add_argument("--name"); sy.add_argument("--includes", type=int); sy.add_argument("--values"); sy.add_argument("--path")
     sy.set_defaults(fn=cmd_styles)
     args = ap.parse_args()
