@@ -28,7 +28,8 @@ MAIN_XML = PKG / "config" / "main.xml"
 
 BASE_KEYS = {"MapStyle", "MapTone", "Seasonal", "SeasonalBlend", "SeasonalHires", "FillMode", "LandColor", "OceanColor", "MapDim",
              "ShowDayNight", "ShowCityLights", "NightDarkness", "Twilight", "LightsBrightness",
-             "CloudTone"}                       # white cloud or shadow: a property of how light the base map is, so it resets with the base
+             "CloudTone",                       # white cloud or shadow: a property of how light the base map is, so it resets with the base
+             "NameHalo"}                        # how thick the country-name outline is: Matrix thins it, the others want the default back
 
 
 LAYER_KEYS = {"SatIss", "SatHubble", "SatTiangong", "SatTrack", "InfraPlatforms", "InfraRefineries", "InfraMode", "CityMinPop",

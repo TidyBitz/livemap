@@ -2,7 +2,7 @@
  "name": "Abyss",
  "order": 10,
  "description": "Deep-sea bioluminescence: near-black teal water, land like a dark reef, rivers and arcs glowing aqua; events in coral and anemone orange.",
- "version": 1,
+ "version": 2,
  "values": {
   "MapStyle": 3,
   "OceanColor": "#02100f",
@@ -10,7 +10,7 @@
   "BorderColor": "#2f8f86",
   "RiverColor": "#3fd6c8",
   "ZoneColor": "#1f6f6a",
-  "PlateLineColor": "#ff8a5c",
+  "PlateLineColor": "#ff0000",
   "NameTextColor": "#c8f2ec",
   "StateNameTextColor": "#7fc9c0",
   "CityColor": "#e8fffb",

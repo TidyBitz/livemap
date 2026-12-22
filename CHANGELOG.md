@@ -19,6 +19,12 @@ release notes written at the time; their dates are the day the version was hande
   which any style can use. Switching back to a dark style puts all of it back.
 - A small gold star on the Seasonal and Classic Blue Marble tiles: the two to start with ("Recommended" on hover).
 
+### Changed
+- Matrix is easier to read: country names in a paler mint, borders teal, and the name outline thinned to 10 % (it was
+  fattening every letter). The outline setting now resets with the style, like the base-map keys.
+- One red fault line on every picture map and plain dark style (Abyss, Dark Matter and Noir had their own); the
+  one-colour looks (Matrix, Amber Terminal, Blueprint, Ultraviolet, Obsidian & Gold) and the light pair keep theirs.
+
 ### Fixed
 - A maritime incident was drawn in the Algerian Sahara: UKMTO's own record gave 5.0 E for a tanker "96 NM east of
   Ras Al Khafji" (50 E). Every incident names its sea area; a position outside that area's box is no longer
