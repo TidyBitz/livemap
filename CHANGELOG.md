@@ -3,6 +3,29 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.58 - 2026-12-23
+
+**The audit's release blockers: ages right in every time zone, downloads that are checked, a first run that keeps its promise, a privacy sentence that is true.**
+
+### Fixed
+- Storm, flood and fire ages (GDACS, EFFIS, CWFIS) were read in the desktop's own time zone, so every "x h ago",
+  pulse window and "since" day was off by the UTC offset - eight hours in Seattle, negative. One `utc_epoch()`
+  replaces five copies; a test runs the parsers under three zones.
+- A download cut short, or a page of HTML saved under a picture's name, used to count as "present" for ever.
+  `download()` now checks the length against Content-Length and the first bytes against the file's type, and
+  leaves nothing on failure; the GeoIP file is unpacked whole (and capped at 500 MB) and must open to count.
+- The widget fetched NASA FIRMS hotspots (5-20 MB every three hours) with Wildfires off. Only when the wallpaper
+  shows wildfires with the hotspot source on.
+- Oil and gas infrastructure is off by default, as the Guide always said; its OpenStreetMap sweep (the 41-minute
+  first run) has an eight-minute budget per pass, finishes on the next pass, and every note says "several minutes,
+  the map works meanwhile" instead of "a minute or two".
+- "Nothing about you leaves the machine" was not true: the Sky tab sent the home coordinates to Open-Meteo at
+  11 m. README, SECURITY.md and the settings say what goes where; the coordinates go out at about a kilometre.
+- README and PUBLISHING said seven styles; fifteen ship, and a test counts them. `livemap.sh` said script 0.46.
+
+### Added
+- `ROADMAP.md`: the audit's findings as a ranked checklist, with evidence and the check that closes each.
+
 ## 0.57 - 2026-12-22
 
 **Style tiles that show the style; two light styles; nothing stays on the desktop; a ship is never drawn in the desert.**
