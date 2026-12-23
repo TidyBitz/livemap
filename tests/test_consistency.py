@@ -122,3 +122,27 @@ def test_fake_http_matches_the_real_signature():
     real = set(inspect.signature(common._http).parameters)
     for p in ("url", "method", "timeout", "limit", "headers"):
         assert p in real, "the real _http lacks %s" % p
+
+
+def test_home_coordinates_leave_at_two_decimals():
+    """README and SECURITY.md promise the home place goes out rounded to about a kilometre: the Open-Meteo
+    requests must format it at two decimals, nothing finer."""
+    from livemap_helper import sky
+    assert "%.2f&longitude=%.2f" in sky.FORECAST and "%.2f&longitude=%.2f" in sky.AIR
+    assert "%.4f" not in sky.FORECAST and "%.4f" not in sky.AIR
+
+
+def test_docs_count_the_styles_that_ship():
+    """README and PUBLISHING name the number of built-in styles; it must be the number of files in contents/styles."""
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parent.parent
+    n = len(list((root / "livemap" / "contents" / "styles").glob("*.json")))
+    words = {7: "seven", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen", 20: "twenty"}
+    for doc in ("README.md", "docs/PUBLISHING.md"):
+        text = (root / doc).read_text(encoding="utf-8")
+        said = re.findall(r"\b(\w+) (?:built-in )?(?:map )?styles\b", text, flags=re.I)
+        said = [w.lower() for w in said if w.lower() in words.values() or w.isdigit()]
+        assert said, "%s does not say how many styles there are" % doc
+        for w in said:
+            assert w == words.get(n, str(n)) or w == str(n), "%s says '%s styles' but %d ship" % (doc, w, n)

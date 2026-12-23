@@ -41,7 +41,7 @@ WallpaperItem {
     readonly property string helperPath: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
     // the version of the QML plasmashell actually runs: a Store update replaces the files but not the running
     // wallpaper until the shell restarts, so the settings page compares this with the files' version and says so
-    readonly property string runningVersion: "0.57"
+    readonly property string runningVersion: "0.58"
     function want(on, w) { return on ? w : "" }
     readonly property string wantedData: [
         want(mapStyle === 0, "maps"),
@@ -52,6 +52,9 @@ WallpaperItem {
     property string setupNote: ""
     readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
     readonly property var setupMb: ({ maps: 35, borders: 12, geoip: 20, infrastructure: 3 })
+    // the honest promise: maps and borders are a minute or two; the infrastructure sweep of OpenStreetMap is
+    // several minutes (it has a time budget and finishes on a later pass), and the map works meanwhile
+    function setupHowLong(items) { return items.indexOf("infrastructure") >= 0 ? " - the infrastructure part takes several minutes; the map works meanwhile" : " - a minute or two"; }
     readonly property bool setupRunning: setupNote.indexOf("Downloading") === 0     // the layers' own "not downloaded" lines wait
     onWantedDataChanged: setupSoon.restart()
     property var setupPending: []                 // what the running queue still has to fetch, from the last check
@@ -82,11 +85,11 @@ WallpaperItem {
                 root.setupPending = running;
                 if (need.length > 0 && running.length === 0) {
                     var mb = need.reduce(function (t, w) { return t + (root.setupMb[w] || 0); }, 0);
-                    root.setupNote = "Downloading " + (need.length > 1 ? "the map data" : root.setupNames(need)) + (mb ? " (about " + mb + " MB)" : "") + " - a minute or two";
+                    root.setupNote = "Downloading " + (need.length > 1 ? "the map data" : root.setupNames(need)) + (mb ? " (about " + mb + " MB)" : "") + root.setupHowLong(need);
                     root.setupPending = need;
                     setupExec.connectSource("python3 '" + root.helperPath + "' setup --what '" + need.join(",") + "' # " + Date.now());
                 } else if (running.length > 0) {
-                    root.setupNote = "Downloading " + root.setupNames(running) + " - a minute or two";
+                    root.setupNote = "Downloading " + root.setupNames(running) + root.setupHowLong(running);
                 } else {
                     root.setupNote = failedNow.length > 0 ? "Could not download " + root.setupNames(failedNow) + " (no network?) - tried again later; Settings > Status has Update" : "";
                 }
@@ -202,7 +205,7 @@ WallpaperItem {
 
     // A few lines in the journal so problems can be diagnosed without guessing.
     // (console.warn, because Fedora's default Qt logging rules hide console.log.)
-    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.57 loaded - settings:", JSON.stringify({
+    Component.onCompleted: { Look.matrix = cfg.MapStyle === 5; console.warn("livemap: 0.58 loaded - settings:", JSON.stringify({
         seasonal: cfg.Seasonal, fill: cfg.FillMode, dayNight: cfg.ShowDayNight, cityLights: cfg.ShowCityLights,
         clouds: cfg.ShowClouds, borders: cfg.ShowBorders, quakes: cfg.ShowQuakes, quakeFeed: cfg.QuakeFeed, network: cfg.ShowNetwork })) }
 
@@ -480,7 +483,7 @@ WallpaperItem {
                     ctx.clearRect(0, 0, width, height);
                     var n = Geo.paintNight(ctx, width, height, root.sun.lat, root.sun.lon,
                                            cfg.NightDarkness / 100, "3,5,14", cfg.Twilight, 0, root.nightEverywhere);
-                    if (paints++ < 3) console.warn("livemap 0.57: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
+                    if (paints++ < 3) console.warn("livemap 0.58: night shade painted (screen scale " + Screen.devicePixelRatio + ") - sun over", root.sun.lat.toFixed(1) + "," + root.sun.lon.toFixed(1),
                                  "- gradient columns:", n, "- map", Math.round(map.width) + "x" + Math.round(map.height));
                 }
                 onAvailableChanged: if (available) requestPaint()

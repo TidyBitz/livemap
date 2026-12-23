@@ -752,10 +752,14 @@ def cmd_feed(args):
                           "key": "maritime:%s" % it["id"], **facts_for("maritime", it), **picture})      # the photo after facts_for's empty image
     except Exception as e:
         problems.append("maritime: %s" % e)
-    # satellite fire clusters that need attention (the helper's rating; the wallpaper's cache, nothing extra fetched when fresh)
+    # satellite fire clusters that need attention (the helper's rating; the wallpaper's cache, nothing extra fetched when fresh).
+    # Only when the wallpaper shows wildfires with the hotspot source on: the FIRMS files are 5-20 MB every three hours,
+    # and the widget used to fetch them with Wildfires off, against the README's "a few hundred KB an hour".
+    shown = read_layers()
+    hotspots_on = fire_focus < 2 and (shown is None or "fires" in shown) and bool(read_fire_sources() & 2)
     try:
-        fires_now, _h, _e = last_good("fires", fetch_fires)
-        for c in rate_hotspots(cluster_hotspots(fetch_hotspots()), fires_now or []) if fire_focus < 2 else []:
+        fires_now, _h, _e = last_good("fires", fetch_fires) if hotspots_on else (None, None, None)
+        for c in rate_hotspots(cluster_hotspots(fetch_hotspots()), fires_now or []) if hotspots_on else []:
             if c["tier"] < 2 or (fire_focus == 1 and not c.get("people")):
                 continue
             items.append({"kind": "fire", "when": now - c["hours"] * 3600, "title": "Fire hotspots \u00b7 %s \u00b7 %s" % (c["why"], "%.1f GW" % (c["frp"] / 1000) if c["frp"] >= 1000 else "%d MW" % c["frp"]),

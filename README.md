@@ -85,7 +85,7 @@ Download `livemap.zip` from the [latest release](https://github.com/TidyBitz/liv
 - **Rain radar** - the last hour round home, as a loop
 
 **🗺️ Map**
-- **Seven styles** - seasonal Blue Marble, today's satellite view, relief, Classic, Dark, Matrix
+- **Fifteen styles** - four NASA pictures (seasonal Blue Marble, today's satellite view, relief, Classic), nine dark looks from Dark cartographic to Matrix, Blueprint and Obsidian & Gold, and two light maps, Atlas and Ice
 - **Time zones** - every zone with its clock, the offset in force today
 - **Oil and gas infrastructure** - offshore platforms and refineries, the ones in a storm's path lit
 - Borders, state lines, rivers, lakes and seas, capitals and cities
@@ -138,7 +138,7 @@ Most live wallpapers die the first time a feed changes. This one is built for th
 - **Two sources where one would do** - EMSC beside USGS, three agencies for storms, three centres for the sea, five satellites stitched into clouds when the usual mosaic is down.
 - **A daily probe on GitHub** asks every source whether it still answers, and opens an issue when one stops. [See today's run.](https://github.com/TidyBitz/livemap/actions/workflows/sources.yml)
 - **A load guard** pauses the animation, or unloads the live layers, when your CPU or GPU is busy; on battery, a plain map.
-- **No keys, no accounts, no telemetry.** Every source is free and public; nothing about you leaves the machine; nothing downloaded is code. [What it depends on.](docs/DEPENDENCIES.md)
+- **No keys, no accounts, no telemetry.** Every source is free and public; nothing downloaded is code. The one thing about you that goes anywhere is your home place, rounded to about a kilometre, sent to Open-Meteo for the widget's weather and to RainViewer for the radar, only while those are on; the Network layer reads your connections locally and sends nothing. [What it depends on.](docs/DEPENDENCIES.md)
 
 ### What it is not
 

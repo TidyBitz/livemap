@@ -7,7 +7,7 @@ import urllib.request
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, MAX_BODY, NWS_UA, VERSION, _nws_get, _split, emit, last_good, remember_events, \
+from .common import DATA, MAX_BODY, NWS_UA, VERSION, _nws_get, _split, emit, last_good, remember_events, utc_epoch, \
     stale_note, fetch_json
 from .storms import gdacs_list
 
@@ -74,7 +74,7 @@ def flood_area(geo):
 
 def fetch_floods(detail_levels=("orange", "red")):
     import time
-    from datetime import datetime
+    from datetime import datetime, timezone
     body = json.dumps(gdacs_list()).encode()
     now, floods, seen = time.time(), [], set()
     for f in json.loads(body).get("features", []):
@@ -88,13 +88,13 @@ def fetch_floods(detail_levels=("orange", "red")):
         lon, lat = (f.get("geometry") or {}).get("coordinates", [0, 0])[:2]
         hours, since, days = None, "", None
         try:
-            hours = round((now - datetime.strptime(str(pr.get("datemodified") or pr.get("todate"))[:19], "%Y-%m-%dT%H:%M:%S").timestamp()) / 3600, 1)
+            hours = round((now - utc_epoch(pr.get("datemodified") or pr.get("todate"))) / 3600, 1)
         except (ValueError, TypeError):
             pass
         try:
-            start = datetime.strptime(str(pr.get("fromdate"))[:19], "%Y-%m-%dT%H:%M:%S")
-            since = start.strftime("%Y %b %d")
-            days = max(0, round((now - start.timestamp()) / 86400, 1))
+            start = utc_epoch(pr.get("fromdate"))
+            since = datetime.fromtimestamp(start, timezone.utc).strftime("%Y %b %d")
+            days = max(0, round((now - start) / 86400, 1))
         except (ValueError, TypeError):
             pass
         name = re.sub(r"^floods? in ", "", str(pr.get("name") or pr.get("description") or ""), flags=re.I).strip() or pr.get("country") or "Flood"

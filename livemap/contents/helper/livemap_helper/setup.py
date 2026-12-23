@@ -23,7 +23,7 @@ from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, emit
 
 STATE = DATA / "setup.json"
 RETRY = 6 * 3600
-SIZE = {"maps": "about 35 MB", "borders": "about 12 MB", "geoip": "about 20 MB", "infrastructure": "a few MB"}
+SIZE = {"maps": "about 35 MB", "borders": "about 12 MB", "geoip": "about 20 MB", "infrastructure": "a few MB, but several minutes"}
 LABEL = {"maps": "the seasonal maps and night lights", "borders": "the border data", "geoip": "the GeoIP database",
          "infrastructure": "the oil and gas infrastructure"}
 FIRST = ["maps", "borders"]                        # what every install gets, whatever is switched on
@@ -52,16 +52,36 @@ def running():
     return set(s.get("running") or [])
 
 
+def geoip_opens():
+    """The GeoIP file is there and the reader accepts it (a short or wrong file is as good as missing)."""
+    if not GEOIP.exists():
+        return False
+    try:
+        import maxminddb
+    except ImportError:
+        return True                                   # cannot be checked without the reader; existence will do
+    try:
+        with maxminddb.open_database(str(GEOIP)):
+            return True
+    except Exception:                                 # noqa: BLE001 - any reader error means "not usable"
+        return False
+
+
 def missing(what):
     if what == "maps":
         return not (all((DATA / "base" / ("%02d.jpg" % i)).exists() for i in range(1, 13)) and (DATA / "night.jpg").exists())
     if what == "borders":
         return not all((BORDERS / (n + ".geojson")).exists() for n in NE_FILES + [PLATES_FILE])
     if what == "geoip":
-        return not GEOIP.exists()
+        return not geoip_opens()
     if what == "infrastructure":
         from .infra import INFRA
-        return not INFRA.exists()
+        if not INFRA.exists():
+            return True
+        try:                                          # a partial set (the time budget ran out) wants another pass
+            return bool(json.loads(INFRA.read_text(encoding="utf-8")).get("partial"))
+        except (OSError, ValueError):
+            return True
     return False
 
 

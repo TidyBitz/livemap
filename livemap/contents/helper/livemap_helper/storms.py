@@ -7,7 +7,8 @@ from collections import Counter
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import _http, _split, emit, haversine_km, last_good, remember_events, safe_xml, stale_note, storm_kind, fetch_json
+from .common import _http, _split, emit, haversine_km, last_good, remember_events, safe_xml, stale_note, storm_kind, fetch_json, \
+    utc_epoch
 from .infra import _remember_impacts, impact_text, storm_impacts
 
 
@@ -17,12 +18,11 @@ GDACS = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP"
 
 def _when(props):
     """First thing in a feature's properties that parses as a date -> unix time, else None."""
-    from datetime import datetime
     for k, v in props.items():
         if "date" in k.lower() and isinstance(v, str) and len(v) >= 10:
             for fmt in ("%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%d %b %Y %H:%M:%S"):
                 try:
-                    return datetime.strptime(v[:19], fmt).timestamp()
+                    return utc_epoch(v, fmt)
                 except ValueError:
                     pass
     return None
@@ -92,8 +92,7 @@ def fetch_storms(debug=False):
             kind, cat = "Tropical depression", 0
         hours = None                                  # age of the latest advisory, for fading old ones out
         try:
-            from datetime import datetime
-            hours = round((now - datetime.strptime(str(pr.get("datemodified") or pr.get("todate"))[:19], "%Y-%m-%dT%H:%M:%S").timestamp()) / 3600, 1)
+            hours = round((now - utc_epoch(pr.get("datemodified") or pr.get("todate"))) / 3600, 1)
         except (ValueError, TypeError):
             pass
         # GDACS names are "IN-FA-25": the storm's name and a two-digit year. Only the year comes off - cutting at the

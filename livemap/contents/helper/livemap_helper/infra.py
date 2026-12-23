@@ -138,12 +138,18 @@ def fetch_overpass(query, bbox=None, log=print):
     raise last
 
 
-def fetch_overpass_world(query, log=print):
+def fetch_overpass_world(query, log=print, deadline=None):
     """The query over the whole world, band by band; a band the server cannot answer (the Gulf of Mexico's
     thousands of platforms as ways answer 500) is split in half and tried again, down to 15 degrees; what still
-    fails is reported and the rest kept."""
+    fails is reported and the rest kept. Past `deadline` (a unix time) no new band is started: the worst case
+    used to be fourteen 200-second queries with retries - the 41-minute first run - and what is missing is
+    fetched on the next six-hour pass instead."""
+    import time
     out, failed = [], []
     def band(west, east):
+        if deadline is not None and time.time() > deadline:
+            failed.append("%d..%d: not tried, time budget spent" % (west, east))
+            return
         try:
             got = fetch_overpass(query, (-85, west, 85, east), log=log)
             out.extend(got)
@@ -165,10 +171,16 @@ def fetch_overpass_world(query, log=print):
     return uniq, failed
 
 
+BUDGET = 8 * 60                                   # seconds for the two Overpass sweeps together; the rest waits for the next pass
+
+
 def cmd_fetch_infrastructure(_args):
-    """Download the platforms and refineries into infrastructure.json (a minute or two: Overpass is slow)."""
+    """Download the platforms and refineries into infrastructure.json: several minutes, Overpass is slow. Bands
+    not reached within BUDGET are listed in `problems` and the file is marked partial, so setup fetches again
+    on its next pass while the map already shows what arrived."""
     import time
     result, problems = {"platforms": [], "refineries": [], "at": time.time()}, []
+    deadline = time.time() + BUDGET
     try:
         gulf = fetch_bsee_platforms()
         result["platforms"] += gulf
@@ -176,7 +188,7 @@ def cmd_fetch_infrastructure(_args):
     except Exception as e:
         problems.append("BSEE platforms: %s" % e); print("  BSEE failed: %s" % e)
     try:
-        osm, failed = fetch_overpass_world('nwr["man_made"="offshore_platform"];')
+        osm, failed = fetch_overpass_world('nwr["man_made"="offshore_platform"];', deadline=deadline)
         if failed:
             problems.append("OSM platforms, some areas missing: " + "; ".join(failed))
         before = len(result["platforms"])
@@ -189,7 +201,7 @@ def cmd_fetch_infrastructure(_args):
     except Exception as e:
         problems.append("OSM platforms: %s" % e); print("  OSM platforms failed: %s" % e)
     try:
-        result["refineries"], failed = fetch_overpass_world('nwr["industrial"="refinery"];')
+        result["refineries"], failed = fetch_overpass_world('nwr["industrial"="refinery"];', deadline=deadline)
         if failed:
             problems.append("OSM refineries, some areas missing: " + "; ".join(failed))
         print("  OpenStreetMap: %d refineries" % len(result["refineries"]))
@@ -198,6 +210,7 @@ def cmd_fetch_infrastructure(_args):
     if not result["platforms"] and not result["refineries"]:
         sys.exit("Nothing downloaded: " + "; ".join(problems))
     result["problems"] = problems
+    result["partial"] = bool(problems)            # setup's missing() asks for another pass while this is true
     INFRA.parent.mkdir(parents=True, exist_ok=True)
     tmp = INFRA.with_suffix(".tmp%d" % os.getpid())
     tmp.write_text(json.dumps(result, separators=(",", ":")), encoding="utf-8")
@@ -218,7 +231,7 @@ def chk_infrastructure():
     try:
         d = json.loads(INFRA.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return "warn", "not downloaded - it downloads by itself while Oil and gas infrastructure is on; a minute or two"
+        return "warn", "not downloaded - it downloads by itself while Oil and gas infrastructure is on; several minutes (OpenStreetMap is slow), the map works meanwhile"
     age = (time.time() - d.get("at", 0)) / 86400
     extra = "; incomplete, download again: " + "; ".join(d["problems"]) if d.get("problems") else ""
     regions = (("Gulf of Mexico", -100, 18, -80, 31), ("North Sea", -5, 50, 12, 65), ("Mediterranean", -6, 30, 37, 46),

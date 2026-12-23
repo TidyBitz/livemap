@@ -20,12 +20,14 @@ from .passes import elevation_of_sun
 
 CACHE = DATA / "sky.json"
 KEEP = 20 * 60                                   # ask a source again after this
-FORECAST = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+# the home coordinates go out at two decimals (about a kilometre): enough for a forecast, and the one thing about
+# the user the app sends anywhere (README and SECURITY.md say so)
+FORECAST = ("https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,wind_speed_10m,wind_direction_10m,weather_code,cloud_cover,is_day,precipitation"
             "&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,is_day,relative_humidity_2m,pressure_msl"
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,sunrise,sunset,uv_index_max"
             "&timezone=auto&forecast_days=7&wind_speed_unit=kmh&timeformat=unixtime")
-AIR = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f&longitude=%.4f&current=us_aqi,european_aqi,pm2_5&timezone=auto&timeformat=unixtime"
+AIR = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f&current=us_aqi,european_aqi,pm2_5&timezone=auto&timeformat=unixtime"
 KP = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
 
 # WMO weather codes, as Open-Meteo uses them

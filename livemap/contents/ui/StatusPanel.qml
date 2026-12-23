@@ -40,7 +40,7 @@ ColumnLayout {
         "Borders (Natural Earth)": "fetch-borders", "Plate boundaries (PB2002)": "fetch-borders",
         "GeoIP database (DB-IP)": "fetch-geoip", "Oil and gas infrastructure (BSEE, OpenStreetMap)": "fetch-infrastructure"
     })
-    readonly property var fetchSize: ({ "maps": "about 35 MB", "fetch-maps --hires": "about 330 MB, several minutes", "fetch-borders": "about 12 MB", "fetch-geoip": "about 20 MB", "fetch-infrastructure": "a few MB, a minute or two" })
+    readonly property var fetchSize: ({ "maps": "about 35 MB", "fetch-maps --hires": "about 330 MB, several minutes", "fetch-borders": "about 12 MB", "fetch-geoip": "about 20 MB", "fetch-infrastructure": "a few MB, but several minutes - OpenStreetMap is slow" })
     function fetchCommand(name) {
         var c = fetchFor[name] || "";
         if (c === "maps") c = "fetch-maps" + (oceanFrom.charAt(0) === "/" ? " --ocean-from '" + oceanFrom.replace(/'/g, "'\\''") + "'" : "");

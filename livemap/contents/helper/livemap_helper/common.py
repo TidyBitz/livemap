@@ -36,7 +36,7 @@ MONTHS = ["january", "february", "march", "april", "may", "june", "july",
 NIGHT_URL = NASA + "/imagerecords/144000/144898/BlackMarble_2016_3km.jpg"
 
 
-VERSION = "0.57"
+VERSION = "0.58"
 
 
 UA = {"User-Agent": "livemap-wallpaper/" + VERSION + " (github.com/TidyBitz/livemap)"}   # identifiable, as the APIs ask
@@ -686,6 +686,14 @@ LONG_FACTS = ("Report",)                 # fact rows that carry a whole narrativ
 LONG_LEN = 1200
 
 
+def utc_epoch(text, fmt="%Y-%m-%dT%H:%M:%S", length=19):
+    """A UTC date string -> unix time. The feeds (GDACS, EFFIS, CWFIS) write UTC without saying so; a naive
+    strptime().timestamp() would read it in the desktop's own zone and shift every age by the UTC offset
+    (-8 h in Seattle, +9 h in Tokyo), so the tzinfo is set here. Raises ValueError/TypeError like strptime."""
+    from datetime import datetime, timezone
+    return datetime.strptime(str(text)[:length], fmt).replace(tzinfo=timezone.utc).timestamp()
+
+
 def clean(obj, maxlen=160):
     """Strings from the network are shown on the desktop: keep them printable, short and free of markup.
     Line breaks stay (a facts value may be a list, or paragraphs); a fact row named in LONG_FACTS may be long."""
@@ -708,24 +716,56 @@ def emit(obj):
 
 
 # ---------------------------------------------------------------- fetch -----
+def looks_like(dest, data):
+    """The first bytes of a download against what its name promises. A connection that drops mid-stream, a captive
+    portal's HTML page or an error body saved under the right name used to count as "present" for ever (the queue
+    only asks whether the file exists), so the type is checked before the file takes its name."""
+    suffix = dest.suffix.lower()
+    if suffix in (".jpg", ".jpeg"):
+        return data[:3] == b"\xff\xd8\xff"
+    if suffix == ".png":
+        return data[:8] == b"\x89PNG\r\n\x1a\n"
+    if suffix == ".gz":
+        return data[:2] == b"\x1f\x8b"
+    if suffix in (".json", ".geojson"):
+        return data.lstrip()[:1] in (b"{", b"[")
+    return True
+
+
 def download(url, dest):
+    """Fetch url into dest through a .part file: https only, capped at MAX_DOWNLOAD, the length checked against
+    Content-Length when the server gives one, the first bytes checked against the file's type. Anything short or
+    wrong raises and leaves no file, so the queue tries again rather than keeping a broken one."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
+    tmp = dest.with_suffix(dest.suffix + ".%d.part" % os.getpid())      # two fetchers of one file never share a .part
     print("  %s" % url)
     if not str(url).startswith("https://"):
         raise ValueError("refusing a non-https URL")
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r, open(tmp, "wb") as f:
-        total = 0
-        while True:
-            chunk = r.read(1 << 20)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > MAX_DOWNLOAD:
-                f.close(); tmp.unlink(missing_ok=True)
-                raise ValueError("download larger than %d MB, stopped" % (MAX_DOWNLOAD // 1048576))
-            f.write(chunk)
-    tmp.replace(dest)
+    head = b""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r, open(tmp, "wb") as f:
+            expected = r.headers.get("Content-Length")
+            expected = int(expected) if expected and expected.isdigit() else None
+            total = 0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                if not head:
+                    head = chunk[:16]
+                total += len(chunk)
+                if total > MAX_DOWNLOAD:
+                    raise ValueError("download larger than %d MB, stopped" % (MAX_DOWNLOAD // 1048576))
+                f.write(chunk)
+        if expected is not None and total != expected:
+            raise ValueError("download cut short: %d of %d bytes" % (total, expected))
+        if total == 0:
+            raise ValueError("download was empty")
+        if not looks_like(dest, head):
+            raise ValueError("download is not a %s file (the server answered with something else)" % dest.suffix.lstrip("."))
+        tmp.replace(dest)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 PKG = Path(__file__).resolve().parent.parent.parent      # the package's contents/ folder

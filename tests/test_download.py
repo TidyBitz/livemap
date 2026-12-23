@@ -1,0 +1,73 @@
+"""download() keeps nothing it cannot vouch for: a body cut short, an empty answer, or a page of HTML saved under
+a picture's name used to land as a "present" file that the queue never fetched again (it only looked for the
+file's existence). A fake server stands in for urlopen."""
+import io
+import urllib.request
+
+import pytest
+
+from livemap_helper import common, setup
+
+
+class _Answer(io.BytesIO):
+    def __init__(self, body, length=None):
+        super().__init__(body)
+        self.headers = {"Content-Length": str(len(body) if length is None else length)}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+def _serve(monkeypatch, body, length=None):
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: _Answer(body, length))
+
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\0" * 2000
+
+
+def test_a_good_download_lands(monkeypatch, data_dir):
+    _serve(monkeypatch, JPEG)
+    dest = data_dir / "base" / "01.jpg"
+    common.download("https://example.org/a.jpg", dest)
+    assert dest.read_bytes() == JPEG and not list(dest.parent.glob("*.part"))
+
+
+def test_a_short_download_lands_nowhere(monkeypatch, data_dir):
+    _serve(monkeypatch, JPEG[:1000], length=len(JPEG))
+    dest = data_dir / "base" / "01.jpg"
+    with pytest.raises(ValueError, match="cut short"):
+        common.download("https://example.org/a.jpg", dest)
+    assert not dest.exists() and not list(dest.parent.glob("*.part"))
+    assert setup.missing("maps")
+
+
+def test_html_under_a_pictures_name_is_refused(monkeypatch, data_dir):
+    _serve(monkeypatch, b"<html><body>Sign in to the hotel wifi</body></html>")
+    for name in ("base/01.jpg", "borders/x.geojson", "lights.png", "geo.mmdb.gz"):
+        dest = data_dir / name
+        with pytest.raises(ValueError, match="not a"):
+            common.download("https://example.org/" + name, dest)
+        assert not dest.exists()
+
+
+def test_an_empty_answer_is_refused(monkeypatch, data_dir):
+    _serve(monkeypatch, b"")
+    with pytest.raises(ValueError, match="empty"):
+        common.download("https://example.org/a.json", data_dir / "a.json")
+
+
+def test_http_is_refused_before_any_request(monkeypatch, data_dir):
+    def boom(*a, **k):
+        raise AssertionError("must not be called")
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    with pytest.raises(ValueError, match="https"):
+        common.download("http://example.org/a.json", data_dir / "a.json")
+
+
+def test_a_short_geoip_file_counts_as_missing(data_dir):
+    pytest.importorskip("maxminddb")
+    common.GEOIP.write_bytes(b"\0" * 100)
+    assert setup.missing("geoip")
