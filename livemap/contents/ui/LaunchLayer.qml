@@ -55,9 +55,10 @@ Item {
                 var w = zoneWindow(a);
                 if (!w || w[0] - now > zoneLead) return;
                 var live = now >= w[0] && now <= w[1];
-                out.push({ key: z.guid + a.label, zone: z, area: a, window: w, live: live,
+                var who = (z.sources || []).map(function (s) { return { uscg: "Coast Guard", faa: "FAA", nga: "NGA" }[s.source] || s.source; }).join(" + ");
+                out.push({ key: z.id + a.label, zone: z, area: a, window: w, live: live, who: who,
                            text: z.mission + " \u00b7 " + (a.name !== "" ? a.name.toLowerCase() : z.kind === "reentry" ? "reentry hazard area" : "launch hazard area " + a.label)
-                                 + " \u00b7 " + (live ? "hazard live until " + Geo.clockText(w[1]) : "window in " + Geo.spanText((w[0] - now) / 3600)) });
+                                 + " \u00b7 " + (live ? "hazard live until " + Geo.clockText(w[1]) : "window in " + Geo.spanText((w[0] - now) / 3600)) + (who !== "" ? " \u00b7 " + who : "") });
             });
         });
         return out;
@@ -139,10 +140,10 @@ Item {
         triggeredOnStart: true
         onTriggered: {
             exec.connectSource("python3 '" + overlay.helper + "' launches --stale " + overlay.staleHours + " # " + Date.now());
-            if (overlay.zonesOn) zoneExec.connectSource("python3 '" + overlay.helper + "' spaceops # " + Date.now());
+            if (overlay.zonesOn) zoneExec.connectSource("python3 '" + overlay.helper + "' hazards # " + Date.now());
         }
     }
-    onZonesOnChanged: if (zonesOn && helper !== "") zoneExec.connectSource("python3 '" + helper + "' spaceops # " + Date.now())
+    onZonesOnChanged: if (zonesOn && helper !== "") zoneExec.connectSource("python3 '" + helper + "' hazards # " + Date.now())
     Exec {
         id: zoneExec
         onNewData: (source, data) => {

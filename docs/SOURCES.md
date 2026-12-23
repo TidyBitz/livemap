@@ -453,8 +453,42 @@ the `FloodWarnSources` mask (2 MeteoAlarm, 4 Environment Canada, 8 Environment A
   in the notice when none is lettered). A zone lives until six hours after its last window. The wallpaper draws a
   box only from an hour before its next window (dashed) until the window closes (solid): "SpaceX R-9 · launch
   hazard area B · window in 40 min". Nothing downloaded is code: the pages are read with regular expressions.
-  NGA's NAVAREA warnings (`msi.nga.mil/api/publications/broadcast-warn`) would cover launches elsewhere; the API was
-  down when this was built and is noted for later.
+  This is one of three adapters behind `livemap-helper hazards`, which merges every source's zones into one list
+  (`hazards.py`): a zone two sources describe - same kind, overlapping boxes, overlapping windows - is one zone with
+  both witnesses, the Coast Guard's names preferred, and the label says "Coast Guard + FAA".
+
+### Launch and reentry hazard zones - FAA, temporary flight restrictions
+- **What:** the same events from the air side: every TFR of type SPACE OPERATIONS. A keyless JSON list
+  (`tfr.faa.gov/tfrapi/exportTfrList`: `notam_id`, `type`, `facility`, `state`, `description`, `creation_date`) and
+  one XML document per NOTAM (`tfr.faa.gov/download/detail_<id>.xml`, the `/` written `_`). Public domain.
+- **Format:** XNOTAM: the polygon under `TfrNot/TFRAreaGroup/abdMergedArea/Avx` (`geoLat` "39.12476844N",
+  `geoLong` "077.55638889W"), `dateEffective`/`dateExpire` in UTC, the ceiling in `valDistVerUpper`, a text
+  description naming the place and day ("Starbase, TX, Sunday, December 20, 2026 Local"). No mission name.
+- **Processing:** details read once and cached by NOTAM id (300 kept); one area per `TFRAreaGroup`; the place from
+  the description stands as the name until the Coast Guard's notice for the same event is merged in.
+
+### Launch and reentry hazard zones - NGA, navigational warnings
+- **What:** NAVAREA IV (western North Atlantic) and XII (eastern Pacific) plus HYDROLANT and HYDROPAC: the open
+  oceans, where a Starship splashdown or a non-US launch's drop zones show up. `msi.nga.mil/api/publications/
+  broadcast-warn?status=active&output=json`: records with `navArea`, `msgNumber`, `msgYear`, `issueDate`, `text`.
+  Public domain.
+- **Format:** the broadcast text in the World-Wide Navigational Warning Service's conventions: "HAZARDOUS
+  OPERATIONS, ROCKET LAUNCHING" (or SPACE DEBRIS), times as `281200Z TO 281600Z DEC`, areas as lettered lists of
+  `28-35.00N 080-33.00W`, a "CANCEL THIS MSG" line.
+- **Processing:** **unverified** - the API answered 503 on the day the parser was written, so it follows the
+  conventions and a constructed sample; the first live run (`livemap-helper hazards`, Status → "NGA navigational
+  warnings") confirms or corrects it.
+
+### Hazard sources surveyed and not used (23 Dec 2026)
+- ESA's re-entry predictions (`reentry.esoc.esa.int`), EU SST and Space-Track: an account is required; the app
+  promises none.
+- The Aerospace Corporation's CORDS reentry list (`aerospace.org/reentries`): uncontrolled reentries - dead
+  satellites and spent stages - as a predicted time ± hours with a NORAD id; the ground track only as a picture.
+  The time plus CelesTrak's elements would let the app draw the track itself. The pages are "all rights reserved"
+  with no stated data terms, so not read until that is settled.
+- The US Coast Guard's SOLAR chart (`navcen.uscg.gov/chart`): the same notices on a map, no data feed behind it.
+- Other NAVAREA coordinators (Japan XI, Australia X, India VIII, France II, ...): the same kind of text on their
+  own sites, each in its own format - one adapter each, when a non-US launch site matters.
 
 ### ISS, Hubble, Tiangong - CelesTrak
 - **What:** two-line elements by catalogue number (`25544`, `20580`, `48274`), refreshed every 6 h (`tle.json`).

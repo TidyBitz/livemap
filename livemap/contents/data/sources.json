@@ -601,6 +601,38 @@
       "status": "Launch and reentry hazard zones (US Coast Guard)"
     },
     {
+      "id": "faa-tfr",
+      "name": "FAA, temporary flight restrictions (space operations)",
+      "hazard": "launch",
+      "regions": [
+        "na"
+      ],
+      "gives": "the same launch and reentry hazard areas from the air side, as polygons with UTC start and end",
+      "lead": "days",
+      "cadence": "hourly",
+      "official": true,
+      "licence": "US government work, public domain",
+      "attribution": "Federal Aviation Administration",
+      "url": "https://tfr.faa.gov/",
+      "status": "Hazard zones, FAA flight restrictions"
+    },
+    {
+      "id": "nga-navwarn",
+      "name": "NGA, navigational warnings (NAVAREA IV and XII, HYDROLANT, HYDROPAC)",
+      "hazard": "launch",
+      "regions": [
+        "world"
+      ],
+      "gives": "rocket-launching and space-debris hazard areas on the open oceans, with their times",
+      "lead": "days",
+      "cadence": "hourly",
+      "official": true,
+      "licence": "US government work, public domain",
+      "attribution": "National Geospatial-Intelligence Agency",
+      "url": "https://msi.nga.mil/NavWarnings",
+      "status": "Hazard zones, NGA navigational warnings"
+    },
+    {
       "id": "celestrak",
       "name": "CelesTrak orbital elements",
       "hazard": "sat",

@@ -1,0 +1,78 @@
+"""The hazards framework: one zone shape from every source, merged when two sources describe one event; the
+FAA adapter on its XML; the NGA parser on a warning written in the NAVAREA conventions (unverified against the
+live service: see nga_navwarn.py)."""
+import json
+import pathlib
+
+from livemap_helper import faa_tfr, hazards, nga_navwarn, spaceops
+
+FIX = pathlib.Path(__file__).parent / "fixtures"
+LAUNCH = (FIX / "uscg_bnm_9168-26.txt").read_text()
+
+FAA_XML = """<?xml version="1.0"?><XNOTAM-Update><Group><Add><Not>
+<txtNameAcctFac>FDC</txtNameAcctFac><dateIndexYear>2026</dateIndexYear><noSeqNo>4159</noSeqNo>
+<dateIssued>2026-12-18T15:00:00</dateIssued><dateEffective>2026-12-28T01:30:00</dateEffective><dateExpire>2026-12-28T06:45:00</dateExpire>
+<codeTimeZone>UTC</codeTimeZone>
+<TfrNot><codeFacility>ZLA</codeFacility><txtDescrUSNS>TEMPORARY FLIGHT RESTRICTIONS FOR SPACE OPERATIONS AREA DEFINED AS ...</txtDescrUSNS>
+<TFRAreaGroup><aseTFRArea><valDistVerUpper>18000</valDistVerUpper><uomDistVerUpper>FT</uomDistVerUpper></aseTFRArea>
+<abdMergedArea><Avx><geoLat>32.10N</geoLat><geoLong>119.10W</geoLong></Avx><Avx><geoLat>34.60N</geoLat><geoLong>120.60W</geoLong></Avx>
+<Avx><geoLat>34.30N</geoLat><geoLong>120.60W</geoLong></Avx><Avx><geoLat>32.10N</geoLat><geoLong>119.10W</geoLong></Avx></abdMergedArea></TFRAreaGroup>
+</TfrNot></Not></Add></Group></XNOTAM-Update>"""
+
+NGA_WARNING = {"msgYear": 2026, "msgNumber": 1234, "navArea": "4", "subregion": "11,26", "status": "A", "issueDate": "201500Z DEC 2026",
+               "text": "NAVAREA IV 1234/26(11,26).\nWESTERN NORTH ATLANTIC.\nFLORIDA.\n1. HAZARDOUS OPERATIONS, ROCKET LAUNCHING\n"
+                       "   281200Z TO 281600Z DEC, ALTERNATE\n   291200Z TO 291600Z DEC IN AREAS BOUND BY:\n"
+                       "   A. 28-35.00N 080-33.00W, 28-50.00N 079-30.00W,\n      27-50.00N 079-30.00W, 28-25.00N 080-33.00W.\n"
+                       "   B. 30-00.00N 075-00.00W, 31-00.00N 074-00.00W, 30-30.00N 073-00.00W.\n2. CANCEL THIS MSG 291700Z DEC 26.\n"}
+
+
+def test_faa_detail_becomes_a_zone():
+    z = faa_tfr.parse_detail(FAA_XML, "6/4159", "Vandenberg SFB, CA, Monday, December 28, 2026 Local")
+    assert z["kind"] == "launch" and z["mission"] == "Vandenberg SFB, CA" and z["sources"][0]["ref"] == "FDC 6/4159"
+    a = z["areas"][0]
+    assert a["ring"] == [[32.1, -119.1], [34.6, -120.6], [34.3, -120.6]] and a["name"] == "to 18000 ft"
+    assert a["windows"] == [[1798421400, 1798440300]] and z["first"] == 1798421400    # 28 Dec 2026 01:30-06:45 Z
+
+
+def test_nga_warning_in_the_navarea_conventions():
+    z = nga_navwarn.parse_warning(NGA_WARNING)
+    assert z["kind"] == "launch" and z["mission"] == "Rocket Launching" and z["region"] == "Western North Atlantic Florida"
+    assert [a["label"] for a in z["areas"]] == ["A", "B"]
+    assert z["areas"][0]["ring"][0] == [28.5833, -80.55] and len(z["areas"][1]["ring"]) == 3
+    assert z["areas"][0]["windows"] == [[1798459200, 1798473600], [1798545600, 1798560000]]   # 28 and 29 Dec 2026, 12:00-16:00 Z
+    assert nga_navwarn.parse_warning({"text": "ICEBERG BULLETIN. 1. ICEBERGS SIGHTED 45-00N 050-00W.", "issueDate": "201500Z DEC 2026"}) is None
+
+
+def test_two_sources_describing_one_event_merge_into_one_zone():
+    uscg = spaceops.parse_notice(LAUNCH, "70729284", spaceops._issued(LAUNCH), 11)
+    faa = faa_tfr.parse_detail(FAA_XML, "6/4159", "Vandenberg SFB, CA, Monday, December 28, 2026 Local")
+    other = nga_navwarn.parse_warning(NGA_WARNING)             # Florida: a different event
+    merged = hazards.merge([faa, other, uscg])
+    assert len(merged) == 2
+    west = next(z for z in merged if z["mission"] == "SPACEX R-9")
+    assert sorted(s["source"] for s in west["sources"]) == ["faa", "uscg"]
+    assert west["areas"][0]["label"] == "A" and len(west["areas"]) == 3            # the Coast Guard's boxes, named
+    assert west["first"] == min(uscg["first"], faa["first"]) and west["last"] == max(uscg["last"], faa["last"])
+    east = next(z for z in merged if z["mission"] == "Rocket Launching")
+    assert [s["source"] for s in east["sources"]] == ["nga"]
+
+
+def test_fetch_all_survives_a_source_that_fails(monkeypatch, data_dir):
+    monkeypatch.setattr(hazards, "ADAPTERS", {})
+    good = spaceops.parse_notice(LAUNCH, "1", 1798404905, 11)
+
+    @hazards.adapter("uscg")
+    def ok():
+        return [good]
+
+    @hazards.adapter("faa")
+    def bad():
+        raise OSError("no route")
+    import importlib
+    monkeypatch.setattr(importlib, "import_module", lambda *a, **k: None)
+    monkeypatch.setattr(hazards.time, "time", lambda: 1798400000.0)
+    out = hazards.fetch_all()
+    assert [z["mission"] for z in out["zones"]] == ["SPACEX R-9"] and out["sources"] == {"uscg": 1}
+    assert out["problems"] and out["problems"][0].startswith("faa: ")
+    hazards.write_json(hazards.ZONES, out)
+    assert json.loads(hazards.ZONES.read_text())["zones"][0]["sources"][0]["source"] == "uscg"

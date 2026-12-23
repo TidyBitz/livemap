@@ -17,6 +17,7 @@ import time
 from datetime import datetime, timezone
 
 from .common import DATA, _http, clean, emit, last_good, write_json
+from .hazards import adapter
 
 NAVCEN = "https://navcen.uscg.gov"
 SEARCH = NAVCEN + "/broadcast-notice-to-mariners-search-results?district=%d&sector=0&date-range=%s:%s&page=%d"
@@ -108,10 +109,12 @@ def parse_notice(text, guid="", issued=0.0, district=0):
     for a in areas:
         a["windows"] = by_letter.get(a["label"]) or all_windows
     ids = MSGID_RE.search(t)
-    return {"guid": str(guid), "msg": (ids.group(2) if ids else ""), "office": (ids.group(1) if ids else ""),
+    msg, office = (ids.group(2) if ids else ""), (ids.group(1) if ids else "")
+    return {"id": "uscg:" + str(guid), "guid": str(guid), "msg": msg, "office": office,
             "district": district, "kind": kind, "mission": clean(mission) or ("Reentry" if kind == "reentry" else "Launch"),
             "areas": areas, "issued": int(issued), "url": MESSAGE % guid if guid else "",
-            "first": min(w[0] for a in areas for w in a["windows"]), "last": max(w[1] for a in areas for w in a["windows"])}
+            "first": min(w[0] for a in areas for w in a["windows"]), "last": max(w[1] for a in areas for w in a["windows"]),
+            "sources": [{"source": "uscg", "ref": "%s BNM %s" % (office, msg), "url": MESSAGE % guid if guid else ""}]}
 
 
 def parse_cancellation(text):
@@ -203,6 +206,12 @@ def fetch_zones(log=print):
         keep = dict(list(keep.items())[-400:])
     write_json(NOTICES, keep)
     return {"zones": live, "problems": problems, "at": int(now), "cancelled": sorted(cancelled)}
+
+
+@adapter("uscg", kept_hours=1.0)
+def fetch_uscg():
+    """The hazards framework's view of this source: the live zones only."""
+    return fetch_zones(log=lambda m: None)["zones"]
 
 
 def cmd_spaceops(args):

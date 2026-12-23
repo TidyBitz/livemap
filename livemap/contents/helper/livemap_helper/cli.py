@@ -55,6 +55,7 @@ from .net import cmd_forget, cmd_net, cmd_where
 from .power import cmd_mode, cmd_power
 from .space import cmd_launches, cmd_sats
 from .spaceops import cmd_spaceops
+from .hazards import cmd_hazards
 from .passes import cmd_passes
 from .status import cmd_status
 from .storms import cmd_storms
@@ -172,8 +173,10 @@ def build_parser():
     sa.add_argument("--behind", type=int, default=15); sa.set_defaults(fn=cmd_sats)
     la = sub.add_parser("launches"); la.add_argument("--table", action="store_true"); la.add_argument("--stale", type=float, default=6)
     so = sub.add_parser("spaceops", help="launch and reentry hazard zones from the US Coast Guard's notices"); so.add_argument("--max-age", type=float, default=1)
+    hz = sub.add_parser("hazards", help="launch and reentry hazard zones from every source, merged"); hz.add_argument("--max-age", type=float, default=1)
     la.set_defaults(fn=cmd_launches)
     so.set_defaults(fn=cmd_spaceops)
+    hz.set_defaults(fn=cmd_hazards)
     hs = sub.add_parser("hotspots"); hs.add_argument("--table", action="store_true"); hs.add_argument("--min-count", type=int, default=3)
     hs.add_argument("--min-tier", type=int, default=0, choices=[0, 1, 2])     # 0 everything, 1 notable and up, 2 needs attention
     hs.add_argument("--people", action="store_true")                          # only clusters near people (a city of 100k within 50 km, or an orange/red event)
@@ -202,7 +205,7 @@ def build_parser():
 # poll. A daemon thread ends the process with a word on stdout when the time is up; it fires even while the main
 # thread is stuck inside C, which a signal handler would not. Long commands get long deadlines.
 WATCHDOG = {"setup": 3600, "fetch-maps": 3600, "fetch-borders": 1800, "fetch-infrastructure": 1800, "fetch-geoip": 900,
-            "fetch-frame": 900, "clouds": 600, "radar": 300, "styles": 300, "feed": 240, "status": 120, "coverage": 120, "spaceops": 240}
+            "fetch-frame": 900, "clouds": 600, "radar": 300, "styles": 300, "feed": 240, "status": 120, "coverage": 120, "spaceops": 240, "hazards": 300}
 WATCHDOG_DEFAULT = 120
 
 
