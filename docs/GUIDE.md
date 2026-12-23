@@ -91,6 +91,11 @@ region imagery, the time zone tint, faster cloud stitching), `python3-numpy` (ci
 
 `livemap.sh remove` uninstalls the packages and leaves the data folder; `purge` deletes that and the settings too.
 
+**Sizes on screen.** Marks, labels and the corner notice scale with the screen's width against 1920 logical pixels
+(a 3840-wide screen draws them twice the size; HiDPI scaling is already in those pixels). A screen narrower than
+1920, or a portrait one, draws them at the 1920 size - nothing shrinks. With several screens of different widths
+each wallpaper scales to its own screen, so the same mark can differ in size between them.
+
 ## The script
 
     livemap.sh doctor [--report]         check every dependency; --report adds versions, GPU, logs for a bug report

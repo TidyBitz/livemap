@@ -842,7 +842,7 @@ WallpaperItem {
         id: hints
         readonly property real unit: Math.max(1, root.width / 1920)
         readonly property var lines: [
-            cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
+            root.mapStyle === 0 && cfg.Seasonal && !root.seasonalOk && root.setupNote === "" ? "Seasonal maps not downloaded yet (showing the classic Blue Marble)" : "",
             root.setupNote,
             lights.wanted && lights.status === Image.Error && !root.setupRunning ? "City lights not downloaded yet" : "",
             root.frameNote,
@@ -889,8 +889,8 @@ WallpaperItem {
             elide: Text.ElideRight
             text: hints.text
             color: "#ffd9a0"
-            font.pixelSize: Math.round(7.5 * hints.unit)
-            opacity: 0.7
+            font.pixelSize: Math.round(11 * hints.unit)        // 11 px at 1080p (7.5 could not be read there); it still fades in 90 s
+            opacity: 0.85
         }
     }
 
@@ -957,9 +957,18 @@ WallpaperItem {
     }
 
     // ---- first-run hint -----------------------------------------------------
+    // Only when the base picture really failed (not while a frame is still being built, when baseA has no source yet),
+    // never with Hints set to never, and - like every other text on the desktop - gone after 90 seconds.
     Text {
+        id: firstRun
         anchors.centerIn: parent
-        visible: baseA.status !== Image.Ready && baseA.status !== Image.Loading
+        readonly property bool wanted: baseA.status === Image.Error && !(root.wantFrame && !baseGroup.framed) && cfg.HintCorner < 4
+        property bool fresh: false
+        onWantedChanged: { fresh = wanted; if (wanted) firstRunGone.restart() }
+        Timer { id: firstRunGone; interval: 90 * 1000; onTriggered: firstRun.fresh = false }
+        visible: opacity > 0
+        opacity: wanted && fresh ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 1500 } }
         color: "#9fb4d0"
         font.pixelSize: 16
         horizontalAlignment: Text.AlignHCenter

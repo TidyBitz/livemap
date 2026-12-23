@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -56,9 +56,11 @@ jobs:
               for it in fd.get("items", []):
                   counts[it["kind"]] = counts.get(it["kind"], 0) + 1
               print("\nfeed records by kind:", counts)
-              for kind in ("quake", "flood", "launch", "sat"):                   # never empty in practice
+              for kind in ("quake", "launch", "sat"):                            # never empty in practice
                   if not counts.get(kind):
                       bad.append("%-48s %-5s %s" % ("feed: " + kind, "empty", "no records at all - a source answered but nothing parsed"))
+              if not counts.get("flood"):                                      # NWS flood alerts can be none on a quiet day: a warning, not a failure
+                  warn.append("%-48s %-5s %s" % ("feed: flood", "empty", "no flood records today (NWS can be quiet; a failure only if it lasts)"))
               for p in fd.get("problems", []):
                   warn.append("%-48s %-5s %s" % ("feed problem", "warn", str(p)[:160]))
           except Exception as e:
