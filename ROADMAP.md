@@ -18,7 +18,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
 
 ## 1. Blocks release (before tagging v0.57)
 
-- [ ] **Event ages for storms, floods and fires are off by the UTC offset.**
+- [x] **Event ages for storms, floods and fires are off by the UTC offset.**
   `storms.py:25,96`, `floods.py:91,95`, `fires.py:34,38,430,464-470` — `datetime.strptime(v[:19], fmt).timestamp()`
   on UTC strings with no tzinfo, so the epoch is taken in the desktop's local zone. Quakes, tsunami, maritime and VAAC
   do it right (`.replace(tzinfo=timezone.utc)`).
@@ -28,7 +28,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   **Done when:** one `utc_epoch()` helper in `common.py` replaces the five copies, and a test runs the GDACS and EFFIS
   fixtures under `TZ=America/Los_Angeles` and `TZ=Asia/Tokyo` asserting the same hours as under UTC.
 
-- [ ] **A truncated download is kept as a good file and never fetched again.**
+- [x] **A truncated download is kept as a good file and never fetched again.**
   `common.py:711-728 download()` checks https and the size cap only; `fetch.py:461-462` renames each monthly JPEG into
   place unchecked; `setup.py:62-63 missing()` is `exists()`; `fetch.py:30-32` gunzips GeoIP straight into the final
   path (no `.part` + `replace`, unlike `download()` itself); `net.py:191-196` turns an unreadable `.mmdb` into a note,
@@ -42,7 +42,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   also requires the file to open; a test feeds a short body and asserts the destination is not created and
   `missing()` stays true.
 
-- [ ] **Oil-and-gas infrastructure is on by default while the Guide says off, and it is the 41-minute first run.**
+- [x] **Oil-and-gas infrastructure is on by default while the Guide says off, and it is the 41-minute first run.**
   `livemap/contents/config/main.xml:321` `<default>true</default>`; `docs/GUIDE.md:16` (twice) and `:65` "off by
   default". With it on, `main.qml:46-51` puts `infrastructure` into the first-run queue (`setup --what`,
   `main.qml:87`). `infra.py:115-131`: per 60° band 2 attempts × 2 servers × `timeout=200` + `sleep(15)` ≈ 815 s worst;
@@ -59,7 +59,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   the documented defaults; a purged install shows `setup: maps … done` and `setup: borders … done` within ~3 min and
   the note for infrastructure says "several minutes; the map works meanwhile".
 
-- [ ] **The widget downloads NASA FIRMS hotspots (5–20 MB every 3 h) with Wildfires off.**
+- [x] **The widget downloads NASA FIRMS hotspots (5–20 MB every 3 h) with Wildfires off.**
   `feed.py:757-758` gates `fetch_hotspots()` only on `fire_focus < 2` (default 1, `main.xml:59`), not on `ShowFires`
   (default false, `main.xml:58`) nor the hotspot bit of `FireSources` (default 29 excludes it, `main.xml:64`);
   `read_fire_sources()` is used only for incidents (`:649`). Worst latency inside `feed`: `fires.py:204-212` 3 files ×
@@ -69,7 +69,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   **Done when:** `feed` skips hotspots unless `fire` is in `read_layers()` and `read_fire_sources() & 2`; a test with
   that `layers.json` asserts `fetch_hotspots` is not called.
 
-- [ ] **The privacy claim is false as written.**
+- [x] **The privacy claim is false as written.**
   `README.md:141` "nothing about you leaves the machine"; `SECURITY.md:3-5` "the only data about you is the Network
   layer … never leaves your machine". But `sky.py:23,28,217-218` send the home coordinates to Open-Meteo at `%.4f`
   (≈11 m) and `radar.py:224/264` fetch RainViewer tiles around home (zoom 6, ~500 km, coarse). `docs/SOURCES.md:470-473`
@@ -78,7 +78,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   **Done when:** README, SECURITY and the Coverage page say "when the Sky tab or radar is on, your home coordinates
   go to Open-Meteo and RainViewer"; `sky.py` rounds to `%.2f` (enough for a forecast).
 
-- [ ] **Public text undercounts the styles and the Store listing has a typo.**
+- [x] **Public text undercounts the styles and the Store listing has a typo.** *(repo side done in 0.58; the listing is edited on the Store)*
   `README.md:88` "**Seven styles**" (lists six); `docs/PUBLISHING.md:55` "thirteen", `:75` "Seven map styles";
   `docs/index.html:280` "Fifteen"; `ls livemap/contents/styles/*.json` = 15. Store listing (edit on the Store, not in
   the repo): "IIS live stream" → "ISS", "seven map styles" → fifteen, opener "Real-time global event map".
@@ -129,7 +129,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   one `PLASMA_DIR` is used in all three places, the copy clears `$dest/contents` first, `shellcheck livemap.sh` is
   clean.
 
-- [ ] **`livemap.sh` reports the wrong script version and misdescribes Pillow.** `:26 VERSION_SCRIPT="0.46"` printed by
+- [x] **`livemap.sh` reports the wrong script version and misdescribes Pillow.** *(version done in 0.58; the Pillow line with the should-fix branch)* `:26 VERSION_SCRIPT="0.46"` printed by
   `doctor` (`:178,:222`) into bug reports; `:203` says Pillow only affects cloud stitching, while `fetch.py` imports
   PIL at 11 sites and `DEPENDENCIES.md:36` lists what is lost (every non-seasonal style, region frames, tz tint, radar,
   the style tiles). **Done when:** `VERSION_SCRIPT` equals the package version and `check_versions()` compares it; the
