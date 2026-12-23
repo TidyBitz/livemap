@@ -677,12 +677,13 @@ PlasmoidItem {
                                      onToggled: Plasmoid.configuration.Grouped = checked
                                      PC3.ToolTip.text: root.grouped ? "In groups by kind (click for one list in the sort order)" : "One list in the sort order (click for groups by kind)"; PC3.ToolTip.visible: hovered }
                     PC3.ToolButton { visible: root.grouped; icon.name: root.anyOpen ? "collapse-all" : "expand-all"; onClicked: root.toggleAll()
+                                     Accessible.name: root.anyOpen ? "Collapse every group" : "Expand every group"
                                      PC3.ToolTip.text: root.anyOpen ? "Collapse every group" : "Expand every group"; PC3.ToolTip.visible: hovered }
                     // the spinner sits on the button itself (its icon hidden meanwhile), so nothing in the row moves while it turns
                     PC3.ToolButton {
                         id: refreshButton
                         icon.name: "view-refresh"; enabled: !root.busy && !root.pastBusy; onClicked: { root.refresh(); root.refreshPast(); }
-                        PC3.ToolTip.text: "Refresh"; PC3.ToolTip.visible: hovered
+                        PC3.ToolTip.text: "Refresh"; PC3.ToolTip.visible: hovered; Accessible.name: "Refresh the events"
                         readonly property bool turning: root.busy || root.pastBusy
                         contentItem: Item { implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth
                             Kirigami.Icon { anchors.fill: parent; source: "view-refresh"; visible: !refreshButton.turning; enabled: refreshButton.enabled }
@@ -972,6 +973,7 @@ PlasmoidItem {
                                     required property var modelData
                                     icon.name: modelData.icon || "internet-web-browser"
                                     display: PC3.AbstractButton.IconOnly
+                                    Accessible.name: modelData.name || modelData.title || "Open"
                                     PC3.ToolTip.text: modelData.label + "\n" + modelData.url; PC3.ToolTip.visible: hovered
                                     onClicked: root.openWeb(modelData.url)
                                 }
@@ -1102,6 +1104,7 @@ PlasmoidItem {
                     PC3.ToolButton {
                         id: streamInfo
                         icon.name: "help-contextual"
+                        Accessible.name: "About this stream"
                         opacity: liveTab.infoOpen ? 1 : 0.6
                         hoverEnabled: true
                         PC3.ToolTip.text: "About this stream"; PC3.ToolTip.visible: hovered && !liveTab.infoOpen
@@ -1382,6 +1385,7 @@ PlasmoidItem {
                     PC3.ToolButton {
                         icon.name: mapControls.sourcesOpen ? "arrow-down" : "arrow-right"
                         onClicked: mapControls.sourcesOpen = !mapControls.sourcesOpen
+                        Accessible.name: mapControls.sourcesOpen ? "Hide the sources" : "Show every source"
                         PC3.ToolTip.text: mapControls.sourcesOpen ? "Hide the sources" : "Show every source"; PC3.ToolTip.visible: hovered
                     }
                     Heading { text: "Sources"; Layout.topMargin: 0; MouseArea { anchors.fill: parent; onClicked: mapControls.sourcesOpen = !mapControls.sourcesOpen } }
@@ -1395,6 +1399,7 @@ PlasmoidItem {
                     PC3.ToolButton {
                         id: checkButton
                         icon.name: "view-refresh"; enabled: !root.statusBusy; onClicked: root.checkStatus(); PC3.ToolTip.text: "Check again"; PC3.ToolTip.visible: hovered
+                        Accessible.name: "Check the sources again"
                         contentItem: Item { implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth
                             Kirigami.Icon { anchors.fill: parent; source: "view-refresh"; visible: !root.statusBusy; enabled: checkButton.enabled }
                             PC3.BusyIndicator { anchors.centerIn: parent; width: Kirigami.Units.gridUnit * 1.2; height: width; visible: root.statusBusy; running: visible && root.inFront } }

@@ -75,6 +75,7 @@ ColumnLayout {
     component InfoButton: PC3.ToolButton {
         id: ib
         property string topic: ""
+        Accessible.name: "About " + topic
         visible: true
         enabled: topic !== ""
         opacity: topic === "" ? 0 : (sky.infoTopic === topic ? 1 : 0.5)
@@ -175,15 +176,17 @@ ColumnLayout {
                 Layout.fillWidth: true
                 PC3.Label { text: "Rain radar · " + (sky.doc.name || "home"); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
                 PC3.Label { text: sky.radarTime(sky.radarFrames[sky.radarFrame]); opacity: 0.8; font.pointSize: Kirigami.Theme.smallFont.pointSize }
-                PC3.ToolButton { icon.name: sky.radarPlaying ? "media-playback-pause" : "media-playback-start"; onClicked: sky.radarPlaying = !sky.radarPlaying; enabled: sky.radarFrames.length > 1 }
+                PC3.ToolButton { icon.name: sky.radarPlaying ? "media-playback-pause" : "media-playback-start"; onClicked: sky.radarPlaying = !sky.radarPlaying
+                                 Accessible.name: sky.radarPlaying ? "Pause the radar loop" : "Play the radar loop"; PC3.ToolTip.text: Accessible.name; PC3.ToolTip.visible: hovered; enabled: sky.radarFrames.length > 1 }
                 PC3.ToolButton {
                     id: radarRefresh
+                    Accessible.name: "Fetch the latest radar frames"
                     icon.name: "view-refresh"; enabled: !sky.radarBusy; onClicked: sky.radarFetch(); PC3.ToolTip.text: "Fetch the latest frames"; PC3.ToolTip.visible: hovered
                     contentItem: Item { implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth
                         Kirigami.Icon { anchors.fill: parent; source: "view-refresh"; visible: !sky.radarBusy; enabled: radarRefresh.enabled }
                         PC3.BusyIndicator { anchors.centerIn: parent; width: Kirigami.Units.gridUnit * 1.2; height: width; visible: sky.radarBusy; running: visible && sky.radarOpen } }
                 }
-                PC3.ToolButton { icon.name: "window-close"; onClicked: sky.radarOpen = false }
+                PC3.ToolButton { icon.name: "window-close"; onClicked: sky.radarOpen = false; Accessible.name: "Close the radar"; PC3.ToolTip.text: Accessible.name; PC3.ToolTip.visible: hovered }
             }
             Item {
                 Layout.fillWidth: true
@@ -303,6 +306,7 @@ ColumnLayout {
                 // the spinner turns on the button itself while the fetch runs, like the Events tab's: nothing in the row moves
                 PC3.ToolButton {
                     id: skyRefresh
+                    Accessible.name: "Fetch the weather again"
                     icon.name: "view-refresh"; enabled: !sky.busy; onClicked: sky.refresh(true, true); PC3.ToolTip.text: "Fetch again from the sources (Open-Meteo, SWPC)"; PC3.ToolTip.visible: hovered
                     contentItem: Item { implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth
                         Kirigami.Icon { anchors.fill: parent; source: "view-refresh"; visible: !sky.busy; enabled: skyRefresh.enabled }

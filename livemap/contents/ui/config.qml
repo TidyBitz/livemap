@@ -524,6 +524,11 @@ RowLayout {
         QQC2.ToolTip.text: dot.worst === "busy" ? "Downloading this layer's data, or checking its sources" : dot.worst === "off" ? "Off" : dot.worst === "warn" ? "Some of the sources are not answering, or a download failed" : dot.worst === "error" ? "None of the sources are working" : dot.worst === "ok" ? "Every source working" : "Not checked yet"
         QQC2.ToolTip.visible: dotArea.containsMouse
         MouseArea { id: dotArea; anchors.fill: parent; hoverEnabled: true }
+        // the colour is the quick read; the words are for a screen reader (and anyone who cannot tell the colours apart)
+        Accessible.role: Accessible.StaticText
+        Accessible.name: dot.worst === "ok" ? "Sources working" : dot.worst === "warn" ? "Some sources not answering" : dot.worst === "error" ? "No source answering"
+                       : dot.worst === "busy" ? "Downloading or checking" : "Off"
+        Accessible.description: QQC2.ToolTip.text
     }
     // The sections, in the order they appear in the file; the sidebar lists them by group.
     property var sections: []
@@ -1192,8 +1197,8 @@ RowLayout {
                     readonly property var tile: modelData.tile || form.tileFor(modelData.base)
                     width: Kirigami.Units.gridUnit * 6; height: Kirigami.Units.gridUnit * 3.5
                     radius: Kirigami.Units.smallSpacing
-                    border.width: current ? 2 : 1
-                    border.color: current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
+                    border.width: current || activeFocus ? 2 : 1
+                    border.color: activeFocus ? Kirigami.Theme.focusColor : current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
                     color: swatch.tile.ocean
                     clip: true
                     // the same small map in every tile, in this style's colours (StyleTile.qml)
@@ -1237,6 +1242,12 @@ RowLayout {
                         color: "#ffffff"
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: form.applyStyle(swatch.modelData.id) }
+                    // reachable by keyboard: Tab to a tile, Space or Return applies it; the focus ring is the border
+                    activeFocusOnTab: true
+                    Keys.onPressed: function (event) { if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { form.applyStyle(swatch.modelData.id); event.accepted = true; } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: swatch.modelData.name + (swatch.current ? ", current style" : "") + (swatch.recommended ? ", recommended" : "")
+                    Accessible.onPressAction: form.applyStyle(swatch.modelData.id)
                     QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)") + (swatch.recommended ? " \u00b7 recommended" : ""); QQC2.ToolTip.visible: hoverArea.containsMouse && !starHover.containsMouse
                     MouseArea { id: hoverArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 }
