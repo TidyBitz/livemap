@@ -674,8 +674,10 @@ def fetch_json(url, timeout=6, limit=MAX_BODY, headers=None, what=""):
 def safe_xml(text):
     """XML from the network goes through the stdlib parser, which is not hardened against entity expansion
     ("billion laughs"); a feed never needs a DOCTYPE or entities, so any is refused outright."""
-    head = text[:4096] if isinstance(text, str) else text[:4096].decode("latin-1", "replace")
-    if re.search(r"<!(DOCTYPE|ENTITY)", head, re.I):
+    # the whole text, not its head: a declaration after 4 KB of comment used to pass (bodies are capped, and a
+    # regex over a few MB is milliseconds)
+    whole = text if isinstance(text, str) else text.decode("latin-1", "replace")
+    if re.search(r"<!(DOCTYPE|ENTITY)", whole, re.I):
         raise ValueError("XML with a DOCTYPE or entity declarations is not accepted")
     return text
 

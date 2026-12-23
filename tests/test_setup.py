@@ -25,3 +25,15 @@ def test_unknown_names_are_ignored(monkeypatch):
     monkeypatch.setattr(setup, "missing", lambda w: True)
     monkeypatch.setattr(setup, "running", lambda: set())
     assert setup.needed(["hires", "nonsense"], {"first": 1}) == []
+
+
+def test_a_dead_run_releases_the_lock_and_a_live_one_keeps_it(data_dir):
+    import os
+    import time
+    from livemap_helper import setup
+    setup.write_state({"running": ["maps"], "running_since": time.time(), "running_pid": os.getpid()})
+    assert setup.running() == {"maps"}
+    setup.write_state({"running": ["maps"], "running_since": time.time(), "running_pid": 2 ** 22 + 12345})   # no such process
+    assert setup.running() == set()
+    setup.write_state({"running": ["maps"], "running_since": time.time() - 3700, "running_pid": os.getpid()})  # silent an hour
+    assert setup.running() == set()

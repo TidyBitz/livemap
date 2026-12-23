@@ -71,3 +71,13 @@ def test_a_short_geoip_file_counts_as_missing(data_dir):
     pytest.importorskip("maxminddb")
     common.GEOIP.write_bytes(b"\0" * 100)
     assert setup.missing("geoip")
+
+
+def test_safe_xml_reads_the_whole_text():
+    comment = "<!-- " + "x" * 5000 + " -->"
+    bad = comment + '<!DOCTYPE a [<!ENTITY e "eeee">]><a>&e;</a>'
+    with pytest.raises(ValueError):
+        common.safe_xml(bad)
+    with pytest.raises(ValueError):
+        common.safe_xml(bad.encode())
+    assert common.safe_xml(comment + "<a/>") == comment + "<a/>"

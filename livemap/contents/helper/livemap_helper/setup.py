@@ -16,6 +16,7 @@ command reads `running` to say "downloading now" beside the source.
 import argparse
 import contextlib
 import json
+import os
 import sys
 import time
 
@@ -44,9 +45,24 @@ def write_state(s):
     tmp.replace(STATE)
 
 
+def _alive(pid):
+    """Whether a process with this pid exists (Linux: /proc). A pid of 0 or an unreadable /proc counts as alive, so an
+    odd system falls back to the time limit alone."""
+    if not pid:
+        return True
+    try:
+        return os.path.exists("/proc/%d" % int(pid))
+    except (ValueError, OSError):
+        return True
+
+
 def running():
-    """What is being downloaded right now, as a set (a run older than an hour is a dead one)."""
+    """What is being downloaded right now, as a set. The state carries the pid of the run and the time of its last
+    heartbeat (refreshed per item): a run whose process is gone, or silent for an hour, is a dead one. The pid is what
+    lets a long infrastructure sweep keep its lock, and a run killed with plasmashell release it at once."""
     s = read_state()
+    if not _alive(s.get("running_pid")):
+        return set()
     if time.time() - float(s.get("running_since") or 0) > 3600:
         return set()
     return set(s.get("running") or [])
@@ -136,11 +152,12 @@ def cmd_setup(args):
     if not state.get("first"):
         state["first"] = time.time()
     done, failed = [], {}
-    state["running"] = list(todo); state["running_since"] = time.time()   # the whole queue spins, not just the one transferring
+    state["running"] = list(todo); state["running_since"] = time.time(); state["running_pid"] = os.getpid()   # the whole queue spins, not just the one transferring
     write_state(state)
     for w in todo:
         state.setdefault("tried", {})[w] = time.time()
         state["running"] = [x for x in todo if x not in done and x not in failed]
+        state["running_since"] = time.time()                 # the heartbeat: each item starts the hour afresh
         write_state(state)
         t0 = time.time()
         try:
