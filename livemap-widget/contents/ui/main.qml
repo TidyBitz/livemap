@@ -190,9 +190,17 @@ PlasmoidItem {
     function isNew(it) { return !it.pin && !it.future && !it.nonew && root.nowSec - (it.seen || it.when) < root.newSeconds }
     function isSoon(it) { return !!it.future && it.when - root.nowSec < 3600 && it.when - root.nowSec > -1800 }
     readonly property var kindOrder: ({ tsunami: 0, alert: 1, maritime: 2, launch: 3, storm: 4, flood: 5, volcano: 6, quake: 7, fire: 8, sat: 9 })
+    // The list's model is a JS array, and a new array tears every delegate down and sends the scroll to the top.
+    // So the sort must not read the clock (which ticks every 30 s): what it needs from it - which launches are inside
+    // their last hour - comes through this string, which the clock re-evaluates but which only changes value when a
+    // launch enters or leaves that hour. Everything else that follows the clock (NEW badges, "in 12 min") lives in
+    // the delegates, where a change repaints a label instead of rebuilding the list.
+    readonly property string soonKeys: (range > 0 ? pastItems : items).filter(isSoon).map(function (it) { return it.key || it.title; }).join("|")
     readonly property var shown: (function () {
         var list = (range > 0 ? pastItems : items).filter(function (it) { return wanted(it.kind); });
         var mode = sortMode;
+        var soon = {};
+        soonKeys.split("|").forEach(function (k) { if (k) soon[k] = true; });
         // "newest" and "oldest" are the event's own clock (a quake reported late sits at its hour, with its NEW
         // badge for having just arrived); the secondary order elsewhere is news - when this computer first saw the
         // event or its latest change, the helper's `updated`. Upcoming launches go after the past events, soonest
@@ -201,7 +209,7 @@ PlasmoidItem {
         list.sort(function (a, b) {
             // whatever the order, a launch inside its last hour goes to the very top; the pinned satellites,
             // in orbit for years and never news, go last
-            var sa = isSoon(a) ? 0 : a.pin ? 2 : 1, sb = isSoon(b) ? 0 : b.pin ? 2 : 1;
+            var sa = soon[a.key || a.title] ? 0 : a.pin ? 2 : 1, sb = soon[b.key || b.title] ? 0 : b.pin ? 2 : 1;
             if (sa !== sb) return sa - sb;
             if (mode === 1) { if ((b.level || 0) !== (a.level || 0)) return (b.level || 0) - (a.level || 0); return news(b) - news(a); }
             if (mode === 2) { var ka = kindOrder[a.kind] || 9, kb = kindOrder[b.kind] || 9; if (ka !== kb) return ka - kb; return news(b) - news(a); }
@@ -271,7 +279,8 @@ PlasmoidItem {
             // a kind the map shows keeps its header even with nothing to list, saying none (or that its source is down)
             if (list.length === 0 && !hidden[kind] && !(wanted(kind) && layers !== null && layerOf[kind] && layers.indexOf(layerOf[kind]) >= 0)) continue;
             var open = list.length > 0 && !closed[kind];
-            out.push({ head: true, kind: kind, count: hidden[kind] || list.length, hidden: !!hidden[kind] && list.length === 0, fact: kindFact(kind, list), open: open });
+            // the header's fact ("next in 3 h", "4 in the past day") reads the clock, so the header computes it itself
+            out.push({ head: true, kind: kind, count: hidden[kind] || list.length, hidden: !!hidden[kind] && list.length === 0, items: list, open: open });
             if (open && kind === "alert" && alertStrip.rows && alertStrip.rows.length > 0) out.push({ strip: true, kind: "alert", key: "strip:alert" });
             if (open) out = out.concat(list);
         }
@@ -494,7 +503,10 @@ PlasmoidItem {
             id: bubbleBody
             readonly property var it: root.bubbleItem
             readonly property var facts: it.facts || []
-            readonly property string picture: root.previewMode >= 2 ? (it.image || "") : ""
+            // only the helper's own copy (a file:// path) is shown: plasmashell never fetches from the internet itself.
+            // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
+            readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
+            readonly property bool pictureComing: root.previewMode >= 2 && !!it.image && picture === ""
             width: Kirigami.Units.gridUnit * 22
             height: implicitHeight                     // the dialog takes the item's size, and a layout does not size itself
             spacing: Kirigami.Units.smallSpacing
@@ -519,19 +531,15 @@ PlasmoidItem {
                 cache: true
                 sourceSize.width: Kirigami.Units.gridUnit * 44
                 PC3.BusyIndicator { anchors.centerIn: parent; visible: picture.status === Image.Loading; running: visible && bubble.visible }
-                // a picture the helper has not fetched yet (it fetches a few per feed run and hands over files) is loaded from
-                // the source directly; past ten seconds say so, so a spinner is never the whole story
-                Timer { id: slow; interval: 10000; running: picture.status === Image.Loading; onTriggered: slowNote.visible = true }
-                onStatusChanged: if (status !== Image.Loading) slowNote.visible = false
             }
+            PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
             PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
                         // a photo from Commons links to its file page (the licence asks for the credit; the page has the rest)
                         textFormat: bubbleBody.it.picture_url ? Text.StyledText : Text.PlainText
                         text: bubbleBody.it.picture_url ? "<a href=\"" + bubbleBody.it.picture_url + "\" style=\"color:" + Kirigami.Theme.linkColor + "\">" + (bubbleBody.it.picture_note || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</a>" : (bubbleBody.it.picture_note || "")
-                        onLinkActivated: function (link) { Qt.openUrlExternally(link) }
+                        onLinkActivated: function (link) { root.openWeb(link) }
                         HoverHandler { cursorShape: bubbleBody.it.picture_url ? Qt.PointingHandCursor : Qt.ArrowCursor } }
-            PC3.Label { id: slowNote; visible: false; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        text: "Still loading from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1") + "\u2026 the helper will keep a copy for next time" }
             PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: Kirigami.Theme.smallFont.pointSize }
             GridLayout {
                 Layout.fillWidth: true
@@ -825,7 +833,8 @@ PlasmoidItem {
                             PC3.Label { visible: root.kindIconUrl(modelData.kind) === ""; text: root.kindIcon[modelData.kind] || "•"; Layout.preferredWidth: Kirigami.Units.gridUnit * 1.2; horizontalAlignment: Text.AlignHCenter; opacity: 0.8 }
                             PC3.Label { text: root.kindPlural[modelData.kind] || modelData.kind; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize }
                             PC3.Label { Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize; horizontalAlignment: Text.AlignRight
-                                        text: modelData.hidden ? "off on the map \u00b7 " + modelData.count + " hidden" : modelData.count + (modelData.fact ? " \u00b7 " + modelData.fact : "") }
+                                        readonly property string fact: root.kindFact(modelData.kind, modelData.items || [])
+                                        text: modelData.hidden ? "off on the map \u00b7 " + modelData.count + " hidden" : modelData.count + (fact ? " \u00b7 " + fact : "") }
                             PC3.Label {                              // when the source was last read; orange when stale or failing
                                 readonly property bool stale: root.kindStale(modelData.kind)
                                 text: root.kindStamp(modelData.kind)
