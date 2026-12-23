@@ -644,23 +644,20 @@ PlasmoidItem {
                     id: eventsHeader
                     Layout.fillWidth: true
                     PC3.Label { text: root.shown.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
-                    PC3.ComboBox {                            // the groups already sort by kind; "By kind" (2) reads as newest first
-                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
+                    FitCombo {                            // the groups already sort by kind; "By kind" (2) reads as newest first
                         Layout.fillWidth: true
                         model: ["Newest first", "Oldest first", "Most severe first", "Soonest launch first"]
                         currentIndex: root.sortMode === 4 ? 1 : root.sortMode === 1 ? 2 : root.sortMode === 3 ? 3 : 0
                         onActivated: function (i) { Plasmoid.configuration.SortMode = [0, 4, 1, 3][i] }
                     }
-                    PC3.ComboBox {                            // which kinds: what the map shows (its Show switches), or every kind
-                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
+                    FitCombo {                            // which kinds: what the map shows (its Show switches), or every kind
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 7.5
                         model: ["On the map", "All events"]
                         currentIndex: Plasmoid.configuration.FollowMap ? 0 : 1
                         onActivated: function (i) { Plasmoid.configuration.FollowMap = i === 0 }
                         PC3.ToolTip.text: "On the map: only the kinds the wallpaper has switched on. All events: every kind, whatever the map shows."; PC3.ToolTip.visible: hovered
                     }
-                    PC3.ComboBox {
-                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
+                    FitCombo {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8
                         model: ["On the map now", "Past 24 hours", "Past 7 days", "Past 30 days", "Custom dates\u2026"]
                         currentIndex: root.range
@@ -1087,8 +1084,7 @@ PlasmoidItem {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
-                    PC3.ComboBox {
-                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
+                    FitCombo {
                         Layout.fillWidth: true
                         model: liveTab.choices.map(function (c) { return c.title })
                         currentIndex: Math.min(liveTab.chosen, liveTab.choices.length - 1)
@@ -1259,8 +1255,7 @@ PlasmoidItem {
                         onToggled: root.setMode(checked ? "--full on --full-hours " + [0, 1, 4, 8][fullHours.currentIndex] : "--full off")
                         PC3.ToolTip.text: "Ignore the wallpaper's on-battery policy and its load guard for a while"; PC3.ToolTip.visible: hovered
                     }
-                    PC3.ComboBox {
-                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
+                    FitCombo {
                         id: fullHours
                         model: ["until switched off", "for 1 hour", "for 4 hours", "for 8 hours"]
                         currentIndex: 1
@@ -1360,8 +1355,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     PC3.Label { text: "Preview on hover" }
                     Item { Layout.fillWidth: true }
-                    PC3.ComboBox {
-                        implicitContentWidthPolicy: PC3.ComboBox.WidestText
+                    FitCombo {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                         model: ["Off", "Details", "Details and pictures"]
                         currentIndex: root.previewMode

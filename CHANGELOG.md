@@ -38,8 +38,8 @@ release notes written at the time; their dates are the day the version was hande
   one-colour looks (Matrix, Amber Terminal, Blueprint, Ultraviolet, Obsidian & Gold) and the light pair keep theirs.
 
 ### Fixed
-- Widget: the six "binding loop" warnings at start are gone - the combo boxes size from their widest entry instead of
-  from a content item that sized from the box.
+- Widget: the "binding loop" warnings at start are gone - every combo box sizes itself from its widest entry,
+  measured once (FitCombo.qml), in place of Plasma's own binding that loops.
 - The corner notice no longer repeats "building the imagery" while the toast in the middle of the screen says the
   same; every rebuild (a new style, a resize, log-in) had restarted its 90 seconds. Only a failed build reaches
   the corner now, and it fades like everything else there.
