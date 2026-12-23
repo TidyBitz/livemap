@@ -96,7 +96,11 @@ WallpaperItem {
                 return;
             }
             var done = r.done || [], failed = Object.keys(r.failed || {});
-            console.warn("livemap setup: fetched", JSON.stringify(done), "failed", JSON.stringify(r.failed || {}));
+            // the helper's own per-item lines go to its stderr, which Plasma hands to us, not to the journal: so the
+            // times are said here, where `journalctl --user -b | grep "setup:"` finds them
+            var took = r.took || {}, words = [];
+            for (var w in took) words.push(w + " " + Math.floor(took[w] / 60) + ":" + ("0" + (took[w] % 60)).slice(-2));
+            console.warn("livemap setup: fetched", JSON.stringify(done), "failed", JSON.stringify(r.failed || {}), "took", words.join(", ") || "-");
             root.setupLanded(done);
             root.setupPending = [];
             root.setupNote = failed.length > 0 ? "Could not download " + root.setupNames(failed) + " (no network?) - tried again later; Settings > Status has Update" : "";
