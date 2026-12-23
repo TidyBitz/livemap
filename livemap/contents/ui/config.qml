@@ -524,6 +524,11 @@ RowLayout {
         QQC2.ToolTip.text: dot.worst === "busy" ? "Downloading this layer's data, or checking its sources" : dot.worst === "off" ? "Off" : dot.worst === "warn" ? "Some of the sources are not answering, or a download failed" : dot.worst === "error" ? "None of the sources are working" : dot.worst === "ok" ? "Every source working" : "Not checked yet"
         QQC2.ToolTip.visible: dotArea.containsMouse
         MouseArea { id: dotArea; anchors.fill: parent; hoverEnabled: true }
+        // the colour is the quick read; the words are for a screen reader (and anyone who cannot tell the colours apart)
+        Accessible.role: Accessible.StaticText
+        Accessible.name: dot.worst === "ok" ? "Sources working" : dot.worst === "warn" ? "Some sources not answering" : dot.worst === "error" ? "No source answering"
+                       : dot.worst === "busy" ? "Downloading or checking" : "Off"
+        Accessible.description: QQC2.ToolTip.text
     }
     // The sections, in the order they appear in the file; the sidebar lists them by group.
     property var sections: []
@@ -844,9 +849,11 @@ RowLayout {
     }
     readonly property bool styleModified: styleLoaded && styleSig !== styleFileSig
     function styleCmd(words) { return "python3 '" + widgetHelper + "' styles " + words + " # " + Date.now(); }
+    // every value that reaches the shell - names, paths and style ids alike - goes through this; a style id is a file's
+    // stem from a folder the user can drop files into
     function quoted(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'"; }
     function snapshot(id, name) {           // everything a style can hold, as the page has it now
-        styleExec.connectSource(styleCmd("save --id " + id + " --name " + quoted(name) + " --includes 7 --values " + Qt.btoa(JSON.stringify(collectValues(["base", "look", "layers"])))));
+        styleExec.connectSource(styleCmd("save --id " + quoted(id) + " --name " + quoted(name) + " --includes 7 --values " + Qt.btoa(JSON.stringify(collectValues(["base", "look", "layers"])))));
     }
     function styleName(id) { var s = styleList.find(function (x) { return x.id === id; }); return s ? s.name : id; }
     function applyValues(values) {          // write a style's values into the controls, only the included buckets
@@ -855,11 +862,11 @@ RowLayout {
     }
     function applyStyle(id) {
         if (id.indexOf("history:") !== 0) snapshot("user:previous", "Before " + styleName(id));   // dated, the last 20 kept
-        styleExec.connectSource(styleCmd("read --id " + id + " --name apply"));
+        styleExec.connectSource(styleCmd("read --id " + quoted(id) + " --name apply"));
     }
-    function loadStyle(id) { styleExec.connectSource(styleCmd("read --id " + id)); }
+    function loadStyle(id) { styleExec.connectSource(styleCmd("read --id " + quoted(id))); }
     function saveStyle(id, name) {
-        styleExec.connectSource(styleCmd("save --id " + id + " --name " + quoted(name) + " --includes " + cfg_StyleIncludes
+        styleExec.connectSource(styleCmd("save --id " + quoted(id) + " --name " + quoted(name) + " --includes " + cfg_StyleIncludes
                                          + " --values " + Qt.btoa(JSON.stringify(collectValues(includedBuckets)))));
     }
     Exec {
@@ -1190,8 +1197,8 @@ RowLayout {
                     readonly property var tile: modelData.tile || form.tileFor(modelData.base)
                     width: Kirigami.Units.gridUnit * 6; height: Kirigami.Units.gridUnit * 3.5
                     radius: Kirigami.Units.smallSpacing
-                    border.width: current ? 2 : 1
-                    border.color: current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
+                    border.width: current || activeFocus ? 2 : 1
+                    border.color: activeFocus ? Kirigami.Theme.focusColor : current ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.25)
                     color: swatch.tile.ocean
                     clip: true
                     // the same small map in every tile, in this style's colours (StyleTile.qml)
@@ -1235,6 +1242,12 @@ RowLayout {
                         color: "#ffffff"
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: form.applyStyle(swatch.modelData.id) }
+                    // reachable by keyboard: Tab to a tile, Space or Return applies it; the focus ring is the border
+                    activeFocusOnTab: true
+                    Keys.onPressed: function (event) { if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { form.applyStyle(swatch.modelData.id); event.accepted = true; } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: swatch.modelData.name + (swatch.current ? ", current style" : "") + (swatch.recommended ? ", recommended" : "")
+                    Accessible.onPressAction: form.applyStyle(swatch.modelData.id)
                     QQC2.ToolTip.text: swatch.modelData.name + (swatch.modelData.builtin ? " (built in)" : " (yours)") + (swatch.recommended ? " \u00b7 recommended" : ""); QQC2.ToolTip.visible: hoverArea.containsMouse && !starHover.containsMouse
                     MouseArea { id: hoverArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 }
@@ -1267,7 +1280,7 @@ RowLayout {
                     QQC2.MenuItem { text: "Back to the original settings (before styles)"; enabled: form.hasOriginal; onTriggered: form.applyStyle("user:original") }
                     QQC2.MenuItem { text: "Export this style…"; enabled: form.styleLoaded; onTriggered: exportDialog.open() }
                     QQC2.MenuItem { text: "Import a style…"; onTriggered: importDialog.open() }
-                    QQC2.MenuItem { text: "Delete " + form.styleFileName; enabled: !form.styleIsBuiltin && form.cfg_StyleName !== "user:original"; onTriggered: styleExec.connectSource(form.styleCmd("delete --id " + form.cfg_StyleName)) }
+                    QQC2.MenuItem { text: "Delete " + form.styleFileName; enabled: !form.styleIsBuiltin && form.cfg_StyleName !== "user:original"; onTriggered: styleExec.connectSource(form.styleCmd("delete --id " + form.quoted(form.cfg_StyleName))) }
                     QQC2.MenuItem { text: "Open the styles folder"; enabled: form.styleDir !== ""; onTriggered: Qt.openUrlExternally("file://" + form.styleDir) }
                 }
             }
@@ -2943,7 +2956,7 @@ RowLayout {
         fileMode: FileDialog.SaveFile
         defaultSuffix: "json"
         nameFilters: ["Live World Map styles (*.json)"]
-        onAccepted: styleExec.connectSource(form.styleCmd("export --id " + form.cfg_StyleName + " --path " + form.quoted(String(selectedFile).replace(/^file:\/\//, ""))))
+        onAccepted: styleExec.connectSource(form.styleCmd("export --id " + form.quoted(form.cfg_StyleName) + " --path " + form.quoted(String(selectedFile).replace(/^file:\/\//, ""))))
     }
     FileDialog {
         id: importDialog
