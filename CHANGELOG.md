@@ -23,8 +23,29 @@ release notes written at the time; their dates are the day the version was hande
   11 m. README, SECURITY.md and the settings say what goes where; the coordinates go out at about a kilometre.
 - README and PUBLISHING said seven styles; fifteen ship, and a test counts them. `livemap.sh` said script 0.46.
 
+- The widget's event list was rebuilt twice a minute while open (the clock fed the sort), tearing every row down
+  and sending the scroll to the top; the clock stays out of the model now.
+- The widget showed pictures by fetching them from the internet inside plasmashell when the helper had not yet;
+  only the helper's own copies are shown, with a line saying one is on its way.
+- Style ids went into shell commands unquoted (a file dropped into the styles folder with `;` in its name would
+  have run); every id is quoted and only slug-named files are styles.
+- `safe_xml` checked the first 4 KB only. `livemap.sh` hard-coded one install path (the "files landed" check was
+  skipped under `XDG_DATA_HOME`) and kept files deleted upstream; it said "script 0.46"; its Pillow line said
+  only cloud stitching was affected.
+- `docs/COVERAGE.md` lacked three sources and a sentence still said flood warnings and volcano alert levels were
+  US only; it is generated and tested now, the sentence derived from the sources.
+- The setup lock died after an hour even while a long download ran, and outlived a run killed with plasmashell;
+  it carries a pid and a heartbeat now. Group headers mark satellites stale only after 36 h and launches after 3 h.
+
 ### Added
+- Every helper command has a deadline (two minutes; an hour for the downloads) after which it ends itself with a
+  word, and the wallpaper drops a run that never answered - a stuck command no longer lives on for good.
+- Screen readers: every icon-only button in the widget has a name, the settings' health dots say their state in
+  words, and the style tiles can be reached with Tab and applied with Space.
 - `ROADMAP.md`: the audit's findings as a ranked checklist, with evidence and the check that closes each.
+- Tests: 198 (from 92) - every layer command against garbage bodies, the setup queue, downloads, styles, the
+  watchdog, the widget's config writer, the parser; no test can open a socket; version checks cover
+  `runningVersion`, `VERSION_SCRIPT` and a dated changelog heading.
 
 ## 0.57 - 2026-12-22
 

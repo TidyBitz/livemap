@@ -27,6 +27,19 @@ def data_dir():
     yield d
 
 
+@pytest.fixture(autouse=True)
+def no_sockets(monkeypatch):
+    """No test opens a socket, whether or not it asked for no_network: the helper's own urlopen calls (celestrak,
+    tsunami.gov) bypass _http, and a test that reached them once would be slow, flaky and a leak."""
+    import socket
+
+    def refused(*a, **k):
+        raise OSError("no network in tests (socket blocked by conftest)")
+    monkeypatch.setattr(socket.socket, "connect", refused)
+    monkeypatch.setattr(socket, "create_connection", refused)
+    monkeypatch.setattr(socket, "getaddrinfo", refused)
+
+
 @pytest.fixture
 def no_network(monkeypatch):
     """Every HTTP call raises unless the test registered a response: serve(url_substring, text | bytes | Path)."""

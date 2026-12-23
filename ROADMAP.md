@@ -87,7 +87,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
 
 ## 2. Should fix (next release or two)
 
-- [ ] **Style ids reach the shell unquoted.** `config.qml:858,860` `"read --id " + id`, `:1270` `"delete --id " +
+- [x] **Style ids reach the shell unquoted.** `config.qml:858,860` `"read --id " + id`, `:1270` `"delete --id " +
   form.cfg_StyleName`, `:2946` export; `styleCmd` (`:846`) concatenates raw while `quoted()` (`:847`) exists and is
   used for names and paths. Ids are `"user:" + p.stem` for any `*.json` in the styles folder (`styles.py:238`), a
   folder the UI opens for the user (`config.qml:1271`); `_slug` (`:77-79`) runs only on save/import. A dropped file
@@ -96,20 +96,20 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   **Done when:** every id goes through `quoted()` and `list_styles` drops stems not matching `[a-z0-9-]+`; test: a file
   `x;touch pwned.json` dropped in the folder, selected — no `pwned` appears.
 
-- [ ] **The widget list is rebuilt every 30 s while in front.** `livemap-widget/contents/ui/main.qml:185-188` Timer sets
+- [x] **The widget list is rebuilt every 30 s while in front.** *(needs your test: scroll, wait a minute, the position holds)* `livemap-widget/contents/ui/main.qml:185-188` Timer sets
   `nowSec`; `:191 isSoon()` reads it inside the sort of `shown` (`:193-214`); `rows` (`:256-279`) reads it via
   `kindFact` (`:238,:243`); `:719 model: root.rows` — a new JS array means every delegate is destroyed and recreated and
   the scroll position is lost (the comment at `:722-724` says so). **Done when:** scrolling the Events list and waiting
   60 s keeps the position; `rows` is rebuilt only when items or filters change (evaluate `isSoon` in the delegate or
   use a `nowSec`-free sort key). Desktop verification only.
 
-- [ ] **Pictures are fetched from the internet inside plasmashell.** widget `main.qml:497` `picture: previewMode >= 2
+- [x] **Pictures are fetched from the internet inside plasmashell.** widget `main.qml:497` `picture: previewMode >= 2
   ? it.image : ""`, `:516` `source: bubbleBody.picture`, `:519 cache: true`, `:521-522` "loaded from the source
   directly" for pictures the helper has not fetched yet (`feed.py:302-314` budget). `sourceSize` bounds the decode,
   not the download. URLs come from the helper's own sources, not feed text. **Done when:** `picture` is set only for
   `file://` paths and the bubble says "fetching…" otherwise.
 
-- [ ] **No overlap guard on helper runs; a hung command is never reaped.** `QuakeLayer.qml:112-120` and the eleven
+- [x] **No overlap guard on helper runs; a hung command is never reaped.** `QuakeLayer.qml:112-120` and the eleven
   other layers refresh on timers with no busy check (grep `busy|exec.running` = 0 hits; `Exec.qml:20` counts `running`
   but nothing reads it); `Exec.qml:30-38` destroys a DataSource only in `onNewData`. Every HTTP call has a socket
   timeout (`common.py:622` 6 s … `infra.py:120` 200 s) but no command has a process deadline except `status`
@@ -117,13 +117,13 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   for every command and `Exec.qml` drops a source older than that; `pgrep -c livemap-helper` never exceeds the layer
   count.
 
-- [ ] **`safe_xml` only looks at the first 4 KB.** `common.py:677-679` `head = text[:4096]`. **Evidence:** 5 000 chars
+- [x] **`safe_xml` only looks at the first 4 KB.** `common.py:677-679` `head = text[:4096]`. **Evidence:** 5 000 chars
   of comment then `<!DOCTYPE … <!ENTITY …>` passed and the entity expanded (callers `storms.py:136,195`, `vaac.py:42`,
   `tsunami.py:47`, `warnings.py:196`, `volcanoes.py:27`). Residual risk is low: libexpat ≥ 2.4 stops amplification
   (verified) and ElementTree never fetches external entities. **Done when:** the check runs over the whole text; a test
   with 5 KB of comment + DOCTYPE expects `ValueError`.
 
-- [ ] **`livemap.sh` ignores `XDG_DATA_HOME` in one place and overlays installs.** `:31-33` and `:383` honour it,
+- [x] **`livemap.sh` ignores `XDG_DATA_HOME` in one place and overlays installs.** `:31-33` and `:383` honour it,
   `:357` `dest="$HOME/.local/share/plasma/…"` does not, so the "prove the files landed" fallback (`:357-359`) is
   silently skipped on such systems; `:359 cp -r "$folder/contents" "$dest/"` keeps files deleted upstream. **Done when:**
   one `PLASMA_DIR` is used in all three places, the copy clears `$dest/contents` first, `shellcheck livemap.sh` is
@@ -135,36 +135,36 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   the style tiles). **Done when:** `VERSION_SCRIPT` equals the package version and `check_versions()` compares it; the
   doctor line names the features that need Pillow.
 
-- [ ] **`docs/COVERAGE.md` is stale and one sentence is false.** `coverage --markdown | diff - docs/COVERAGE.md` → 12
+- [x] **`docs/COVERAGE.md` is stale and one sentence is false.** `coverage --markdown | diff - docs/COVERAGE.md` → 12
   lines (Maritime lacks MDAT-GoG/ReCAAP, Clouds lacks RainViewer, three rows missing); `coverage.py:111-113` hard-codes
   "official flood warnings are US only … volcano alert levels are US only" while the same table lists MeteoAlarm,
   ECCC, EA, GeoNet, JMA. **Done when:** the paragraph is derived from `sources.json` and `test_consistency` asserts
   `coverage_markdown() == docs/COVERAGE.md`.
 
-- [ ] **Version checks miss `runningVersion` and the changelog date.** `scripts/check.py:126` regex covers the log
+- [x] **Version checks miss `runningVersion` and the changelog date.** `scripts/check.py:126` regex covers the log
   strings (`main.qml:205,483`) but not `main.qml:44 runningVersion`, the value the Status page compares with the
   heartbeat; `check.py:133` matches `"## 0.57 "` by trailing space, `test_consistency.py:86` matches `"## 0.57"` — no
   date is enforced (the to-do note believed it was). **Done when:** both fail on a wrong `runningVersion` or an
   undated heading.
 
-- [ ] **The helper is 39 % covered; the newest code has no tests.** `coverage report`: `styles.py` 0/258, `borders.py`
+- [ ] **The helper is 39 % covered; the newest code has no tests.** *(0.58: 52 %, 198 tests; styles, setup queue, download, watchdog, feed gating, widget writer and garbage-in are covered; still under 40 %: borders 5 %, clouds 8 %, net 12 %, power 11 %, infra 19 %, widget 20 %, cli 21 %, fetch 26 %, live/status/storms/fires 38-39 %)* `coverage report`: `styles.py` 0/258, `borders.py`
   0/340, `cli.py` 0/134, `widget.py` 0/95, clouds 8 %, infra 9 %, power 11 %, setup 38 % (`test_setup.py` tests
   `needed()` only). Riskiest: style apply/reset (`BASE_KEYS`, colour-key completion, `tile_for`, `make_tiles`), the
   `cmd_setup` loop, frame cutting maths, Overpass band/retry, cloud shadow. **Done when:** no helper module under
   40 % and `styles.py`/`setup.py` have tests for apply-then-switch resets and the queue's done/failed/took bookkeeping.
 
-- [ ] **Parsers are tested on good bodies only.** 7 of 92 tests are negative paths; only `test_ukmto_odd_records…` and
+- [x] **Parsers are tested on good bodies only.** 7 of 92 tests are negative paths; only `test_ukmto_odd_records…` and
   `test_http_error…` feed malformed input to a `parse_*`. **Done when:** each `parse_*` has one "garbage in → `[]` plus
   a problem string, no exception" test (truncated JSON, HTML outage page, empty body).
 
-- [ ] **Accessibility: nothing is announced and the tiles cannot be reached by keyboard.** `grep Accessible` = 0 in both
+- [x] **Accessibility: nothing is announced and the tiles cannot be reached by keyboard.** *(needs your test with Orca or Tab through the style grid)* `grep Accessible` = 0 in both
   packages; icon-only buttons rely on tooltips (widget `main.qml:671,674,962-966,1093`), `SkyTab.qml:178` has neither
   text nor tooltip; `config.qml:514-526 HealthDot` is colour + hover tooltip; style tiles (`config.qml:1186-1217`) are
   `Rectangle` + `MouseArea`, no `activeFocusOnTab`. No document requires this; it is part of "polished KDE style".
   **Done when:** every icon-only button has `Accessible.name`, `HealthDot` an `Accessible.description` with the state
   word, tiles are `AbstractButton`s focusable by Tab; checked with Orca or `QT_ACCESSIBILITY=1`.
 
-- [ ] **The setup "running" lock expires before a long run ends.** `setup.py:46-48` returns `set()` after 3 600 s;
+- [x] **The setup "running" lock expires before a long run ends.** `setup.py:46-48` returns `set()` after 3 600 s;
   `running_since` is set once (`:122`) and never refreshed. `main.qml:78-81` then reloads `InfraLayer` with no file
   (self-heals when the run ends); and a second `setup` can start the same job while the first still runs (the 6-hour
   `tried` stamp at `:76` limits this). **Done when:** the state carries the pid and `running()` checks `/proc/<pid>`;
@@ -200,7 +200,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   (`scripts/check.py:95-99` does catch root-level ones — verified). Unresolved ids and binding loops ship undetected
   (the six ComboBox loops lived through several releases). **Done when:** a headless QML load in CI, or qmllint with
   the Plasma import paths counted against a baseline, and the sanity test fails on a nested duplicate `property`.
-- [ ] **Network isolation in tests is opt-in.** `conftest.py:30 no_network` is requested by 15 of 92 tests; a socket
+- [x] **Network isolation in tests is opt-in.** `conftest.py:30 no_network` is requested by 15 of 92 tests; a socket
   spy over the whole suite recorded zero connection or DNS attempts, so nothing leaks today. **Done when:** the fixture
   is `autouse` (or `pytest-socket`).
 - [ ] **Deprecation warnings** (3 097): `passes.py:29`, `fires.py:449,465` `utcfromtimestamp`; `feed.py:386`
@@ -236,7 +236,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   `gibs_image` (`:234-235,:193-194`) decodes network bodies up to 300 MB; **GeoIP gunzip is unbounded** (`fetch.py:30-31`,
   a 300 MB gzip can expand to ~300 GB). NASA and db-ip over HTTPS, so theoretical. **Done when:** a numeric pixel
   limit, and the gunzip copy stops past 500 MB.
-- [ ] **Widget href not escaped.** widget `main.qml:530-531` builds `<a href="…">` from Commons' `descriptionurl` and
+- [x] **Widget href not escaped.** widget `main.qml:530-531` builds `<a href="…">` from Commons' `descriptionurl` and
   opens it raw; `clean()` strips `<>` but not `"`; `openWeb()` (`:180-181`) with its https check exists. **Done when:**
   the click goes through `openWeb()`.
 - [ ] **No top-level exception handler in the helper** (`cli.py:174-175`): tracebacks (paths, not values) go to the
