@@ -31,6 +31,17 @@ PlasmoidItem {
     property string version: ""
     property string problem: ""
     property bool busy: false
+    // The first answer after an install or a log-in can be a non-answer: the helper's files are being replaced under
+    // it, or the wallpaper has not written its first caches. For the widget's first minute that is "still loading",
+    // shown calmly and asked again in a few seconds - not a red "did not answer" in a new user's first ten seconds.
+    // After the minute, or on the second failure, the real message shows.
+    readonly property real bornAt: Date.now()
+    property int softRetries: 0
+    function softFail(message) {
+        if (Date.now() - bornAt < 60000 && softRetries < 3) { softRetries += 1; softRetry.restart(); return; }
+        problem = message;
+    }
+    Timer { id: softRetry; interval: 5000; onTriggered: root.refresh() }
     property var mode: ({})
     property int unread: 0
     property var checks: []                       // from `livemap-helper status`, for the Sources section of Map controls and the chips' dots
@@ -350,7 +361,7 @@ PlasmoidItem {
                     var pr = JSON.parse(data.stdout);
                     root.pastItems = pr.items || [];
                     root.historyFrom = pr.history_from || 0;
-                } catch (e) { root.problem = "The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop(); }
+                } catch (e) { root.softFail("The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop()); }
             } else if (source.indexOf('" feed ') >= 0) {
                 root.busy = false;
                 try {
@@ -371,7 +382,7 @@ PlasmoidItem {
                     root.nowSec = Date.now() / 1000;
                     root.alertCheck();
                 } catch (e) {
-                    root.problem = "The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop();
+                    root.softFail("The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop());
                 }
             } else if (source.indexOf('" mode ') >= 0) {
                 try { root.mode = JSON.parse(data.stdout); } catch (e) {}
@@ -710,11 +721,11 @@ PlasmoidItem {
                 // while the list is empty something must fill the tab's height, or the tab bar and the header row float
                 // mid-frame (a freshly added widget, still loading, looked broken); so the placeholder stays during loading
                 PlasmaExtras.PlaceholderMessage {
-                    readonly property bool loading: root.busy || root.pastBusy
+                    readonly property bool loading: root.busy || root.pastBusy || softRetry.running
                     visible: root.shown.length === 0 && root.hiddenKinds.length === 0 && root.problem === ""
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.maximumHeight: 1e9   // may take the whole tab (see the Sky tab)
                     iconName: loading ? "" : root.range > 0 ? "view-history" : "globe"
-                    text: loading ? "Syncing with the map\u2026" : root.range > 0 ? "Nothing in this range" : "No events yet"
+                    text: loading ? "Loading events\u2026" : root.range > 0 ? "Nothing in this range" : "No events yet"
                     explanation: loading ? "The wallpaper is fetching its map data and asking every source - a minute or two on the first start. This list fills in by itself; nothing to do."
                                          : root.range > 0 ? "The record starts when this version first ran and only holds what the feed has shown since."
                                                           : "Is the Live World Map wallpaper installed and running? The widget reads its caches."

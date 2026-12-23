@@ -3,6 +3,13 @@
 All notable changes to Live World Map. Newest first. Versions before 0.16 were reconstructed from the
 release notes written at the time; their dates are the day the version was handed over.
 
+## 0.59 - unreleased
+
+### Changed
+- Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's
+  first caches not yet written) shows as "Loading events…" with a spinner and is asked again a few seconds later,
+  up to three times; the red "The helper did not answer" is for after that.
+
 ## 0.58 - 2026-12-23
 
 **The audit's release blockers: ages right in every time zone, downloads that are checked, a first run that keeps its promise, a privacy sentence that is true.**
