@@ -1,0 +1,58 @@
+"""The maritime locator chart: drawn from the borders on disk, the incident as a bright pin, the window's other
+incidents as dots, cached by incident and neighbours, pruned."""
+import json
+
+import pytest
+
+from livemap_helper import charts
+
+PIL = pytest.importorskip("PIL")
+
+
+def _land_file():
+    # a crude Arabian peninsula and Iran, enough to show a coast around Hormuz
+    arabia = [[39, 20], [56, 26], [60, 22], [55, 17], [44, 12], [39, 20]]
+    iran = [[45, 39], [62, 37], [62, 25], [56, 26.5], [50, 30], [45, 39]]
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [arabia]}},
+        {"type": "Feature", "properties": {}, "geometry": {"type": "MultiPolygon", "coordinates": [[iran]]}}]}
+
+
+@pytest.fixture
+def land(data_dir, monkeypatch):
+    charts.BORDERS.mkdir(parents=True, exist_ok=True)
+    (charts.BORDERS / "ne_110m_admin_0_countries.geojson").write_text(json.dumps(_land_file()))
+    monkeypatch.setattr(charts, "_LAND", None)
+    return charts.BORDERS
+
+
+def test_chart_has_the_pin_the_dots_and_land(land):
+    it = {"id": "ukmto:1", "lat": 26.3, "lon": 56.4, "level": 2}
+    others = [{"id": "ukmto:2", "lat": 26.0, "lon": 56.9, "level": 3}, {"id": "ukmto:3", "lat": 25.6, "lon": 57.3, "level": 1},
+              {"id": "far", "lat": 5.0, "lon": 3.0, "level": 2}]                      # Gulf of Guinea: not on this chart
+    out = charts.maritime_chart(it, [it] + others, 7)
+    assert out and out.exists() and out.name.startswith("maritime-")
+    img = PIL.Image.open(out).convert("RGB")
+    assert img.size == (charts.W, charts.H)
+    px = img.load()
+    assert px[charts.W // 2, charts.H // 2] == charts.TONE[2]                       # the pin, in the attack colour
+    assert px[10, 10] == charts.LAND or px[10, 10] == charts.SEA                    # the corner is land or sea, never garbage
+    colours = {px[x, y] for x in range(0, charts.W, 3) for y in range(0, charts.H, 3)}
+    assert charts.LAND in colours and charts.SEA in colours                         # both drawn
+    # the same incident with the same neighbours reuses the file; a different window makes a new one
+    again = charts.maritime_chart(it, [it] + others, 7)
+    assert again == out
+    other = charts.maritime_chart(it, [it] + others[:1], 14)
+    assert other != out and other.exists()
+
+
+def test_no_land_file_means_no_chart(data_dir, monkeypatch):
+    monkeypatch.setattr(charts, "_LAND", None)
+    assert charts.maritime_chart({"id": "x", "lat": 0, "lon": 0, "level": 1}, [], 7) is None
+
+
+def test_old_charts_are_pruned(land):
+    it = {"id": "p", "lat": 26.3, "lon": 56.4, "level": 2}
+    for i in range(65):
+        charts.maritime_chart(dict(it, id="p%d" % i), [], 7)
+    assert len(list(charts.PICTURES.glob("maritime-*.png"))) <= 61

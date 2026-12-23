@@ -738,11 +738,21 @@ def cmd_feed(args):
             ships = ship_pictures([(it.get("imo"), it.get("vessel")) for it in shown if it.get("imo")])
         except Exception as e:                                 # noqa: BLE001
             ships, _ = {}, problems.append("ship pictures: %s" % e)
+        from .charts import maritime_chart
         for it in shown:
             what = it["type"] + (" \u00b7 vessel taken" if it.get("pirate_control") else "")
             photo = ships.get(re.sub(r"\D", "", str(it.get("imo") or "")))
             picture = {"image": photo["image"], "picture_note": "%s%s" % (("\u201c%s\u201d%s \u00b7 " % (it["vessel"], " (%s)" % photo["former"] if photo.get("former") else "")) if it.get("vessel") else "", photo.get("credit") or "Wikimedia Commons"),
                        "picture_url": photo.get("page") or ""} if photo else {}
+            if not picture:                                        # no ship to show: the locator chart, the week's incidents around this one
+                try:
+                    chart = maritime_chart(it, shown, max(1, days))
+                except Exception as e:                             # noqa: BLE001 - a chart is a nicety
+                    chart, _ = None, problems.append("maritime chart: %s" % e)
+                if chart:
+                    near = sum(1 for n in shown if n is not it and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7)
+                    picture = {"image": "file://" + str(chart), "picture_url": "",
+                               "picture_note": "The coast around the report, with the other %d incident%s of the last %d days nearby (the map's own window)" % (near, "" if near == 1 else "s", days)}
             items.append({"kind": "maritime", "when": it["when"], "title": "%s \u00b7 %s" % (what, it.get("place") or "at sea"),
                           "detail": ("%s \u00b7 MDAT-GoG" % (it.get("category") or "Gulf of Guinea")) if it.get("issuer") == "MDAT-GoG"
                                     else "%s%s \u00b7 %s %s" % (it.get("vessel_type") or "vessel", " \u00b7 %s pin" % it["pin"].lower() if it.get("pin") else (" \u00b7 %s" % it["category"] if it.get("category") else ""),

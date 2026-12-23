@@ -16,6 +16,10 @@ release notes written at the time; their dates are the day the version was hande
   to the NAVAREA conventions; the service was down, so it is marked unverified until a live run). A zone two sources
   describe is one zone with both named; one source down is a note on the Status page, never an empty map.
 
+- Maritime incidents get a picture: a locator chart drawn by the helper from the borders on disk - the coast around
+  the report, the incident as a bright pin, and every other incident of the map's own "last N days" window nearby
+  as a dot in its colour. Twenty-nine attacks in a week string through one strait; now the bubble shows it.
+
 ### Changed
 - Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's
   first caches not yet written) shows as "Loading events…" with a spinner and is asked again a few seconds later,
