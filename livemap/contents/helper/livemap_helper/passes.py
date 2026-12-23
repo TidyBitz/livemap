@@ -26,7 +26,7 @@ MIN_PEAK = 10                                 # degrees: a pass whose highest po
 def sun_position(t):
     """Sub-solar latitude and longitude at unix time t (the same formulas as geo.js's sun())."""
     import datetime
-    d = datetime.datetime.utcfromtimestamp(t)
+    d = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).replace(tzinfo=None)
     start = datetime.datetime(d.year, 1, 1)
     doy = (d - start).days + 1
     hours = d.hour + d.minute / 60 + d.second / 3600

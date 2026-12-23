@@ -382,7 +382,7 @@ def mostly_black(im, share=0.15):
     try:
         small = im.convert("L")
         small.thumbnail((64, 64))
-        px = list(small.getdata())
+        px = small.tobytes()                                      # one byte per pixel in "L"; getdata() goes in Pillow 14
         return bool(px) and sum(1 for v in px if v < 8) / len(px) > share
     except Exception:                                             # noqa: BLE001 - an odd mode: keep the picture
         return False

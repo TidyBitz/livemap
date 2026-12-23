@@ -158,6 +158,9 @@ def remember_events(kind, items, key_of, keep_hours, now=None, sig_of=None, rais
     Returns the combined list."""
     import time
     now = now if now is not None else time.time()
+    # six kinds, six processes, one file, read-modify-write: without a lock two landing in the same moment lose
+    # one kind's memory for a cycle (every storm "newly reported" again). The lock is held until the write below.
+    lock = _events_lock()
     try:
         mem = json.loads(EVENTS.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -271,13 +274,35 @@ def remember_events(kind, items, key_of, keep_hours, now=None, sig_of=None, rais
                      past=[], forecast=[], cone=[], dots=[], trail=old.get("trail") or [])
         out.append(ghost)
     try:
-        EVENTS.parent.mkdir(parents=True, exist_ok=True)
-        tmp = EVENTS.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps(mem), encoding="utf-8")
-        tmp.replace(EVENTS)
+        write_json(EVENTS, mem)
     except OSError:
         pass
+    finally:
+        _events_unlock(lock)
     return out
+
+
+def _events_lock():
+    """An advisory lock on events.lock beside events.json (fcntl; None where that is unavailable)."""
+    try:
+        import fcntl
+        EVENTS.parent.mkdir(parents=True, exist_ok=True)
+        f = open(EVENTS.with_suffix(".lock"), "w")
+        fcntl.flock(f, fcntl.LOCK_EX)
+        return f
+    except (ImportError, OSError):
+        return None
+
+
+def _events_unlock(f):
+    if f is None:
+        return
+    try:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_UN)
+    except (ImportError, OSError):
+        pass
+    f.close()
 
 
 def haversine_km(lat1, lon1, lat2, lon2):

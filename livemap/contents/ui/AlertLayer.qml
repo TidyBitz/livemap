@@ -112,7 +112,8 @@ Item {
             } catch (e) { overlay.note = "Air raid alerts: the helper did not answer properly"; }
         }
     }
-    function ask() { exec.connectSource("python3 '" + helper + "' air-alerts --regions --stale " + staleHours + (token !== "" ? " --token '" + token.replace(/'/g, "") + "'" : "") + " # " + Date.now()) }
+    // the token travels in the environment, not on the command line, so it is not in every user's `ps`
+    function ask() { exec.connectSource((token !== "" ? "LIVEMAP_ALERTS_TOKEN='" + token.replace(/'/g, "") + "' " : "") + "python3 '" + helper + "' air-alerts --regions --stale " + staleHours + " # " + Date.now()) }
     Timer {                                       // once a minute (the API allows 8-10; the mirror caches anyway), every three when saving
         interval: (overlay.slow ? 180 : 60) * 1000
         running: overlay.helper !== ""

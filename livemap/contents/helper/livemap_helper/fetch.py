@@ -97,7 +97,7 @@ def night_source():
 def make_lights():
     """lights.png for the whole-world view, from night.jpg (the wallpaper paints these at up to 4096 x 2048)."""
     from PIL import Image
-    Image.MAX_IMAGE_PIXELS = None
+    Image.MAX_IMAGE_PIXELS = PIXEL_LIMIT
     src = Image.open(DATA / "night.jpg").convert("RGB")
     if src.width > 4096:                          # the wallpaper paints the lights at up to 4096 x 2048
         src = src.resize((4096, 2048), Image.LANCZOS)
@@ -121,6 +121,8 @@ def cmd_make_lights(_args):
 # Each is written under frames/<key>/ as base.jpg (or base01..12.jpg for the seasonal set) plus night.jpg, the
 # key being the frame and the width in pixels, so the wallpaper only has to ask for the file.
 FRAMES = DATA / "frames"
+PIXEL_LIMIT = 21600 * 10800 + 1                      # the hi-res monthly set, the largest picture this code opens; Pillow's default (89 Mpx) is below the 5 400 px set's night-hires
+
 
 
 GIBS_WMS = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&FORMAT=image/jpeg"
@@ -135,6 +137,26 @@ SATELLITE_OF = {"VIIRS_NOAA21_CorrectedReflectance_TrueColor": "NOAA-21", "VIIRS
 
 
 GIBS_CHUNK = 2048                           # pixels per WMS request, each way
+
+
+FRAMES_KEEP = 3                                    # frame sets kept: the one being built and the newest others (a style switched back to)
+
+
+def prune_frames(keep="", limit=FRAMES_KEEP):
+    """Frame sets accumulate one folder (12 JPEGs, 15-25 MB at 5 120 px) per view, style and width ever used, and
+    nothing removed them; dragging the box ten times was a few hundred MB. Keep the set being built and the
+    newest `limit - 1` others, drop the rest - they are rebuilt on demand, as the Guide says."""
+    import shutil
+    try:
+        dirs = [d for d in FRAMES.iterdir() if d.is_dir() and d.name != keep]
+    except OSError:
+        return []
+    dirs.sort(key=lambda d: d.stat().st_mtime, reverse=True)
+    gone = []
+    for d in dirs[max(0, limit - 1):]:
+        shutil.rmtree(d, ignore_errors=True)
+        gone.append(d.name)
+    return gone
 
 
 def frame_key(n, so, w, e, width, variant=""):
@@ -299,7 +321,7 @@ def crop_world_image(src, n, so, w, e, width, height):
     """The frame cut out of a whole-world 2:1 image and scaled to width x height (one Lanczos pass; none at all when
     the cut already is that size)."""
     from PIL import Image
-    Image.MAX_IMAGE_PIXELS = None
+    Image.MAX_IMAGE_PIXELS = PIXEL_LIMIT
     im = Image.open(src).convert("RGB")
     W, H = im.size
     box = (int((w + 180) / 360 * W), int((90 - n) / 180 * H), int(round((e + 180) / 360 * W)), int(round((90 - so) / 180 * H)))
@@ -336,13 +358,14 @@ def cmd_fetch_frame(args):
     from datetime import date, timedelta
     try:
         from PIL import Image
-        Image.MAX_IMAGE_PIXELS = None
+        Image.MAX_IMAGE_PIXELS = PIXEL_LIMIT
     except ImportError:
         sys.exit("python3-pillow is needed to build frame imagery: sudo dnf install python3-pillow")
     n, so, w, e, width, height = _frame_args(args)
     key = frame_key(n, so, w, e, width, _frame_variant(args))
     dest = FRAMES / key
     dest.mkdir(parents=True, exist_ok=True)
+    prune_frames(keep=key)
     world = (n, so, w, e) == (90, -90, -180, 180)
     day = satellite = ""
     if args.style == "dark":
@@ -470,7 +493,11 @@ def cmd_fetch_maps(args):
     ref = None
     if args.ocean_from:
         from PIL import Image                     # fail early if pillow is missing
-        Image.MAX_IMAGE_PIXELS = None
+        try:
+            import numpy  # noqa: F401 - darken_ocean needs it; better to say so now than after the first map
+        except ImportError:
+            sys.exit("--ocean-from needs python3-numpy (the maps download without it; the ocean keeps NASA's own colours)")
+        Image.MAX_IMAGE_PIXELS = PIXEL_LIMIT
         ref = Image.open(args.ocean_from).convert("RGB")
     for i, name in enumerate(MONTHS, 1):
         dest = DATA / "base" / ("%02d.jpg" % i)
@@ -482,7 +509,7 @@ def cmd_fetch_maps(args):
     download(NIGHT_URL, night)
     try:                                          # 13500x6750 is more than the whole-world view needs, but a region cuts its lights from it
         from PIL import Image
-        Image.MAX_IMAGE_PIXELS = None
+        Image.MAX_IMAGE_PIXELS = PIXEL_LIMIT
         shutil.copyfile(night, DATA / "night-hires.jpg")
         Image.open(night).resize((5400, 2700), Image.LANCZOS).save(night, quality=92)
         make_lights()

@@ -359,7 +359,7 @@ def _poly_centre(rings):
 
 def fetch_nifc():
     """US incidents with perimeters: one per open wildfire (prescribed burns left out by the query)."""
-    from datetime import datetime
+    from datetime import datetime, timezone
     geo = fetch_json(NIFC, timeout=40, limit=MAX_BODY)
     if "error" in geo:
         raise ValueError("NIFC: %s" % (geo["error"].get("message") or geo["error"]))
@@ -373,7 +373,7 @@ def fetch_nifc():
         since, days = "", None
         t = pr.get("attr_FireDiscoveryDateTime")
         if t:
-            since = datetime.utcfromtimestamp(t / 1000).strftime("%Y %b %d")
+            since = datetime.fromtimestamp(t / 1000, timezone.utc).strftime("%Y %b %d")
             days = max(0, round((now - t / 1000) / 86400, 1))
         mod = pr.get("attr_ModifiedOnDateTime_dt")
         acres = float(pr.get("attr_IncidentSize") or 0)
@@ -390,11 +390,11 @@ def fetch_nifc():
 
 def fetch_cwfis():
     """Canada: the active-fires list joined to the nearest M3 perimeter estimate of the last two weeks."""
-    from datetime import datetime
+    from datetime import datetime, timezone
     now = time.time()
     fires = fetch_json(CWFIS_FIRES, timeout=30).get("features", [])
     try:
-        since_day = datetime.utcfromtimestamp(now - 14 * 86400).strftime("%Y-%m-%d")
+        since_day = datetime.fromtimestamp(now - 14 * 86400, timezone.utc).strftime("%Y-%m-%d")
         perims = fetch_json(CWFIS_PERIMS % since_day, timeout=40, limit=MAX_BODY).get("features", [])
     except Exception:
         perims = []
