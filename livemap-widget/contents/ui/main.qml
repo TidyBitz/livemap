@@ -244,7 +244,9 @@ PlasmoidItem {
     // long ago or the source is not answering (the facts stay in the header's middle)
     function kindProblem(k) { var w = problemWords[k] || k; return !!problems.find(function (t) { return String(t).toLowerCase().indexOf(w) === 0; }); }
     function kindStamp(k) { var m = ages[k]; return m === undefined ? "no data" : m < 1.5 ? "just now" : m < 90 ? Math.round(m) + " min ago" : (m / 60).toFixed(m < 600 ? 1 : 0) + " h ago"; }
-    function kindStale(k) { var m = ages[k]; return m === undefined || m > 60 || kindProblem(k); }
+    // what counts as stale depends on how often the source is read: orbits once a day, launches hourly, the rest minutes
+    readonly property var staleAfter: ({ sat: 36 * 60, launch: 3 * 60 })
+    function kindStale(k) { var m = ages[k]; return m === undefined || m > (staleAfter[k] || 60) || kindProblem(k); }
     function kindFact(k, list) {
         if (list.length === 0) return emptyFact(k);
         if (k === "launch") { var next = list.filter(function (it) { return it.future && it.when > nowSec; }).sort(function (a, b) { return a.when - b.when; })[0]; return next ? "next " + ago(next.when) : ""; }
