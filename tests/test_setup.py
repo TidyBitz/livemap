@@ -37,3 +37,30 @@ def test_a_dead_run_releases_the_lock_and_a_live_one_keeps_it(data_dir):
     assert setup.running() == set()
     setup.write_state({"running": ["maps"], "running_since": time.time() - 3700, "running_pid": os.getpid()})  # silent an hour
     assert setup.running() == set()
+
+
+def test_the_queue_records_done_failed_and_took(monkeypatch, data_dir):
+    """cmd_setup runs the queue: each item is stamped tried, timed, and ends in done or failed; the lock is released."""
+    import types
+    from livemap_helper import setup
+    outputs = []
+    monkeypatch.setattr(setup, "emit", lambda obj: outputs.append(obj))
+    arrived = set()
+
+    def fetch(what):
+        if what == "geoip":
+            raise OSError("no network")
+        arrived.add(what)
+    monkeypatch.setattr(setup, "fetch", fetch)
+    monkeypatch.setattr(setup, "missing", lambda w: w not in arrived)
+    setup.cmd_setup(types.SimpleNamespace(check=False, what="maps,borders,geoip"))
+    out = outputs[-1]
+    assert out["done"] == ["maps", "borders"] and list(out["failed"]) == ["geoip"] and "no network" in out["failed"]["geoip"]
+    assert set(out["took"]) == {"maps", "borders", "geoip"} and all(isinstance(v, int) for v in out["took"].values())
+    state = setup.read_state()
+    assert state["running"] == [] and set(state["tried"]) == {"maps", "borders", "geoip"} and state["first"] > 0
+    assert setup.running() == set()
+    # the check that follows says what is still needed, carries the failure and the times
+    setup.cmd_setup(types.SimpleNamespace(check=True, what="maps,borders,geoip"))
+    chk = outputs[-1]
+    assert chk["needed"] == [] and chk["failed"] == {"geoip": chk["failed"]["geoip"]} and chk["took"]["maps"] >= 0   # geoip cools for RETRY
