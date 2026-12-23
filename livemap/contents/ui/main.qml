@@ -52,6 +52,9 @@ WallpaperItem {
     property string setupNote: ""
     readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
     readonly property var setupMb: ({ maps: 35, borders: 12, geoip: 20, infrastructure: 3 })
+    // the honest promise: maps and borders are a minute or two; the infrastructure sweep of OpenStreetMap is
+    // several minutes (it has a time budget and finishes on a later pass), and the map works meanwhile
+    function setupHowLong(items) { return items.indexOf("infrastructure") >= 0 ? " - the infrastructure part takes several minutes; the map works meanwhile" : " - a minute or two"; }
     readonly property bool setupRunning: setupNote.indexOf("Downloading") === 0     // the layers' own "not downloaded" lines wait
     onWantedDataChanged: setupSoon.restart()
     property var setupPending: []                 // what the running queue still has to fetch, from the last check
@@ -82,11 +85,11 @@ WallpaperItem {
                 root.setupPending = running;
                 if (need.length > 0 && running.length === 0) {
                     var mb = need.reduce(function (t, w) { return t + (root.setupMb[w] || 0); }, 0);
-                    root.setupNote = "Downloading " + (need.length > 1 ? "the map data" : root.setupNames(need)) + (mb ? " (about " + mb + " MB)" : "") + " - a minute or two";
+                    root.setupNote = "Downloading " + (need.length > 1 ? "the map data" : root.setupNames(need)) + (mb ? " (about " + mb + " MB)" : "") + root.setupHowLong(need);
                     root.setupPending = need;
                     setupExec.connectSource("python3 '" + root.helperPath + "' setup --what '" + need.join(",") + "' # " + Date.now());
                 } else if (running.length > 0) {
-                    root.setupNote = "Downloading " + root.setupNames(running) + " - a minute or two";
+                    root.setupNote = "Downloading " + root.setupNames(running) + root.setupHowLong(running);
                 } else {
                     root.setupNote = failedNow.length > 0 ? "Could not download " + root.setupNames(failedNow) + " (no network?) - tried again later; Settings > Status has Update" : "";
                 }

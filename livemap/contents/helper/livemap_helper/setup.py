@@ -23,7 +23,7 @@ from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, emit
 
 STATE = DATA / "setup.json"
 RETRY = 6 * 3600
-SIZE = {"maps": "about 35 MB", "borders": "about 12 MB", "geoip": "about 20 MB", "infrastructure": "a few MB"}
+SIZE = {"maps": "about 35 MB", "borders": "about 12 MB", "geoip": "about 20 MB", "infrastructure": "a few MB, but several minutes"}
 LABEL = {"maps": "the seasonal maps and night lights", "borders": "the border data", "geoip": "the GeoIP database",
          "infrastructure": "the oil and gas infrastructure"}
 FIRST = ["maps", "borders"]                        # what every install gets, whatever is switched on
@@ -76,7 +76,12 @@ def missing(what):
         return not geoip_opens()
     if what == "infrastructure":
         from .infra import INFRA
-        return not INFRA.exists()
+        if not INFRA.exists():
+            return True
+        try:                                          # a partial set (the time budget ran out) wants another pass
+            return bool(json.loads(INFRA.read_text(encoding="utf-8")).get("partial"))
+        except (OSError, ValueError):
+            return True
     return False
 
 

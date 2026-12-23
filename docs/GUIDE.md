@@ -62,7 +62,7 @@ one download left to you is the hi-res seasonal set, 330 MB, on the Map page. Wh
 | Seasonal maps and city lights | Map | 35 MB | NASA's 12 monthly Blue Marble images and the Black Marble night picture - the base map and the city lights |
 | Border data | Countries | 12 MB | Coastlines, borders, rivers, country and state names, capitals and cities, time zones, plate boundaries - everything vector |
 | Hi-res seasonal maps | Map | 330 MB | The 21 600 px monthly set; only worth it for a region (the frame on Essentials) or a 5K screen |
-| Oil and gas infrastructure | Oil and gas infrastructure | a few MB | Offshore platforms and refineries; off by default |
+| Oil and gas infrastructure | Oil and gas infrastructure | a few MB, several minutes | Offshore platforms and refineries; off by default. The OpenStreetMap sweep has an eight-minute budget per pass; what it does not reach comes on the next six-hour pass, and the map works meanwhile |
 | GeoIP database | Network activity | 20 MB | Offline geolocation for the Network layer; off by default |
 
 The other map styles (today's satellite view, relief, the flat dark styles - Dark cartographic, Dark Matter, Matrix,
