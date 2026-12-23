@@ -417,7 +417,7 @@ def cmd_fetch_frame(args):
         except ImportError:
             print("  numpy missing: no city lights for this view (the whole-world lights are stretched instead)")
     meta = {"style": args.style, "frame": [n, so, w, e], "width": width, "height": height, "day": day, "satellite": satellite, "at": int(time.time())}
-    (write_json(dest / "frame.json"), meta)
+    write_json(dest / "frame.json", meta)
     emit({"key": key, "note": "", **meta})
 
 

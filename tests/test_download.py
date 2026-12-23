@@ -103,3 +103,18 @@ def test_no_bare_json_write_is_left_in_the_helper():
             if re.search(r"\.write_text\(json\.dumps", line) and "tmp.write_text" not in line and "args.path" not in line:
                 bare.append("%s:%d" % (f.name, i))
     assert not bare, bare
+
+
+def test_every_write_json_call_has_a_path_and_an_object():
+    """The 0.58 rewrite of the JSON writes once left `(write_json(dest / "frame.json"), meta)` - a tuple, not a call
+    with two arguments - and fetch-frame died with a TypeError on the desktop. The AST says so before that."""
+    import ast
+    import pathlib
+    helper = pathlib.Path(common.__file__).parent
+    bad = []
+    for f in helper.glob("*.py"):
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "write_json" and len(node.args) < 2:
+                bad.append("%s:%d" % (f.name, node.lineno))
+    assert not bad, bad
