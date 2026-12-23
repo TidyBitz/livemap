@@ -74,6 +74,9 @@ def config_defaults():
     return out
 
 
+SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]*")      # the only shape a style id's stem can have (a stem is part of a shell command)
+
+
 def _slug(name):
     s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     return s or "style"
@@ -86,7 +89,11 @@ SNAPS_KEEP = 20
 
 
 def _style_path(sid):
+    """The file behind a style id. The slug part must be a slug: an id is typed into nothing, but it names a file in a
+    folder the user can write to, so "../x" or a name with a quote is refused here as well as in list_styles."""
     kind, _, slug = sid.partition(":")
+    if not SLUG_RE.fullmatch(slug):
+        raise ValueError("not a style id: %r" % sid)
     if kind == "builtin":
         return BUILTIN_STYLES / (slug + ".json")
     if kind == "history":
@@ -232,6 +239,8 @@ def list_styles():
     out.sort(key=lambda s: s["order"])
     users = []
     for p in sorted(STYLES.glob("*.json")):
+        if not SLUG_RE.fullmatch(p.stem):          # a file dropped into the folder by hand: only slug names become ids
+            continue
         s = _load_style(p)
         if not s:
             continue
@@ -249,6 +258,8 @@ def list_styles():
         out.append({"id": "user:original", "name": o.get("name", "Original"), "builtin": False, "includes": 7, "base": -1, "saved": o.get("at", 0), "history": True})
     snaps = []
     for p in SNAPS.glob("*.json"):
+        if not SLUG_RE.fullmatch(p.stem):
+            continue
         s = _load_style(p)
         if s:
             snaps.append({"id": "history:" + p.stem, "name": s.get("name", p.stem), "builtin": False, "includes": 7, "base": -1, "saved": s.get("at", 0), "history": True})
@@ -258,7 +269,10 @@ def list_styles():
 
 def read_style(sid):
     """The style with every value it sets. A built-in is completed with main.xml's defaults for the base and look."""
-    path = _style_path(sid)
+    try:
+        path = _style_path(sid)
+    except ValueError:
+        return None
     s = _load_style(path)
     if not s:
         return None
@@ -324,7 +338,11 @@ def cmd_styles(args):
             emit({"id": sid, "kept": True})               # taken once, the first time the page opens with styles: never overwritten
             return
         os.makedirs(STYLES, exist_ok=True)
-        path = _style_path(sid)
+        try:
+            path = _style_path(sid)
+        except ValueError as e:
+            emit({"error": str(e)})
+            return
         name = args.name or path.stem.replace("-", " ").title()
         path.write_text(json.dumps({"name": name, "includes": includes, "at": int(time.time()), "version": 1,
                                     "values": values}, indent=1), encoding="utf-8")
@@ -337,7 +355,7 @@ def cmd_styles(args):
         try:
             _style_path(sid).unlink()
             emit({"deleted": sid})
-        except OSError as e:
+        except (OSError, ValueError) as e:
             emit({"error": str(e)})
     elif act == "export":
         s = read_style(args.id or "")

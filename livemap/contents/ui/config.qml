@@ -844,9 +844,11 @@ RowLayout {
     }
     readonly property bool styleModified: styleLoaded && styleSig !== styleFileSig
     function styleCmd(words) { return "python3 '" + widgetHelper + "' styles " + words + " # " + Date.now(); }
+    // every value that reaches the shell - names, paths and style ids alike - goes through this; a style id is a file's
+    // stem from a folder the user can drop files into
     function quoted(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'"; }
     function snapshot(id, name) {           // everything a style can hold, as the page has it now
-        styleExec.connectSource(styleCmd("save --id " + id + " --name " + quoted(name) + " --includes 7 --values " + Qt.btoa(JSON.stringify(collectValues(["base", "look", "layers"])))));
+        styleExec.connectSource(styleCmd("save --id " + quoted(id) + " --name " + quoted(name) + " --includes 7 --values " + Qt.btoa(JSON.stringify(collectValues(["base", "look", "layers"])))));
     }
     function styleName(id) { var s = styleList.find(function (x) { return x.id === id; }); return s ? s.name : id; }
     function applyValues(values) {          // write a style's values into the controls, only the included buckets
@@ -855,11 +857,11 @@ RowLayout {
     }
     function applyStyle(id) {
         if (id.indexOf("history:") !== 0) snapshot("user:previous", "Before " + styleName(id));   // dated, the last 20 kept
-        styleExec.connectSource(styleCmd("read --id " + id + " --name apply"));
+        styleExec.connectSource(styleCmd("read --id " + quoted(id) + " --name apply"));
     }
-    function loadStyle(id) { styleExec.connectSource(styleCmd("read --id " + id)); }
+    function loadStyle(id) { styleExec.connectSource(styleCmd("read --id " + quoted(id))); }
     function saveStyle(id, name) {
-        styleExec.connectSource(styleCmd("save --id " + id + " --name " + quoted(name) + " --includes " + cfg_StyleIncludes
+        styleExec.connectSource(styleCmd("save --id " + quoted(id) + " --name " + quoted(name) + " --includes " + cfg_StyleIncludes
                                          + " --values " + Qt.btoa(JSON.stringify(collectValues(includedBuckets)))));
     }
     Exec {
@@ -1267,7 +1269,7 @@ RowLayout {
                     QQC2.MenuItem { text: "Back to the original settings (before styles)"; enabled: form.hasOriginal; onTriggered: form.applyStyle("user:original") }
                     QQC2.MenuItem { text: "Export this style…"; enabled: form.styleLoaded; onTriggered: exportDialog.open() }
                     QQC2.MenuItem { text: "Import a style…"; onTriggered: importDialog.open() }
-                    QQC2.MenuItem { text: "Delete " + form.styleFileName; enabled: !form.styleIsBuiltin && form.cfg_StyleName !== "user:original"; onTriggered: styleExec.connectSource(form.styleCmd("delete --id " + form.cfg_StyleName)) }
+                    QQC2.MenuItem { text: "Delete " + form.styleFileName; enabled: !form.styleIsBuiltin && form.cfg_StyleName !== "user:original"; onTriggered: styleExec.connectSource(form.styleCmd("delete --id " + form.quoted(form.cfg_StyleName))) }
                     QQC2.MenuItem { text: "Open the styles folder"; enabled: form.styleDir !== ""; onTriggered: Qt.openUrlExternally("file://" + form.styleDir) }
                 }
             }
@@ -2943,7 +2945,7 @@ RowLayout {
         fileMode: FileDialog.SaveFile
         defaultSuffix: "json"
         nameFilters: ["Live World Map styles (*.json)"]
-        onAccepted: styleExec.connectSource(form.styleCmd("export --id " + form.cfg_StyleName + " --path " + form.quoted(String(selectedFile).replace(/^file:\/\//, ""))))
+        onAccepted: styleExec.connectSource(form.styleCmd("export --id " + form.quoted(form.cfg_StyleName) + " --path " + form.quoted(String(selectedFile).replace(/^file:\/\//, ""))))
     }
     FileDialog {
         id: importDialog
