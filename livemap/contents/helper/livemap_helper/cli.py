@@ -34,6 +34,8 @@
 Everything is stored in $XDG_DATA_HOME/livemap (usually ~/.local/share/livemap).
 `net` never touches the network: it reads `ss` and an offline database."""
 import argparse
+import json
+import sys
 
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
@@ -172,4 +174,32 @@ def main():
     sy.add_argument("--id"); sy.add_argument("--name"); sy.add_argument("--includes", type=int); sy.add_argument("--values"); sy.add_argument("--path")
     sy.set_defaults(fn=cmd_styles)
     args = ap.parse_args()
+    arm_watchdog(args.cmd)
     args.fn(args)
+
+
+# Every command has a deadline. The wallpaper asks the layers on timers with no overlap guard, and a command that
+# never ends (the 0.52 hang was an SSL read that ignored its socket timeout) stayed alive for good, one more each
+# poll. A daemon thread ends the process with a word on stdout when the time is up; it fires even while the main
+# thread is stuck inside C, which a signal handler would not. Long commands get long deadlines.
+WATCHDOG = {"setup": 3600, "fetch-maps": 3600, "fetch-borders": 1800, "fetch-infrastructure": 1800, "fetch-geoip": 900,
+            "fetch-frame": 900, "clouds": 600, "radar": 300, "styles": 300, "feed": 240, "status": 120, "coverage": 120}
+WATCHDOG_DEFAULT = 120
+
+
+def arm_watchdog(command, limits=WATCHDOG):
+    import os
+    import threading
+    limit = limits.get(command, WATCHDOG_DEFAULT)
+
+    def out_of_time():
+        try:
+            sys.stdout.write(json.dumps({"error": "livemap-helper %s did not finish within %d s and was stopped" % (command, limit)}))
+            sys.stdout.flush()
+            print("livemap-helper %s: stopped by the watchdog after %d s" % (command, limit), file=sys.stderr)
+        finally:
+            os._exit(3)
+    t = threading.Timer(limit, out_of_time)
+    t.daemon = True
+    t.start()
+    return t
