@@ -68,6 +68,13 @@ from .sky import cmd_sky
 
 
 def main():
+    args = build_parser().parse_args()
+    arm_watchdog(args.cmd)
+    args.fn(args)
+
+
+def build_parser():
+    """Every command and its options (a function so tests can ask the parser what it knows)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("net"); n.add_argument("--table", action="store_true")
@@ -173,9 +180,7 @@ def main():
     sy = sub.add_parser("styles"); sy.add_argument("action", choices=["keys", "list", "read", "save", "delete", "export", "import", "tiles"])
     sy.add_argument("--id"); sy.add_argument("--name"); sy.add_argument("--includes", type=int); sy.add_argument("--values"); sy.add_argument("--path")
     sy.set_defaults(fn=cmd_styles)
-    args = ap.parse_args()
-    arm_watchdog(args.cmd)
-    args.fn(args)
+    return ap
 
 
 # Every command has a deadline. The wallpaper asks the layers on timers with no overlap guard, and a command that
