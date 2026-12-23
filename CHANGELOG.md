@@ -18,7 +18,9 @@ release notes written at the time; their dates are the day the version was hande
 
 - Maritime incidents get a picture: a locator chart drawn by the helper from the borders on disk - the coast around
   the report, the incident as a bright pin, and every other incident of the map's own "last N days" window nearby
-  as a dot in its colour. Twenty-nine attacks in a week string through one strait; now the bubble shows it.
+  as a dot in its colour, with country and water names and a key. Twenty-nine attacks in a week string through
+  one strait; now the bubble shows it, and a "Nearby" row sums them: "12 in 7 days · 7 attacks, 3 boardings ·
+  tanker ×5, bulk carrier ×3".
 
 ### Changed
 - Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's

@@ -17,6 +17,58 @@ SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees ac
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
 _LAND = None
+_LABELS = None
+INK, WATER_INK = (214, 222, 236), (150, 176, 210)
+FONTS = ("/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+         "/usr/share/fonts/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
+         "/usr/share/fonts/google-noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf")
+FONTS_ITALIC = ("/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Oblique.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+                "/usr/share/fonts/dejavu/DejaVuSans-Oblique.ttf", "/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf")
+
+
+def _font(size, italic=False):
+    from PIL import ImageFont
+    for f in (FONTS_ITALIC if italic else ()) + FONTS:
+        try:
+            return ImageFont.truetype(f, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _labels():
+    """Country names at Natural Earth's label points, and sea, gulf and strait names at their polygons' centres."""
+    global _LABELS
+    if _LABELS is not None:
+        return _LABELS
+    out = {"country": [], "water": []}
+    for name in ("ne_50m_admin_0_countries", "ne_110m_admin_0_countries"):
+        f = BORDERS / (name + ".geojson")
+        if not f.exists():
+            continue
+        try:
+            for feat in json.loads(f.read_text(encoding="utf-8")).get("features", []):
+                pr = feat.get("properties") or {}
+                if pr.get("LABEL_X") is not None and pr.get("LABEL_Y") is not None:
+                    out["country"].append((float(pr["LABEL_Y"]), float(pr["LABEL_X"]), str(pr.get("NAME_EN") or pr.get("NAME") or ""), int(pr.get("LABELRANK") or 5)))
+        except (OSError, ValueError):
+            pass
+        break
+    f = BORDERS / "ne_50m_geography_marine_polys.geojson"
+    if f.exists():
+        try:
+            for feat in json.loads(f.read_text(encoding="utf-8")).get("features", []):
+                pr = feat.get("properties") or {}
+                g = feat.get("geometry") or {}
+                polys = g.get("coordinates", []) if g.get("type") == "MultiPolygon" else [g.get("coordinates", [])] if g.get("type") == "Polygon" else []
+                pts = [p for poly in polys for p in (poly[0] if poly else [])]
+                nm = str(pr.get("name") or pr.get("NAME") or "")
+                if pts and nm:
+                    out["water"].append((sum(p[1] for p in pts) / len(pts), sum(p[0] for p in pts) / len(pts), nm, int(pr.get("scalerank") or 5)))
+        except (OSError, ValueError):
+            pass
+    _LABELS = out
+    return out
 
 
 def _land():
@@ -36,9 +88,11 @@ def _land():
         for feat in doc.get("features", []):
             g = feat.get("geometry") or {}
             polys = g.get("coordinates", []) if g.get("type") == "MultiPolygon" else [g.get("coordinates", [])] if g.get("type") == "Polygon" else []
+            pr = feat.get("properties") or {}
+            nm = str(pr.get("NAME_EN") or pr.get("NAME") or "")
             for poly in polys:
                 if poly:
-                    rings.append(poly[0])                           # the outer ring; islands' lakes are below this scale
+                    rings.append((nm, poly[0]))                     # the outer ring; islands' lakes are below this scale
         break
     _LAND = rings
     return rings
@@ -70,12 +124,16 @@ def maritime_chart(it, neighbours, days):
     img = Image.new("RGB", (W, H), SEA)
     d = ImageDraw.Draw(img)
     west, east, south, north = lon0 - SPAN_LON / 2 - 1, lon0 + SPAN_LON / 2 + 1, lat0 - SPAN_LAT / 2 - 1, lat0 + SPAN_LAT / 2 + 1
-    for ring in land:
+    visible = {}                                                     # country -> the points of it inside the frame (for a label when its own label point is off the chart)
+    for name, ring in land:
         if not any(south <= p[1] <= north and west <= ((p[0] - lon0 + 180) % 360 - 180) + lon0 <= east for p in ring[::max(1, len(ring) // 200)]):
             continue
         pts = [xy(p[1], p[0]) for p in ring]
         if len(pts) >= 3:
             d.polygon(pts, fill=LAND, outline=COAST)
+            inside_pts = [q for q in pts if 0 <= q[0] <= W and 0 <= q[1] <= H]
+            if name and len(inside_pts) >= 4:
+                visible.setdefault(name, []).extend(inside_pts)
     # a graticule every two degrees, faint
     import math
     for lon in range(int(math.floor(lon0 - SPAN_LON / 2)), int(math.ceil(lon0 + SPAN_LON / 2)) + 1):
@@ -86,6 +144,34 @@ def maritime_chart(it, neighbours, days):
         if lat % 2 == 0:
             y = xy(lat, lon0)[1]
             d.line([(0, y), (W, y)], fill=GRID, width=1)
+    # names: countries at their label points, waters at their centres; the small ones only when the chart has room
+    labels = _labels()
+    font_c, font_w = _font(15), _font(13, italic=True)
+    inside = lambda lat, lon: abs(lat - lat0) < SPAN_LAT / 2 * 0.92 and abs((lon - lon0 + 180) % 360 - 180) < SPAN_LON / 2 * 0.92   # noqa: E731
+    placed = []
+    def place(x, y, text, font, fill):
+        box = d.textbbox((x, y), text, font=font, anchor="mm")
+        if any(not (box[2] < b[0] or b[2] < box[0] or box[3] < b[1] or b[3] < box[1]) for b in placed):
+            return
+        if box[0] < 2 or box[2] > W - 2 or box[1] < 2 or box[3] > H - 40:
+            return
+        d.text((x, y), text, font=font, fill=fill, anchor="mm", stroke_width=2, stroke_fill=SEA)
+        placed.append(box)
+    named = set()
+    for lat, lon, name, rank in sorted(labels["country"], key=lambda r: r[3]):
+        if inside(lat, lon):
+            x, y = xy(lat, lon)
+            place(x, y, name.upper(), font_c, INK)
+            named.add(name)
+    for name, pts in visible.items():                                 # a country mostly off the chart: its name on the part that is on it
+        if name in named or len(pts) < 6:
+            continue
+        cx, cy = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
+        place(cx, cy, name.upper(), font_c, INK)
+    for lat, lon, name, rank in sorted(labels["water"], key=lambda r: r[3]):
+        if inside(lat, lon):
+            x, y = xy(lat, lon)
+            place(x, y, name, font_w, WATER_INK)
     # the week's other incidents: faint dots in the map's colours
     for lat, lon, level in others:
         x, y = xy(lat, lon)
@@ -99,9 +185,19 @@ def maritime_chart(it, neighbours, days):
     d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=tone, outline=(255, 255, 255))
     # a scale bar: 100 nautical miles at this latitude
     nm100 = 100 / 60 / max(0.2, math.cos(math.radians(lat0))) / SPAN_LON * W
-    d.line([(16, H - 18), (16 + nm100, H - 18)], fill=(200, 210, 230), width=2)
-    d.text((16, H - 34), "100 nm", fill=(200, 210, 230))
-    d.text((W - 150, H - 34), "%d other%s, %d days" % (len(others), "" if len(others) == 1 else "s", days), fill=(200, 210, 230))
+    small = _font(12)
+    d.line([(16, H - 18), (16 + nm100, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "100 nm", fill=INK, font=small)
+    # the key: what the colours mean, and how many are on the chart
+    x = W - 16
+    for level, word in ((1, "suspicious"), (2, "attack, boarding"), (3, "hijack, kidnap")):
+        tw = d.textlength(word, font=small)
+        x -= tw
+        d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
+        x -= 14
+        d.ellipse([x - 5, H - 27, x + 5, H - 17], fill=TONE[level])
+        x -= 16
+    d.text((W - 16, H - 42), "%d other%s in the last %d days" % (len(others), "" if len(others) == 1 else "s", days), fill=INK, font=small, anchor="rm")
     img.save(out, "PNG")
     # keep the folder from growing: the oldest maritime charts beyond sixty go
     charts = sorted(PICTURES.glob("maritime-*.png"), key=lambda p: p.stat().st_mtime)

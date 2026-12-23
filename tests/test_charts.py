@@ -14,15 +14,18 @@ def _land_file():
     arabia = [[39, 20], [56, 26], [60, 22], [55, 17], [44, 12], [39, 20]]
     iran = [[45, 39], [62, 37], [62, 25], [56, 26.5], [50, 30], [45, 39]]
     return {"type": "FeatureCollection", "features": [
-        {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [arabia]}},
-        {"type": "Feature", "properties": {}, "geometry": {"type": "MultiPolygon", "coordinates": [[iran]]}}]}
+        {"type": "Feature", "properties": {"NAME": "Saudi Arabia", "LABEL_X": 45, "LABEL_Y": 24, "LABELRANK": 2}, "geometry": {"type": "Polygon", "coordinates": [arabia]}},
+        {"type": "Feature", "properties": {"NAME": "Iran", "LABEL_X": 54, "LABEL_Y": 32, "LABELRANK": 2}, "geometry": {"type": "MultiPolygon", "coordinates": [[iran]]}}]}
 
 
 @pytest.fixture
 def land(data_dir, monkeypatch):
     charts.BORDERS.mkdir(parents=True, exist_ok=True)
     (charts.BORDERS / "ne_110m_admin_0_countries.geojson").write_text(json.dumps(_land_file()))
+    (charts.BORDERS / "ne_50m_geography_marine_polys.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"name": "Gulf of Oman", "scalerank": 3}, "geometry": {"type": "Polygon", "coordinates": [[[57, 23], [60, 25], [58, 26], [56.5, 25], [57, 23]]]}}]}))
     monkeypatch.setattr(charts, "_LAND", None)
+    monkeypatch.setattr(charts, "_LABELS", None)
     return charts.BORDERS
 
 
@@ -44,6 +47,20 @@ def test_chart_has_the_pin_the_dots_and_land(land):
     assert again == out
     other = charts.maritime_chart(it, [it] + others[:1], 14)
     assert other != out and other.exists()
+
+
+def test_labels_are_read_from_the_files(land):
+    L = charts._labels()
+    assert ("Gulf of Oman" in [w[2] for w in L["water"]]) and ("Iran" in [c[2] for c in L["country"]])
+
+
+def test_nearby_words_sum_the_window():
+    from livemap_helper.feed import nearby_words
+    near = [{"type": "Attack", "vessel_type": "tanker"}, {"type": "Attack", "vessel_type": "Tanker"}, {"type": "Boarding", "vessel_type": "bulk carrier"},
+            {"type": "Suspicious approach", "vessel_type": "vessel"}, {"type": "Attack", "vessel_type": ""}]
+    words = nearby_words(near, 7)
+    assert words.startswith("5 in 7 days \u00b7 3 attacks, 1 boarding, 1 suspicious approach") and "tanker \u00d72" in words and "bulk carrier" in words
+    assert nearby_words([], 7) == ""
 
 
 def test_no_land_file_means_no_chart(data_dir, monkeypatch):

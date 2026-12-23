@@ -475,6 +475,22 @@ def storm_image(it):
     return satellite_snapshot(it.get("lat"), it.get("lon"))      # GDACS: the satellite's view of where it is
 
 
+def nearby_words(nearby, days):
+    """The chart's dots as one line: '12 in 7 days · 7 attacks, 3 boardings, 2 suspicious · tanker ×5, bulk carrier ×3'.
+    The sources name the vessel's type more often than the vessel, so the types are counted where given."""
+    if not nearby:
+        return ""
+    from collections import Counter
+    kinds = Counter((n.get("type") or "incident").lower() for n in nearby)
+    types = Counter(t for t in ((n.get("vessel_type") or "").strip().lower() for n in nearby) if t and t != "vessel")
+    def plural(word, n):
+        return "%d %s%s" % (n, word, "" if n == 1 or word.endswith("s") else "s")
+    parts = ["%d in %d days" % (len(nearby), days), ", ".join(plural(k, c) for k, c in kinds.most_common(4))]
+    if types:
+        parts.append(", ".join("%s \u00d7%d" % (t, c) if c > 1 else t for t, c in types.most_common(4)))
+    return " \u00b7 ".join(parts)
+
+
 def facts_for(kind, it, extra=None, units=(0, 0)):
     """What the widget's preview bubble says for one event: [label, value] rows (a value may be ""; the widget
     skips those) and a picture where the source publishes one. `it` is the source's own record; `extra` carries
@@ -550,6 +566,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Note", it.get("pos_note") or ""],
                 _at("When", it.get("when")),
                 _at("Published", it.get("published")) if it.get("published") and abs(float(it["published"]) - float(it["when"])) > 1800 else ["Published", ""],
+                ["Nearby", (extra or {}).get("nearby") or ""],
                 ["Report", it.get("text") or ""],
                 ["Source", {"MDAT-GoG": "MDAT-GoG \u00b7 French and Royal Navies (SEVERINE)", "ReCAAP": "ReCAAP ISC \u00b7 Singapore"}.get(it.get("issuer"), "UKMTO \u00b7 Royal Navy \u00b7 Crown copyright")]]
     elif kind == "alert":
@@ -750,15 +767,15 @@ def cmd_feed(args):
                 except Exception as e:                             # noqa: BLE001 - a chart is a nicety
                     chart, _ = None, problems.append("maritime chart: %s" % e)
                 if chart:
-                    near = sum(1 for n in shown if n is not it and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7)
                     picture = {"image": "file://" + str(chart), "picture_url": "",
-                               "picture_note": "The coast around the report, with the other %d incident%s of the last %d days nearby (the map's own window)" % (near, "" if near == 1 else "s", days)}
+                               "picture_note": "The coast around the report, with the other incidents of the last %d days nearby (the map's own window)" % days}
+            nearby = [n for n in shown if n is not it and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7]
             items.append({"kind": "maritime", "when": it["when"], "title": "%s \u00b7 %s" % (what, it.get("place") or "at sea"),
                           "detail": ("%s \u00b7 MDAT-GoG" % (it.get("category") or "Gulf of Guinea")) if it.get("issuer") == "MDAT-GoG"
                                     else "%s%s \u00b7 %s %s" % (it.get("vessel_type") or "vessel", " \u00b7 %s pin" % it["pin"].lower() if it.get("pin") else (" \u00b7 %s" % it["category"] if it.get("category") else ""),
                                                                 it.get("issuer") or "UKMTO", it.get("number") or ""),
                           "url": it["url"], "lat": it["lat"], "lon": it["lon"], "level": it["level"], "nonew": it["level"] <= 1 and it["type"].lower() == "advisory",
-                          "key": "maritime:%s" % it["id"], **facts_for("maritime", it), **picture})      # the photo after facts_for's empty image
+                          "key": "maritime:%s" % it["id"], **facts_for("maritime", it, {"nearby": nearby_words(nearby, days)}), **picture})      # the photo after facts_for's empty image
     except Exception as e:
         problems.append("maritime: %s" % e)
     # satellite fire clusters that need attention (the helper's rating; the wallpaper's cache, nothing extra fetched when fresh).
