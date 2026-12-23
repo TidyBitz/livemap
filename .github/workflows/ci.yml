@@ -6,14 +6,24 @@ on:
     tags: ["v*"]
   pull_request:
 
+permissions:
+  contents: read                # the release job widens this for itself
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  tests:
+    name: check (${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false            # one leg failing must not cancel the other
+      matrix:
+        include:
+          - { python: "3.9", os: ubuntu-22.04 }    # 3.9 is the floor the docs promise; no 3.9 build exists for 24.04+
+          - { python: "3.12", os: ubuntu-latest }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
@@ -21,10 +31,12 @@ jobs:
         run: python3 scripts/check.py
       - name: lint the helper (ruff - syntax, undefined names, unused imports)
         run: pip install -q ruff pytest pillow && ruff check livemap/contents/helper tests
-      - name: tests (parsers against recorded fixtures; config, status, sources and version consistency)
-        run: pytest -q tests
-      - name: shell syntax
-        run: bash -n livemap.sh && bash livemap.sh help >/dev/null
+      - name: tests (parsers against recorded fixtures; config, status, sources and version consistency; no deprecation may pass)
+        run: pytest -q -W error::DeprecationWarning tests
+      - name: shell syntax and shellcheck
+        run: |
+          bash -n livemap.sh && bash livemap.sh help >/dev/null
+          sudo apt-get install -y shellcheck >/dev/null 2>&1 && shellcheck -S warning livemap.sh scripts/package.sh
       - name: helper runs offline
         run: python3 livemap/contents/helper/livemap-helper.py status --offline | python3 -m json.tool >/dev/null
       - name: qmllint (advisory - the runner has no Plasma, so this cannot resolve the KDE types; it reports parse errors only)
@@ -43,11 +55,22 @@ jobs:
           done
           exit $status
       - name: build livemap.zip
+        if: matrix.python == '3.12'
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
+        if: matrix.python == '3.12'
         with:
-          name: livemap.zip
-          path: livemap.zip
+          name: packages
+          path: |
+            livemap.zip
+            livemap-wallpaper-*.tar.gz
+            livemap-widget-*.tar.gz
+
+  check:                          # the one status the main branch rule requires; green when every leg is
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "every check passed"
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -57,7 +80,13 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - run: scripts/package.sh
+        with:
+          fetch-depth: 0
+      - name: the tag must be on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag $GITHUB_REF_NAME is not on main"; exit 1; }
+      - uses: actions/download-artifact@v7       # the very files the check job tested, not a second build
+        with:
+          name: packages
       - name: release notes from CHANGELOG
         run: |
           v="${GITHUB_REF_NAME#v}"

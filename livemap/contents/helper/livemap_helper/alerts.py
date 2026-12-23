@@ -7,7 +7,7 @@ import urllib.request
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import PKG, DATA, MAX_BODY, UA, emit, last_good, stale_note, fetch_json
+from .common import PKG, DATA, MAX_BODY, UA, emit, last_good, stale_note, fetch_json, write_json
 
 
 # ---------------------------------------------------------------- air raid alerts ----
@@ -160,7 +160,7 @@ def fetch_air_alerts(token=""):
     mem["_at"] = now
     try:
         ALERTS_MEMORY.parent.mkdir(parents=True, exist_ok=True)
-        ALERTS_MEMORY.write_text(json.dumps(mem), encoding="utf-8")
+        write_json(ALERTS_MEMORY, mem)
     except OSError:
         pass
     remember_alert_history(out, now)
@@ -198,7 +198,7 @@ def remember_alert_history(alerts, now):
             del hist[code]
     try:
         ALERTS_HISTORY.parent.mkdir(parents=True, exist_ok=True)
-        ALERTS_HISTORY.write_text(json.dumps(hist), encoding="utf-8")
+        write_json(ALERTS_HISTORY, hist)
     except OSError:
         pass
 

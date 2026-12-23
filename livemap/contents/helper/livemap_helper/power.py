@@ -1,6 +1,5 @@
 """Battery, load guard, the widget's mode file, the layers file."""
 import json
-import os
 import subprocess
 import sys
 import time
@@ -8,7 +7,7 @@ import time
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import read_layers, read_layers_int, LOAD_STATE, MODE, emit, on_battery, read_mode, write_layers
+from .common import read_layers, read_layers_int, LOAD_STATE, MODE, emit, on_battery, read_mode, write_layers, write_json
 
 
 def cpu_busy():
@@ -27,7 +26,7 @@ def cpu_busy():
         pass
     try:
         LOAD_STATE.parent.mkdir(parents=True, exist_ok=True)
-        LOAD_STATE.write_text(json.dumps({"idle": idle, "total": total}), encoding="utf-8")
+        write_json(LOAD_STATE, {"idle": idle, "total": total})
     except OSError:
         pass
     if not prev or total <= prev.get("total", 0):
@@ -119,9 +118,7 @@ def cmd_mode(args):
         m = {}
     try:
         MODE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = MODE.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps(m), encoding="utf-8")
-        tmp.replace(MODE)
+        write_json(MODE, m)
     except OSError as e:
         sys.exit("could not write %s: %s" % (MODE, e))
     json.dump(m, sys.stdout)

@@ -158,6 +158,9 @@ def remember_events(kind, items, key_of, keep_hours, now=None, sig_of=None, rais
     Returns the combined list."""
     import time
     now = now if now is not None else time.time()
+    # six kinds, six processes, one file, read-modify-write: without a lock two landing in the same moment lose
+    # one kind's memory for a cycle (every storm "newly reported" again). The lock is held until the write below.
+    lock = _events_lock()
     try:
         mem = json.loads(EVENTS.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -271,13 +274,35 @@ def remember_events(kind, items, key_of, keep_hours, now=None, sig_of=None, rais
                      past=[], forecast=[], cone=[], dots=[], trail=old.get("trail") or [])
         out.append(ghost)
     try:
-        EVENTS.parent.mkdir(parents=True, exist_ok=True)
-        tmp = EVENTS.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps(mem), encoding="utf-8")
-        tmp.replace(EVENTS)
+        write_json(EVENTS, mem)
     except OSError:
         pass
+    finally:
+        _events_unlock(lock)
     return out
+
+
+def _events_lock():
+    """An advisory lock on events.lock beside events.json (fcntl; None where that is unavailable)."""
+    try:
+        import fcntl
+        EVENTS.parent.mkdir(parents=True, exist_ok=True)
+        f = open(EVENTS.with_suffix(".lock"), "w")
+        fcntl.flock(f, fcntl.LOCK_EX)
+        return f
+    except (ImportError, OSError):
+        return None
+
+
+def _events_unlock(f):
+    if f is None:
+        return
+    try:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_UN)
+    except (ImportError, OSError):
+        pass
+    f.close()
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -361,6 +386,20 @@ def on_battery(root="/sys/class/power_supply"):
 
 # Last good data per feed. A fetch that fails hands back what the previous successful fetch returned, with
 # its age, so a layer keeps drawing and only says something once the data is genuinely stale.
+def write_json(path, obj, **dump):
+    """Every JSON file another process may read at the same moment is written whole: to a temporary file beside
+    it, then renamed into place. A reader never sees half a file, and a process killed mid-write (plasmashell
+    restarting during an install) leaves the old file, not an empty one. `dump` goes to json.dumps."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".%d.tmp" % os.getpid())
+    try:
+        tmp.write_text(json.dumps(obj, **dump), encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def last_good(name, fetch):
     """(data, stale_hours, error): fresh data with 0 h, or the cached data and its age when fetch() raises.
     With nothing cached either, (None, None, error)."""

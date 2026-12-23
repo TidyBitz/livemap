@@ -70,7 +70,18 @@ from .sky import cmd_sky
 def main():
     args = build_parser().parse_args()
     arm_watchdog(args.cmd)
-    args.fn(args)
+    try:
+        args.fn(args)
+    except SystemExit:
+        raise
+    except Exception as e:                        # noqa: BLE001 - the last line of defence: one JSON object out, never a bare traceback
+        import os
+        sys.stdout.write(json.dumps({"error": "%s: %s" % (type(e).__name__, str(e)[:200])}))
+        sys.stdout.flush()
+        if os.environ.get("LIVEMAP_DEBUG"):
+            raise
+        print("livemap-helper %s: %s: %s (LIVEMAP_DEBUG=1 for the traceback)" % (args.cmd, type(e).__name__, str(e)[:200]), file=sys.stderr)
+        sys.exit(1)
 
 
 def build_parser():

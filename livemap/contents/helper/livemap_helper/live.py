@@ -11,7 +11,7 @@ import re
 import time
 import urllib.request
 
-from .common import DATA, emit
+from .common import DATA, emit, write_json
 
 CACHE = DATA / "live-urls.json"
 KEEP = 600
@@ -93,7 +93,7 @@ def cmd_live_url(args):
     cache[url] = result
     try:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps(cache), encoding="utf-8")
+        write_json(CACHE, cache)
     except OSError:
         pass
     emit(dict(result, url=url, cached=False))

@@ -1,7 +1,6 @@
 """Where this machine is connected to: sockets, GeoIP, memory of places."""
 import ipaddress
 import json
-import os
 import re
 import subprocess
 from collections import Counter
@@ -11,7 +10,7 @@ from datetime import date
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 import socket
-from .common import DATA, GEOIP, emit
+from .common import DATA, GEOIP, emit, write_json
 
 
 # ------------------------------------------------------------------ net -----
@@ -117,9 +116,7 @@ def remember(places, now, linger, new_window, path=None):
             del mem["places"][k]
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps(mem), encoding="utf-8")
-        tmp.replace(path)                       # atomic: two screens may run this at the same moment
+        write_json(path, mem)
     except OSError:
         pass
     return ghosts

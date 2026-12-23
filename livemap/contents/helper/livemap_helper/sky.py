@@ -15,7 +15,7 @@ import json
 import math
 import time
 
-from .common import DATA, emit, fetch_json, read_layers_str, read_units
+from .common import DATA, emit, fetch_json, read_layers_str, read_units, write_json
 from .passes import elevation_of_sun
 
 CACHE = DATA / "sky.json"
@@ -398,7 +398,7 @@ def cmd_sky(args):
     doc = build(lat, lon, u, cache, now, bool(getattr(args, "fresh", False)))
     try:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps(cache), encoding="utf-8")
+        write_json(CACHE, cache)
     except OSError:
         pass
     emit(doc)

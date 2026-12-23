@@ -43,7 +43,16 @@ release notes written at the time; their dates are the day the version was hande
 - Screen readers: every icon-only button in the widget has a name, the settings' health dots say their state in
   words, and the style tiles can be reached with Tab and applied with Space.
 - `ROADMAP.md`: the audit's findings as a ranked checklist, with evidence and the check that closes each.
-- Tests: 198 (from 92) - every layer command against garbage bodies, the setup queue, downloads, styles, the
+- Every JSON file the helper writes goes through one whole-file write; `events.json` is locked across the six
+  processes that update it; the frames cache keeps three sets instead of every view ever used; the GeoIP unpack and
+  Pillow's pixel guard have limits; a crash in the helper is one JSON error line, the traceback behind
+  `LIVEMAP_DEBUG=1`; the air-raid token travels in the environment, not in `ps`.
+- The corner notice is 11 px at 1080p and the first-run text fades like everything else; the Status page's Update
+  buttons wait while a download runs; the settings page stops polling once the imagery has been idle a minute.
+- CI tests Python 3.9 as well as 3.12, treats deprecations as errors (there were 3 097 warnings; none now), runs
+  shellcheck, releases the very files it tested, refuses a tag that is not on `main`, and packages from `git
+  archive` with fixed times - the same commit gives the same bytes.
+- Tests: 204 (from 92) - every layer command against garbage bodies, the setup queue, downloads, styles, the
   watchdog, the widget's config writer, the parser; no test can open a socket; version checks cover
   `runningVersion`, `VERSION_SCRIPT` and a dated changelog heading.
 

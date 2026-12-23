@@ -3,7 +3,7 @@ ReCAAP ISC (Asia, its interactive incident reports)."""
 import json
 import re
 
-from .common import _age, emit, last_good, stale_note, fetch_json
+from .common import _age, emit, last_good, stale_note, fetch_json, write_json
 
 
 # ----------------------------------------------------------- maritime -----
@@ -298,7 +298,7 @@ def fetch_mdat(now=None):
     if fetched:
         try:
             store.parent.mkdir(parents=True, exist_ok=True)
-            store.write_text(json.dumps(kept, ensure_ascii=False), encoding="utf-8")
+            write_json(store, kept, ensure_ascii=False)
         except OSError:
             pass
     out.sort(key=lambda it: -it["when"])

@@ -1,11 +1,10 @@
 """Tsunami bulletins: tsunami.gov (PTWC, NTWC), remembered by event."""
 import json
-import os
 
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, _age, _http, emit, last_good, safe_xml, stale_note, fetch_json
+from .common import DATA, _age, _http, emit, last_good, safe_xml, stale_note, fetch_json, write_json
 
 
 # -------------------------------------------------------------- tsunami -----
@@ -163,9 +162,7 @@ def fetch_tsunami():
     events = {k: v for k, v in events.items() if (v.get("sent") or 0) >= cutoff}
     try:
         TSUNAMI_STATE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = TSUNAMI_STATE.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps({"events": events, "latest": latest, "read": now}, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(TSUNAMI_STATE)
+        write_json(TSUNAMI_STATE, {"events": events, "latest": latest, "read": now}, separators=(",", ":"))
     except OSError:
         pass
     if failed and len(failed) == len(TSUNAMI_CAP):

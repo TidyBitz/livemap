@@ -49,6 +49,7 @@ ColumnLayout {
     // Update, since the data downloads by itself when a layer needs it; the 330 MB hi-res set stays a Download
     function fetchLabel(name) { var c = fetchFor[name] || ""; return c ? (c === "fetch-maps --hires" ? "Download (" : "Update (") + (fetchSize[c] || "") + ")" : ""; }
     // while the wallpaper is downloading something, look again every few seconds so the page fills in by itself
+    // (and the Download / Update buttons wait for it: two fetchers of one file at once end in a spurious "failed")
     readonly property bool downloading: checks.some(function (c) { return c.state === "busy"; })
     Timer { interval: 5000; running: panel.downloading && !panel.busy; repeat: true; onTriggered: panel.check() }
     function report() {
@@ -118,15 +119,15 @@ ColumnLayout {
 
     QQC2.Button {
         text: "Download NASA maps and city lights (about 35 MB, takes a minute or two)"
-        icon.name: "download"; enabled: !panel.busy
+        icon.name: "download"; enabled: !panel.busy && !panel.downloading
         onClicked: panel.run(panel.fetchCommand("Seasonal maps (NASA Blue Marble)"))
     }
     RowLayout {
-        QQC2.Button { text: "Check again"; icon.name: "view-refresh"; enabled: !panel.busy; onClicked: panel.check() }
-        QQC2.Button { text: "Update GeoIP database"; icon.name: "download"; enabled: !panel.busy; onClicked: panel.run("fetch-geoip") }
-        QQC2.Button { text: "Forget connection history"; icon.name: "edit-clear-history"; enabled: !panel.busy; onClicked: panel.run("forget") }
-        QQC2.Button { text: "Download border data"; icon.name: "download"; enabled: !panel.busy; onClicked: panel.run("fetch-borders") }
-        QQC2.Button { text: "Stitch clouds now"; icon.name: "weather-clouds"; enabled: !panel.busy; onClicked: panel.run("clouds --force") }
+        QQC2.Button { text: "Check again"; icon.name: "view-refresh"; enabled: !panel.busy && !panel.downloading; onClicked: panel.check() }
+        QQC2.Button { text: "Update GeoIP database"; icon.name: "download"; enabled: !panel.busy && !panel.downloading; onClicked: panel.run("fetch-geoip") }
+        QQC2.Button { text: "Forget connection history"; icon.name: "edit-clear-history"; enabled: !panel.busy && !panel.downloading; onClicked: panel.run("forget") }
+        QQC2.Button { text: "Download border data"; icon.name: "download"; enabled: !panel.busy && !panel.downloading; onClicked: panel.run("fetch-borders") }
+        QQC2.Button { text: "Stitch clouds now"; icon.name: "weather-clouds"; enabled: !panel.busy && !panel.downloading; onClicked: panel.run("clouds --force") }
         QQC2.Button {
             text: "Copy report"; icon.name: "edit-copy"; enabled: panel.checks.length > 0
             onClicked: { copier.text = panel.report(); copier.selectAll(); copier.copy(); }

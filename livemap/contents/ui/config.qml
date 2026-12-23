@@ -926,8 +926,14 @@ RowLayout {
     // The Imagery banner follows the helper's frame-state file. Every 2.5 s is right while a build runs or has just
     // finished (the progress bar moves); the rest of the time, every 15 s - this page lives inside plasmashell, and a
     // Python start every 2.5 s for as long as the settings stay open was a steady few percent of a core for nothing.
-    Timer { interval: form.frameBuilding || form.frameJustReady || form.frameRecent ? 2500 : 15000; running: true; repeat: true; triggeredOnStart: true
-            onTriggered: frameStateExec.connectSource("python3 '" + form.widgetHelper + "' frame-state # " + Date.now()) }
+    // ... and once nothing has happened for a minute the poll stops altogether; a lever moving starts it again
+    Timer { id: frameStatePoll; interval: form.frameBuilding || form.frameJustReady || form.frameRecent ? 2500 : 15000
+            running: form.frameBuilding || form.frameJustReady || form.frameRecent || form.frameIdleFor < 60000; repeat: true; triggeredOnStart: true
+            onTriggered: { form.frameIdleFor += interval; frameStateExec.connectSource("python3 '" + form.widgetHelper + "' frame-state # " + Date.now()) } }
+    property int frameIdleFor: 0                      // ms since the imagery last did anything, as far as this page knows
+    onFrameBuildingChanged: frameIdleFor = 0
+    onFrameJustReadyChanged: frameIdleFor = 0
+    onFrameRecentChanged: frameIdleFor = 0
     property bool frameRecent: false                 // a lever was just moved or Apply pressed: watch closely for a while
     Timer { id: frameRecentOff; interval: 40000; onTriggered: form.frameRecent = false }
     function frameWatchClosely() { frameRecent = true; frameRecentOff.restart(); }

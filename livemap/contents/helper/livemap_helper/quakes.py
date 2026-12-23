@@ -6,7 +6,7 @@ import json
 import time
 from datetime import datetime, timezone
 
-from .common import DATA, _age, _http, haversine_km, fetch_json
+from .common import DATA, _age, _http, haversine_km, fetch_json, write_json
 
 USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/%s.geojson"
 EMSC = "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&orderby=time&limit=600&minmag=%s&start=%s"
@@ -100,9 +100,7 @@ def quakes_cached(feed, sources=QUAKE_USGS | QUAKE_EMSC, max_age=300):
     features = merge(usgs or [f for f in c.get("features", []) if (f.get("properties") or {}).get("source") == "USGS"], emsc)
     try:
         QUAKES.parent.mkdir(parents=True, exist_ok=True)
-        tmp = QUAKES.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"feed": feed, "sources": sources, "at": now, "features": features, "problems": problems}, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(QUAKES)
+        write_json(QUAKES, {"feed": feed, "sources": sources, "at": now, "features": features, "problems": problems}, separators=(",", ":"))
     except OSError:
         pass
     return features, problems

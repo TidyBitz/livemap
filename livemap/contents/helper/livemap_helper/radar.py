@@ -4,7 +4,7 @@ import math
 import os
 import time
 
-from .common import BORDERS, DATA, NE, UA, _age, _http, download, emit, fetch_json, read_layers_str
+from .common import BORDERS, DATA, NE, UA, _age, _http, download, emit, fetch_json, read_layers_str, write_json
 
 # RainViewer collects the public radar composites of the national weather services (NEXRAD in the US, the
 # European services, Japan, Australia, Canada, parts of Latin America and Asia) into one world mosaic, a frame
@@ -58,7 +58,7 @@ def read_index(now=None):
     index = fetch_json(INDEX, timeout=10, what="RainViewer index")
     try:
         RADAR_INDEX.parent.mkdir(parents=True, exist_ok=True)
-        RADAR_INDEX.write_text(json.dumps({"at": now, "index": index}), encoding="utf-8")
+        write_json(RADAR_INDEX, {"at": now, "index": index})
     except OSError:
         pass
     return index
@@ -309,7 +309,7 @@ def radar_loop(lat, lon, z=ZOOM, count=FRAMES, now=None):
             if now - f.stat().st_mtime > TILE_KEEP:
                 f.unlink()
                 notes.pop(f.name, None)
-        notes_file.write_text(json.dumps(notes), encoding="utf-8")
+        write_json(notes_file, notes)
     except OSError:
         pass
     return {"frames": out, "box": [w, s, e, n], "zoom": z, "home": [lat, lon], "generated": index.get("generated"),

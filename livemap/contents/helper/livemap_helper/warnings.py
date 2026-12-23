@@ -10,7 +10,7 @@ import re
 import time
 import unicodedata
 
-from .common import DATA, PKG, UA, _http, _split, fetch_json, last_good, safe_xml  # noqa: F401
+from .common import DATA, PKG, UA, _http, _split, fetch_json, last_good, safe_xml, write_json  # noqa: F401
 
 # which official warning sources join the flood layer: a bitmask like the fire sources (NWS is its own switch)
 WARN_METEOALARM, WARN_ECCC, WARN_EA = 2, 4, 8
@@ -268,7 +268,7 @@ def ea_area_rings(area_id, polygon_url, budget):
     geo = fetch_json(polygon_url.replace("http://", "https://"), timeout=12)
     rings = flood_area(geo if geo.get("type") == "FeatureCollection" else {"features": [geo]})[:6]
     try:
-        f.write_text(json.dumps(rings, separators=(",", ":")), encoding="utf-8")
+        write_json(f, rings, separators=(",", ":"))
     except OSError:
         pass
     return rings, 1

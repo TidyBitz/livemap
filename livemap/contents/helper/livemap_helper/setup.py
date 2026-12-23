@@ -20,7 +20,7 @@ import os
 import sys
 import time
 
-from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, emit
+from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, emit, write_json
 
 STATE = DATA / "setup.json"
 RETRY = 6 * 3600
@@ -40,9 +40,7 @@ def read_state():
 
 def write_state(s):
     DATA.mkdir(parents=True, exist_ok=True)
-    tmp = STATE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(s), encoding="utf-8")
-    tmp.replace(STATE)
+    write_json(STATE, s)
 
 
 def _alive(pid):
