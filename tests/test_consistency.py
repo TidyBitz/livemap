@@ -149,3 +149,10 @@ def test_docs_count_the_styles_that_ship():
         assert said, "%s does not say how many styles there are" % doc
         for w in said:
             assert w == words.get(n, str(n)) or w == str(n), "%s says '%s styles' but %d ship" % (doc, w, n)
+
+
+def test_coverage_doc_is_the_generated_one():
+    """docs/COVERAGE.md is made by `coverage --markdown` from sources.json; a stale copy misleads (it once lacked
+    three sources and said flood warnings were US only). Regenerate: python3 livemap-helper.py coverage --markdown > docs/COVERAGE.md"""
+    made = coverage.coverage_markdown(coverage.coverage(None))
+    assert (ROOT / "docs" / "COVERAGE.md").read_text(encoding="utf-8").strip() == made.strip()

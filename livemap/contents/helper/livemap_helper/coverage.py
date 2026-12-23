@@ -108,10 +108,31 @@ def coverage_markdown(cov):
         if so.get("countries"):
             where += " (" + "/".join(so["countries"]) + " only)"
         out.append("| [%s](%s) | %s | %s | %s | %s | %s | %s | %s |" % (so["name"], so["url"], so["hazard"], where, so["gives"], so["lead"], so["cadence"], "yes" if so.get("official") else "community", so["licence"] + " - " + so["attribution"]))
-    out += ["", "Blind spots this table makes visible: official flood warnings are US only (GDACS's rated events elsewhere, hours);",
-            "fire incidents by name are US, Canada and the EFFIS area (satellite hotspots and GDACS events elsewhere);",
-            "volcano alert levels are US only and the global report is weekly; civil alerts are Ukraine only.", ""]
+    out += ["", blind_spots(cov), ""]
     return "\n".join(out)
+
+
+def blind_spots(cov):
+    """The gaps, read from the sources themselves rather than remembered: for each hazard with a worldwide fallback,
+    which regions have an official, fast source and which have only the fallback. (The old hand-written sentence
+    said flood warnings and volcano alert levels were US only after MeteoAlarm, ECCC, EA, GeoNet and JMA were in.)"""
+    regs = {r["id"]: r["name"] for r in cov["regions"] if r["id"] != "world"}
+    lines = []
+    for hazard, what, fallback in (("flood", "official flood warnings", "GDACS's rated events elsewhere, hours"),
+                                   ("volcano", "volcano alert levels", "the global report elsewhere, weekly"),
+                                   ("fire", "fire incidents by name", "satellite hotspots and GDACS events elsewhere")):
+        have = set()
+        for so in cov["sources"]:
+            if so["hazard"] == hazard and so.get("official") and "world" not in so["regions"] and so["lead"] in ("minutes", "hours"):
+                have.update(so["regions"])
+        names = [regs[r] for r in regs if r in have]
+        lacks = [regs[r] for r in regs if r not in have]
+        if names:
+            lines.append("%s cover %s (%s)" % (what, ", ".join(names), fallback) if lacks else "%s cover every region" % what)
+    civil = [so for so in cov["sources"] if so["hazard"] == "alert"]
+    if civil:
+        lines.append("civil alerts are %s only" % ", ".join(sorted({so["name"].split(" ")[0] for so in civil})))
+    return "Blind spots this table makes visible: " + "; ".join(lines) + "."
 
 
 def cmd_coverage(args):
