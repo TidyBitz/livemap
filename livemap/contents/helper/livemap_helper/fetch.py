@@ -1,5 +1,6 @@
 """Downloads and image work: NASA maps, city lights, GIBS frames, GeoIP."""
 import gzip
+import os
 import json
 import re
 import shutil
@@ -27,9 +28,24 @@ def cmd_fetch_geoip(_args):
     else:
         sys.exit("Could not download. Get the MMDB by hand from https://db-ip.com/db/download/ip-to-city-lite\n"
                  "and save it, unzipped, as %s" % GEOIP)
-    with gzip.open(gz, "rb") as src, open(GEOIP, "wb") as dst:
-        shutil.copyfileobj(src, dst)
-    gz.unlink()
+    # unpacked next to the final name and moved into place whole: a crash half-way used to leave a short .mmdb
+    # that counted as "present" until a purge. The unpacked size is capped too (a gzip can grow a thousandfold).
+    part = GEOIP.with_suffix(".mmdb.%d.part" % os.getpid())
+    try:
+        with gzip.open(gz, "rb") as src, open(part, "wb") as dst:
+            total = 0
+            while True:
+                chunk = src.read(1 << 20)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > 500 * 1048576:
+                    raise ValueError("GeoIP file unpacks to more than 500 MB, stopped")
+                dst.write(chunk)
+        part.replace(GEOIP)
+    finally:
+        part.unlink(missing_ok=True)
+        gz.unlink(missing_ok=True)
     print("Saved %s  (IP Geolocation by DB-IP, https://db-ip.com, CC BY 4.0)" % GEOIP)
 
 
