@@ -25,6 +25,12 @@ release notes written at the time; their dates are the day the version was hande
   satellite cut is renewed daily), Classic Blue Marble from the shipped picture - the settings' own crop of the
   5 400 px file never drew, so the Classic tile had been a dark square with borders.
 
+- Widget: every group header ends with a small stamp saying when the kind's source was last read ("3 min ago"),
+  orange when that is over an hour or the source is not answering.
+- The Status page says how long each automatic download took, and the journal gets one line per item
+  (`setup: infrastructure done in 31:40`): the first run on a fresh install took 41 minutes once, and the time has to
+  be seen per item before it can be cut.
+
 ### Changed
 - Matrix is easier to read: country names in a paler mint, borders teal, and the name outline thinned to 10 % (it was
   fattening every letter). The outline setting now resets with the style, like the base-map keys.
@@ -32,6 +38,8 @@ release notes written at the time; their dates are the day the version was hande
   one-colour looks (Matrix, Amber Terminal, Blueprint, Ultraviolet, Obsidian & Gold) and the light pair keep theirs.
 
 ### Fixed
+- Widget: the "binding loop" warnings at start are gone - every combo box sizes itself from its widest entry,
+  measured once (FitCombo.qml), in place of Plasma's own binding that loops.
 - The corner notice no longer repeats "building the imagery" while the toast in the middle of the screen says the
   same; every rebuild (a new style, a resize, log-in) had restarted its 90 seconds. Only a failed build reaches
   the corner now, and it fades like everything else there.

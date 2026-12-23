@@ -265,13 +265,17 @@ def cmd_status(args):
     pool.shutdown(wait=False, cancel_futures=True)
     # a download the wallpaper started by itself: "busy" beside the source while it runs, the reason when it failed
     from .setup import SIZE, running, read_state
-    run_now, failed = running(), read_state().get("failed") or {}
+    st = read_state()
+    run_now, failed, took = running(), st.get("failed") or {}, st.get("took") or {}
     for c in checks:
         what = DOWNLOAD_OF.get(c["name"])
         if what in run_now:
             c["state"], c["detail"] = "busy", "downloading now (%s) - this page fills in when it lands" % SIZE[what]
         elif what in failed and c["state"] != "ok":
             c["detail"] += " - the automatic download failed: %s; tried again within six hours, or press Update" % failed[what]
+        elif what in took and c["state"] == "ok":
+            t = int(took[what])
+            c["detail"] += " - last download took %s" % ("%d min %02d s" % (t // 60, t % 60) if t >= 60 else "%d s" % t)
     # a Store update replaces the files but the shell keeps running the old wallpaper until it restarts. The running
     # wallpaper says its version through its heartbeat (`power --running`, from 0.51); one from before 0.51 never does,
     # so a heartbeat (layers.json touched within 90 s) with no version in it is an older wallpaper.

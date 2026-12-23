@@ -1230,6 +1230,7 @@ RowLayout {
                         text: swatch.modelData.name + (swatch.modelData.builtin ? "" : " ·")
                         elide: Text.ElideRight
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                        fontSizeMode: Text.HorizontalFit; minimumPointSize: Kirigami.Theme.smallFont.pointSize   // the long names shrink a step before they cut
                         font.bold: swatch.current
                         color: "#ffffff"
                     }
