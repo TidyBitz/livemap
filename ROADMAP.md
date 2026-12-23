@@ -172,30 +172,30 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
 
 ## 3. Later
 
-- [ ] **One `write_json_atomic()`.** Bare `write_text(json.dumps(...))` at `space.py:49,225`, `alerts.py:163,201`,
+- [x] **One `write_json_atomic()`.** Bare `write_text(json.dumps(...))` at `space.py:49,225`, `alerts.py:163,201`,
   `volcanoes.py:350,398`, `sky.py:399`, `radar.py:61,312`, `maritime.py:301`, `fetch.py:304,381,418`, `floods.py:195`,
   `warnings.py:271`, `feed.py:96,186,275,369`, `live.py:96`, `power.py:30`, `clouds.py:202`, `fires.py:220`. Readers
   tolerate a torn file and refetch (verified: `space.py:32-36`, `fetch.py:296-299,387-390`); memory files (alert
   history, maritime store, eruptions) lose data if killed mid-write. **Done when:** `grep "write_text(json.dumps"` finds
   nothing outside the helper.
-- [ ] **`events.json` read-modify-write has no lock** (`common.py:161-162,280-283`; six callers in six processes). The
+- [x] **`events.json` read-modify-write has no lock** (`common.py:161-162,280-283`; six callers in six processes). The
   window is the in-function load→dump only (milliseconds); damage is one kind's first-seen memory reverting one
   cycle. **Done when:** `fcntl.flock` around it; a two-thread test keeps both kinds.
-- [ ] **Concurrent downloads of one file.** `common.py:713,717` fixed `.part`, opened `wb`; Status "Update" buttons
+- [x] **Concurrent downloads of one file.** `common.py:713,717` fixed `.part`, opened `wb`; Status "Update" buttons
   (`StatusPanel.qml:39-47,121-128`) ignore a running `setup`; two wallpaper instances can both launch `setup` in the
   2.5 s window (`main.qml:58`, `setup.py:122`). Same bytes at the same offsets, so the usual outcome is a spurious
   "failed" plus a 6-hour hold, not corruption. **Done when:** `.part` carries the pid and the Update buttons are
   disabled while `setup.json` says running.
-- [ ] **Frames cache never pruned.** `fetch.py:328-329` one dir per view key, 12 JPEGs each (15–25 MB at 5120 px); grows
+- [x] **Frames cache never pruned.** `fetch.py:328-329` one dir per view key, 12 JPEGs each (15–25 MB at 5120 px); grows
   only when the user changes frame, style, width or variant; `GUIDE.md:88` does say "safe to delete" and the Status
   page reports the size (`fetch.py:435-443`). **Done when:** `fetch_frame` keeps the current key (and hi-res) plus the
   newest one.
-- [ ] **Overpass worst case has no budget** (`infra.py:118-138` 830 s per band, recursive split `:144-155`). Covered by
+- [x] **Overpass worst case has no budget** (`infra.py:118-138` 830 s per band, recursive split `:144-155`). Covered by
   the blocker above; separately, **done when** a total budget exists and the Status page shows "last download took"
   (this branch).
-- [ ] **CI never runs Python 3.9.** `ci.yml:14` 3.12 only vs README/DEPENDENCIES "3.9+". The suite passes on a real
+- [x] **CI never runs Python 3.9.** `ci.yml:14` 3.12 only vs README/DEPENDENCIES "3.9+". The suite passes on a real
   CPython 3.9.25 and all files byte-compile there, so this is cheap insurance. **Done when:** matrix `["3.9", "3.12"]`.
-- [ ] **qmllint in CI is advisory and parse-only** (`ci.yml:30-45` `continue-on-error`, grep for syntax errors);
+- [~] **qmllint in CI is advisory and parse-only** *(the nested duplicate-property case is caught now; a Plasma-aware lint still needs a container with the KDE modules)* (`ci.yml:30-45` `continue-on-error`, grep for syntax errors);
   `tests/test_qml_sanity.py:16` skips `property` declarations, so a duplicated property inside a nested object passes
   (`scripts/check.py:95-99` does catch root-level ones — verified). Unresolved ids and binding loops ship undetected
   (the six ComboBox loops lived through several releases). **Done when:** a headless QML load in CI, or qmllint with
@@ -203,56 +203,56 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
 - [x] **Network isolation in tests is opt-in.** `conftest.py:30 no_network` is requested by 15 of 92 tests; a socket
   spy over the whole suite recorded zero connection or DNS attempts, so nothing leaks today. **Done when:** the fixture
   is `autouse` (or `pytest-socket`).
-- [ ] **Deprecation warnings** (3 097): `passes.py:29`, `fires.py:449,465` `utcfromtimestamp`; `feed.py:386`
+- [x] **Deprecation warnings** (3 097): `passes.py:29`, `fires.py:449,465` `utcfromtimestamp`; `feed.py:386`
   `Image.getdata` (Pillow 14). `pytest -W error::DeprecationWarning` → 7 failures. **Done when:** it passes.
-- [ ] **Corner notice is unreadable at 1080p by construction.** `main.qml:893` `7.5 * unit`, `unit = max(1,
+- [x] **Corner notice is unreadable at 1080p by construction.** `main.qml:893` `7.5 * unit`, `unit = max(1,
   width/1920)` (`:840`), opacity 0.7 (`:895`), `#ffd9a0` on `rgba(0,.02,.06,.5)`; "small on purpose" (`:877`); it does
   fade after 90 s. **Done when:** ≥ 10 px at unit 1 and contrast ≥ 4.5:1 on the plate.
-- [ ] **One text can stay on the desktop.** `main.qml:956-964` first-run "The map picture is missing" is tied to
+- [x] **One text can stay on the desktop.** `main.qml:956-964` first-run "The map picture is missing" is tied to
   `baseA.status`, ignores `HintCorner`, has no timer; it stays on `Image.Error`, and also shows over the flat ocean of
   any Dark/Matrix style while a frame is still being built (`:380-383` `baseA.source` is empty until `frameDir` is
   set). **Done when:** it obeys `HintCorner`, fades at 90 s, and is not shown while a frame build is in progress.
-- [ ] **"Seasonal maps not downloaded" can show under Classic.** `main.qml:842` uses `cfg.Seasonal && !seasonalOk`;
+- [x] **"Seasonal maps not downloaded" can show under Classic.** `main.qml:842` uses `cfg.Seasonal && !seasonalOk`;
   `seasonalOk` is cleared at `:385` only when `!classicStyle` and reset only on `Seasonal`/`DataDir` change
   (`:195,:197`), so a user who had maps missing on Seasonal then picks Classic keeps the line for one 90 s window.
   (`Seasonal` alongside `MapStyle=6` is the normal state — `config.qml:1525-1530` makes it a sub-option — so the
   smaller fix is right.) **Done when:** the hint requires `MapStyle === 0`.
-- [ ] **Scale comes only from `Screen.width / 1920`** (18 sites, e.g. `BorderLayer.qml:24`, `AlertLayer.qml:21`); portrait
+- [x] **Scale comes only from `Screen.width / 1920`** (18 sites, e.g. `BorderLayer.qml:24`, `AlertLayer.qml:21`); portrait
   or narrow screens clamp to 1, mixed multi-screen setups get different mark sizes; undocumented (`GUIDE.md` has no
   mention). **Done when:** GUIDE states it, or the unit derives from `Kirigami.Units.gridUnit`.
-- [ ] **Settings page polling.** `config.qml:922-923` polls `frame-state` every 15 s (2.5 s while building) for as long
+- [x] **Settings page polling.** `config.qml:922-923` polls `frame-state` every 15 s (2.5 s while building) for as long
   as the page is open; `:900,:911,:960,:883` four helper starts on open. **Done when:** the poll stops after a minute
   idle.
-- [ ] **Widget refreshes while collapsed.** widget `main.qml:429` runs `feed` every `RefreshMinutes` regardless of
+- [ ] **Widget refreshes while collapsed.** *(left as designed: the badge and sounds need it)* widget `main.qml:429` runs `feed` every `RefreshMinutes` regardless of
   `inFront`; this is load-bearing for the unread badge (`:422-424`) and sounds (`:183-184`), so a design note rather
   than a bug. **Done when:** a lighter refresh when collapsed with sounds off and no badge wanted.
-- [ ] **Air-raid token on the command line.** `AlertLayer.qml:115` `--token '…'` is visible in `/proc/*/cmdline` to other
+- [x] **Air-raid token on the command line.** `AlertLayer.qml:115` `--token '…'` is visible in `/proc/*/cmdline` to other
   local accounts; `alerts.py:236` already reads `LIVEMAP_ALERTS_TOKEN`. **Done when:** the token travels by environment
   and `ps -ef | grep air-alerts` shows none.
-- [ ] **`--ocean-from` needs numpy but is offered without it.** `StatusPanel.qml:46` adds it when `oceanFrom` starts with
+- [x] **`--ocean-from` needs numpy but is offered without it.** `StatusPanel.qml:46` adds it when `oceanFrom` starts with
   `/`; `fetch.py:460-464` calls `darken_ocean` (`:42 import numpy`) inside the per-month loop, outside the
   `except ImportError` at `:469-474` → traceback after the first map. **Done when:** refused up front without numpy.
-- [ ] **Pillow's bomb guard is off process-wide.** `fetch.py:84,286,323,457,469` `MAX_IMAGE_PIXELS = None` while
+- [x] **Pillow's bomb guard is off process-wide.** `fetch.py:84,286,323,457,469` `MAX_IMAGE_PIXELS = None` while
   `gibs_image` (`:234-235,:193-194`) decodes network bodies up to 300 MB; **GeoIP gunzip is unbounded** (`fetch.py:30-31`,
   a 300 MB gzip can expand to ~300 GB). NASA and db-ip over HTTPS, so theoretical. **Done when:** a numeric pixel
   limit, and the gunzip copy stops past 500 MB.
 - [x] **Widget href not escaped.** widget `main.qml:530-531` builds `<a href="…">` from Commons' `descriptionurl` and
   opens it raw; `clean()` strips `<>` but not `"`; `openWeb()` (`:180-181`) with its https check exists. **Done when:**
   the click goes through `openWeb()`.
-- [ ] **No top-level exception handler in the helper** (`cli.py:174-175`): tracebacks (paths, not values) go to the
+- [x] **No top-level exception handler in the helper** (`cli.py:174-175`): tracebacks (paths, not values) go to the
   journal, QML gets empty stdout. **Done when:** `main()` emits `{"error": …}` and exits 1.
-- [ ] **CI hygiene.** `ci.yml` `check` job has no `permissions:`; actions pinned by major tag (`:13,14,17,47,59`;
+- [~] **CI hygiene.** *(0.58: permissions, artifact reuse, tag-on-main check, git archive and reproducible tarballs done; SHA pins not done - no GitHub API access from this session to look the SHAs up)* `ci.yml` `check` job has no `permissions:`; actions pinned by major tag (`:13,14,17,47,59`;
   `softprops/action-gh-release@v3` at `:66` under `contents: write`); `sources.yml:22 checkout@v4` (open Dependabot PR);
   a `v*` tag on any branch releases (`:4-6`); the release job re-runs `package.sh` instead of reusing the tested
   artifact; `package.sh:14` copies the working tree (not `git archive`), so a stray file would ship (none does today;
   built tarballs: wallpaper 2.8 MB, widget 173 KB). **Done when:** `permissions: contents: read` on `check`, SHA pins,
   artifact reuse or `SOURCE_DATE_EPOCH` + `--sort=name`, `git archive` in `package.sh`.
-- [ ] **`sources.yml` treats an empty NWS flood day as a failure** (`:59` "never empty in practice"); probe runs on 3.12
+- [x] **`sources.yml` treats an empty NWS flood day as a failure** (`:59` "never empty in practice"); probe runs on 3.12
   only. **Done when:** flood is a warning, or two consecutive empty days.
 - [ ] **No i18n at all.** `grep i18n|qsTr` = 0 across ~2 900 QML lines; no `Messages.sh`. No document promises
   translations; listed because the Store audience is international. **Done when:** strings are wrapped and a
   `Messages.sh` exists — or the README says the app is English-only.
-- [ ] **Cosmetic:** `main.xml:18` carries the `MapTone` comment on `SeasonalHires`; 13 unreferenced screenshots in
+- [x] **Cosmetic:** *(comment moved; the unreferenced screenshots are left as a record)* `main.xml:18` carries the `MapTone` comment on `SeasonalHires`; 13 unreferenced screenshots in
   `docs/screenshots/` plus `v0.46/`; the age-parsing block is copied five times (`storms.py:96`, `floods.py:91`,
   `fires.py:34,430`) — fixed together with the blocker.
 
