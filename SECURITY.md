@@ -1,8 +1,10 @@
 # Security
 
 Live World Map runs as your user, inside plasmashell, and fetches public data over HTTPS. There is no
-server side and nothing is sent anywhere; the only data about you is the Network layer, which is off by
-default and never leaves your machine.
+server side. Two requests carry something about you: the widget's Sky tab asks Open-Meteo for the weather at
+your home place, and the radar asks RainViewer for the tiles around it - both with the coordinates rounded to
+two decimals (about a kilometre), both only while those features are on. The Network layer reads your
+connections from the kernel and an offline GeoIP file and sends nothing.
 
 ## What is in scope
 

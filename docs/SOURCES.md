@@ -468,7 +468,9 @@ the `FloodWarnSources` mask (2 MeteoAlarm, 4 Environment Canada, 8 Environment A
 
 ### Sky tab - Open-Meteo (forecast, air quality), NOAA SWPC (`sky.py`)
 - **What:** the weather at the home place: now, hourly for seven days, daily sun and moon times; the current air
-  quality (US and European AQI, PM2.5); the planetary K index for the aurora line.
+  quality (US and European AQI, PM2.5); the planetary K index for the aurora line. The request carries the home
+  coordinates rounded to two decimals (about a kilometre) - the one place the app sends anything about you,
+  with RainViewer's radar tiles (a ~500 km tile at zoom 6).
 - **Format:** Open-Meteo JSON (`api.open-meteo.com/v1/forecast`, `air-quality-api.open-meteo.com/v1/air-quality`,
   `timeformat=unixtime`, no key, CC BY 4.0); SWPC's `noaa-planetary-k-index.json`, which has been a list of lists
   and a list of dicts - both are read.

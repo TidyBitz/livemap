@@ -52,7 +52,7 @@ description. Link each listing to the other in its description.
   1. `world-day-clouds.webp` - the day side with the live clouds
   2. `europe-night-air-raid.webp`
   3. `world-classic-blue-marble.webp` - storms on their tracks
-  4. `settings-essentials-3.webp` - every layer is a switch (the current page: sidebar icons, thirteen styles)
+  4. `settings-essentials-3.webp` - every layer is a switch (the current page: sidebar icons, fifteen styles)
   5. `world-matrix.webp`
   6. `world-time-zones-clouds.webp`
 - **Description** (plain text; the Store's editor keeps line breaks):
@@ -72,13 +72,13 @@ ON THE MAP
 - Maritime incidents - attacks, boardings, hijacks, kidnaps - from UKMTO, MDAT-GoG and ReCAAP
 - ISS, Hubble and Tiangong on their orbits; the next launches counting down on their pads
 - Live clouds from the geostationary satellites, the day/night line, city lights, time zones with their clocks
-- Seven map styles, from NASA's seasonal Blue Marble to a Matrix terminal; every colour, size and label yours
+- Fifteen map styles, from NASA's seasonal Blue Marble to a Matrix terminal and two light maps; every colour, size and label yours
 
 BUILT TO BE LEFT ALONE
 - Every feed keeps its last good data and shows its age; nothing ever goes blank
 - Two sources where one would do; clouds stitched from five satellites when the usual mosaic is down
 - A load guard pauses the animation when your CPU or GPU is busy; a plain map on battery
-- No keys, no accounts, no telemetry. Every source is free and public; nothing about you leaves the machine
+- No keys, no accounts, no telemetry. Every source is free and public; the only thing about you that goes anywhere is your home place, rounded to about a kilometre, to Open-Meteo and RainViewer while the weather and radar are on
 
 REQUIREMENTS
 Plasma 6 and Python 3.9 or newer (already on every Plasma system). Optional: python3-pillow for the regional
