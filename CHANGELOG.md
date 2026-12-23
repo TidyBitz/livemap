@@ -5,6 +5,13 @@ release notes written at the time; their dates are the day the version was hande
 
 ## 0.59 - unreleased
 
+### Added
+- Launch and reentry hazard zones (Launches → Hazard zones, off by default): the US Coast Guard's broadcast notices
+  for the Cape, the Gulf and Vandenberg give every launch, booster landing and capsule reentry as boxes of corner
+  coordinates with Zulu windows. The wallpaper draws a box only from an hour before its window (dashed) until the
+  window closes (solid), labelled with the mission and the time - "SpaceX R-9 · launch hazard area B · window in
+  40 min"; cancellations are honoured. Where to look for a Dragon or a Starship coming home, and when.
+
 ### Changed
 - Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's
   first caches not yet written) shows as "Loading events…" with a spinner and is asked again a few seconds later,

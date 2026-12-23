@@ -419,6 +419,8 @@ RowLayout {
     property alias cfg_LaunchTextFollows: launchFollows.checked
     property alias cfg_LaunchTextColor: launchTextColor.color
     property alias cfg_LaunchPulse: launchPulse.checked
+    property alias cfg_LaunchZones: launchZones.checked
+    property alias cfg_LaunchZoneColor: launchZoneColor.color
     // this computer
     property alias cfg_ShowNetwork: network.checked
     property alias cfg_HomeLat: homeLat.text
@@ -2648,6 +2650,9 @@ RowLayout {
         }
         LabelStyle { visible: sec11.open; id: launchStyle; label: "Launch label style:"; enabled: launches.checked && launchLabels.currentIndex > 0; plated: launchPlate.checked }
         QQC2.CheckBox { visible: sec11.open; id: launchPulse; Kirigami.FormData.label: "Launch pulse:"; enabled: launches.checked; text: "In the last hour before lift-off" }
+        QQC2.CheckBox { visible: sec11.open; id: launchZones; Kirigami.FormData.label: "Hazard zones:"; enabled: launches.checked; text: "Draw the Coast Guard's launch, booster-landing and reentry hazard areas" }
+        Note { visible: sec11.open && launchZones.checked; text: "From the US Coast Guard's broadcast notices for the Cape, the Gulf and Vandenberg: each box is drawn only from an hour before its window (dashed) until the window closes (solid), so a busy launch week stays quiet. Capsule reentries (Dragon, Starship) have their own boxes - where to look, and when." }
+        KQuickControls.ColorButton { visible: sec11.open && launchZones.checked; id: launchZoneColor; Kirigami.FormData.label: "Zone colour:"; enabled: launches.checked; showAlphaChannel: false; dialogTitle: "Hazard zone colour" }
 
         // #################################################################### Network and connectivity
 

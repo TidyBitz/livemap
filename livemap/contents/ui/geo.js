@@ -178,6 +178,12 @@ function areaText(ha, units) {
 }
 
 // A duration without "ago": "35 min", "7 h", "26 d".
+function clockText(epoch) {
+    // "06:11 UTC": the hour a hazard window closes, in UTC as the notice gives it
+    var d = new Date(epoch * 1000);
+    return (d.getUTCHours() < 10 ? "0" : "") + d.getUTCHours() + ":" + (d.getUTCMinutes() < 10 ? "0" : "") + d.getUTCMinutes() + " UTC";
+}
+
 function spanText(hours) {
     if (hours < 1) return Math.max(1, Math.round(hours * 60)) + " min";
     if (hours < 48) return Math.round(hours) + " h";

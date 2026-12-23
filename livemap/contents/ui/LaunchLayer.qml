@@ -4,6 +4,7 @@
  */
 import QtQuick
 import QtQuick.Window
+import QtQuick.Shapes
 import "geo.js" as Geo
 
 Item {
@@ -31,6 +32,47 @@ Item {
     property var launches: []
     property string note: ""
     readonly property string hint: note
+    // ---- hazard zones: the Coast Guard's boxes for launches, booster landings and capsule reentries, drawn only in
+    // the hour around a window (dashed before, solid while the hazard is live), so a busy launch week stays quiet
+    readonly property bool zonesOn: cfg ? cfg.LaunchZones : false
+    readonly property color zoneInk: cfg ? cfg.LaunchZoneColor : "#ffb347"
+    property var zones: []
+    property string zonesNote: ""
+    readonly property real zoneLead: 3600                              // seconds before a window a box appears
+    function zoneWindow(area) {                                        // the window nearest to now: [start, end] or null
+        var best = null;
+        for (var i = 0; i < area.windows.length; i++) {
+            var w = area.windows[i];
+            if (w[1] < now - 1800) continue;                           // over, half an hour ago
+            if (!best || w[0] < best[0]) best = w;
+        }
+        return best;
+    }
+    readonly property var shownZones: !zonesOn ? [] : (function () {
+        var out = [];
+        zones.forEach(function (z) {
+            z.areas.forEach(function (a) {
+                var w = zoneWindow(a);
+                if (!w || w[0] - now > zoneLead) return;
+                var live = now >= w[0] && now <= w[1];
+                out.push({ key: z.guid + a.label, zone: z, area: a, window: w, live: live,
+                           text: z.mission + " \u00b7 " + (a.name !== "" ? a.name.toLowerCase() : z.kind === "reentry" ? "reentry hazard area" : "launch hazard area " + a.label)
+                                 + " \u00b7 " + (live ? "hazard live until " + Geo.clockText(w[1]) : "window in " + Geo.spanText((w[0] - now) / 3600)) });
+            });
+        });
+        return out;
+    })()
+    function ringPath(ring) {
+        var pts = [];
+        for (var i = 0; i < ring.length; i++) pts.push(Qt.point(px(ring[i][1]), py(ring[i][0])));
+        if (pts.length) pts.push(pts[0]);
+        return [pts];
+    }
+    function ringCentre(ring) {
+        var la = 0, lo = 0;
+        for (var i = 0; i < ring.length; i++) { la += ring[i][0]; lo += ring[i][1]; }
+        return { lat: la / ring.length, lon: lo / ring.length };
+    }
     property int fps: 30
     property real clock: 0
     property real now: Date.now() / 1000
@@ -68,10 +110,13 @@ Item {
         var text = countdown(L) + (L.status !== "Go" && L.status !== "" ? " (" + L.status + ")" : "") + (L.more > 0 ? " · +" + L.more + " more here" : "");
         return labelMode === 2 ? L.rocket + " · " + text + (L.mission !== "" ? (twoLines ? "\n" : " · ") + L.mission : "") : text;
     }
-    readonly property var labelSpecs: labelMode === 0 ? [] : shown.map(function (L) {
+    readonly property var labelSpecs: (labelMode === 0 ? [] : shown.map(function (L) {
         return { x: px(L.lon), y: py(L.lat), gap: mark + 4 * unit, side: "right",
                  text: describe(L), px: imminent(L) ? Math.round(labelPx * 1.25) : labelPx, color: imminent(L) ? Qt.color("#ffd166") : labelColor, plate: labelPlate, bold: soon(L), alpha: 1 };
-    })
+    })).concat(labelMode === 0 ? [] : shownZones.map(function (Z) {
+        var c = ringCentre(Z.area.ring);
+        return { x: px(c.lon), y: py(c.lat), gap: 2 * unit, side: "right", text: Z.text, px: labelPx, color: zoneInk, plate: labelPlate, bold: Z.live, alpha: Z.live ? 1 : 0.8 };
+    }))
 
     Exec {
         id: exec
@@ -92,7 +137,41 @@ Item {
         running: overlay.helper !== ""
         repeat: true
         triggeredOnStart: true
-        onTriggered: exec.connectSource("python3 '" + overlay.helper + "' launches --stale " + overlay.staleHours + " # " + Date.now())
+        onTriggered: {
+            exec.connectSource("python3 '" + overlay.helper + "' launches --stale " + overlay.staleHours + " # " + Date.now());
+            if (overlay.zonesOn) zoneExec.connectSource("python3 '" + overlay.helper + "' spaceops # " + Date.now());
+        }
+    }
+    onZonesOnChanged: if (zonesOn && helper !== "") zoneExec.connectSource("python3 '" + helper + "' spaceops # " + Date.now())
+    Exec {
+        id: zoneExec
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            try {
+                var r = JSON.parse(data.stdout);
+                overlay.zones = r.zones || [];
+                overlay.zonesNote = r.note || (r.problems && r.problems.length ? r.problems[0] : "");
+                console.warn("livemap launch zones:", overlay.zones.length, "notices,", overlay.shownZones.length, "drawn", overlay.zonesNote);
+            } catch (e) { overlay.zonesNote = "Hazard zones: the helper did not answer properly"; }
+        }
+    }
+
+    Repeater {                                    // the hazard boxes, under the pad markers
+        model: overlay.shownZones
+        Shape {
+            required property var modelData
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.live ? 0.9 : 0.6)
+                strokeWidth: (modelData.live ? 1.6 : 1) * overlay.unit
+                strokeStyle: modelData.live ? ShapePath.SolidLine : ShapePath.DashLine
+                dashPattern: [4, 3]
+                fillColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.live ? 0.16 : 0.06)
+                joinStyle: ShapePath.RoundJoin
+                PathMultiline { paths: overlay.ringPath(modelData.area.ring) }
+            }
+        }
     }
 
     Repeater {

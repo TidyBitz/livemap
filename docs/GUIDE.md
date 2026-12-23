@@ -133,7 +133,7 @@ each wallpaper scales to its own screen, so the same mark can differ in size bet
 | Sky tab | Open-Meteo forecast and air quality (no key), NOAA SWPC planetary K index | every 20 min |
 | Rain radar | RainViewer's composite of the national weather radars (no key, attribution), nine tiles per frame composed by the helper | every 10 min while the pop-up is open |
 | Live tab | each YouTube channel's /live page, read by the helper for the broadcast on now | every 10 min |
-| Launches | The Space Devs, Launch Library 2 | hourly |
+| Launches | The Space Devs, Launch Library 2; hazard zones from the US Coast Guard's notices (off by default) | hourly |
 | Network (off by default) | this machine's sockets, DB-IP Lite geolocation, all local | every 10 s |
 
 How the project is kept alive - the daily probe, the fix routine, where every parser lives - is in [docs/MAINTAINING.md](MAINTAINING.md). What covers where, and how fast, is in [docs/COVERAGE.md](COVERAGE.md) (also on the Status page, with a

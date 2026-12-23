@@ -436,6 +436,26 @@ the `FloodWarnSources` mask (2 MeteoAlarm, 4 Environment Canada, 8 Environment A
   Owlright" → "Owlright ×3"); only `https://` video links are kept (four at most, by the library's priority);
   `level` rises in the last hour and the last 15 minutes.
 
+### Launch and reentry hazard zones - US Coast Guard, Broadcast Notices to Mariners
+- **What:** the Coast Guard district's "SPACE OPERATIONS" notice before every launch, booster landing and capsule
+  reentry off the US coasts: the mission by name, each hazard area as a ring of corner coordinates, and the hazard
+  windows (Zulu) for the primary day and every backup day; a later "CANCELLATION" notice withdraws one. Three
+  districts: Southeast (Cape Canaveral), Heartland (Starship, the Gulf), Southwest (Vandenberg). Off by default
+  (Launches → Hazard zones).
+- **Format:** HTML. The search page is a GET with the district and a date range
+  (`navcen.uscg.gov/broadcast-notice-to-mariners-search-results?district=11&sector=0&date-range=YYYY-MM-DD:YYYY-MM-DD`)
+  and its table is in the page, one row per notice with a link to `broadcast-notice-to-mariners-message?guid=…`;
+  the notice page is plain text in HTML. Public domain (US government work).
+- **Processing:** three weeks back and a day ahead, three result pages per district, hourly; each notice page is
+  read once and cached by guid (`spaceops-notices.json`, 400 kept). Areas are read from `A. FROM lat/lon TO … TO
+  BEGINNING` (coordinates `ddd-mm-ssN/ddd-mm-ssW`, or decimal pairs) or `A: TRUNK / STAGE SEPARATION HAZARD AREA:
+  FROM …` for reentries; windows from `28/0148 DEC 26 TO 28/0611 DEC 26` lines under the same letter (every window
+  in the notice when none is lettered). A zone lives until six hours after its last window. The wallpaper draws a
+  box only from an hour before its next window (dashed) until the window closes (solid): "SpaceX R-9 · launch
+  hazard area B · window in 40 min". Nothing downloaded is code: the pages are read with regular expressions.
+  NGA's NAVAREA warnings (`msi.nga.mil/api/publications/broadcast-warn`) would cover launches elsewhere; the API was
+  down when this was built and is noted for later.
+
 ### ISS, Hubble, Tiangong - CelesTrak
 - **What:** two-line elements by catalogue number (`25544`, `20580`, `48274`), refreshed every 6 h (`tle.json`).
 - **Format:** TLE text.

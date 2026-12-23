@@ -585,6 +585,22 @@
       "status": "Launches (The Space Devs)"
     },
     {
+      "id": "uscg-spaceops",
+      "name": "US Coast Guard, Broadcast Notices to Mariners (space operations)",
+      "hazard": "launch",
+      "regions": [
+        "na"
+      ],
+      "gives": "launch, booster-landing and capsule-reentry hazard areas off the US coasts, with their windows",
+      "lead": "days",
+      "cadence": "hourly; the notices are posted days ahead",
+      "official": true,
+      "licence": "US government work, public domain",
+      "attribution": "US Coast Guard Navigation Center",
+      "url": "https://www.navcen.uscg.gov/broadcast-notice-to-mariners",
+      "status": "Launch and reentry hazard zones (US Coast Guard)"
+    },
+    {
       "id": "celestrak",
       "name": "CelesTrak orbital elements",
       "hazard": "sat",
