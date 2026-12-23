@@ -686,6 +686,14 @@ LONG_FACTS = ("Report",)                 # fact rows that carry a whole narrativ
 LONG_LEN = 1200
 
 
+def utc_epoch(text, fmt="%Y-%m-%dT%H:%M:%S", length=19):
+    """A UTC date string -> unix time. The feeds (GDACS, EFFIS, CWFIS) write UTC without saying so; a naive
+    strptime().timestamp() would read it in the desktop's own zone and shift every age by the UTC offset
+    (-8 h in Seattle, +9 h in Tokyo), so the tzinfo is set here. Raises ValueError/TypeError like strptime."""
+    from datetime import datetime, timezone
+    return datetime.strptime(str(text)[:length], fmt).replace(tzinfo=timezone.utc).timestamp()
+
+
 def clean(obj, maxlen=160):
     """Strings from the network are shown on the desktop: keep them printable, short and free of markup.
     Line breaks stay (a facts value may be a list, or paragraphs); a fact row named in LONG_FACTS may be long."""

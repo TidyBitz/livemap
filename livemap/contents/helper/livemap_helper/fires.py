@@ -9,7 +9,7 @@ import urllib.request
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, MAX_BODY, UA, _places_index, emit, haversine_km, last_good, remember_events, \
+from .common import DATA, MAX_BODY, UA, _places_index, emit, haversine_km, last_good, remember_events, utc_epoch, \
     stale_note, fetch_json
 from .floods import _ring_centre, flood_area
 from .storms import gdacs_list
@@ -31,7 +31,7 @@ def fetch_fires():
         sev = pr.get("severitydata") or {}
         hours, since = None, ""
         try:
-            hours = round((now - datetime.strptime(str(pr.get("datemodified") or pr.get("todate"))[:19], "%Y-%m-%dT%H:%M:%S").timestamp()) / 3600, 1)
+            hours = round((now - utc_epoch(pr.get("datemodified") or pr.get("todate"))) / 3600, 1)
         except (ValueError, TypeError):
             pass
         try:
@@ -427,7 +427,7 @@ def fetch_cwfis():
         sd = pr.get("status_date") or pr.get("situation_report_date") or ""
         hours = 0
         try:
-            hours = round((now - datetime.strptime(str(sd)[:19], "%Y-%m-%dT%H:%M:%S").timestamp()) / 3600, 1)
+            hours = round((now - utc_epoch(sd)) / 3600, 1)
         except (ValueError, TypeError):
             pass
         stage = CWFIS_STAGE.get(str(pr.get("stage_of_control_status") or ""), "")
@@ -444,9 +444,9 @@ def fetch_cwfis():
 
 def fetch_effis():
     """Europe, Middle East and North Africa: EFFIS burnt areas of the last three weeks (MODIS rapid damage assessment)."""
-    from datetime import datetime
+    from datetime import datetime, timezone
     now = time.time()
-    since_day = datetime.utcfromtimestamp(now - 21 * 86400).strftime("%Y-%m-%d")
+    since_day = datetime.fromtimestamp(now - 21 * 86400, timezone.utc).strftime("%Y-%m-%d")
     geo = fetch_json(EFFIS % since_day, timeout=40, limit=MAX_BODY)
     out = []
     for f in geo.get("features", []):
@@ -461,13 +461,13 @@ def fetch_effis():
             continue
         since, days, hours = "", None, 0
         try:
-            t = datetime.strptime(str(field("firedate"))[:10], "%Y-%m-%d").timestamp()
-            since = datetime.utcfromtimestamp(t).strftime("%Y %b %d")
+            t = utc_epoch(field("firedate"), "%Y-%m-%d", 10)
+            since = datetime.fromtimestamp(t, timezone.utc).strftime("%Y %b %d")
             days = max(0, round((now - t) / 86400, 1))
         except (ValueError, TypeError):
             pass
         try:
-            hours = round((now - datetime.strptime(str(field("lastupdate"))[:19], "%Y-%m-%d %H:%M:%S").timestamp()) / 3600, 1)
+            hours = round((now - utc_epoch(field("lastupdate"), "%Y-%m-%d %H:%M:%S")) / 3600, 1)
         except (ValueError, TypeError):
             pass
         name = ", ".join(str(x) for x in (field("commune"), field("province")) if x) or str(field("country") or "Fire")
