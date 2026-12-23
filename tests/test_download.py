@@ -81,3 +81,25 @@ def test_safe_xml_reads_the_whole_text():
     with pytest.raises(ValueError):
         common.safe_xml(bad.encode())
     assert common.safe_xml(comment + "<a/>") == comment + "<a/>"
+
+
+def test_write_json_leaves_the_old_file_when_the_dump_fails(data_dir):
+    f = data_dir / "x.json"
+    common.write_json(f, {"a": 1})
+    assert f.read_text() == '{"a": 1}' and not list(data_dir.glob("x.json.*.tmp"))
+    with pytest.raises(TypeError):
+        common.write_json(f, {"a": object()})                 # not serialisable: nothing replaced, no temp file left
+    assert f.read_text() == '{"a": 1}' and not list(data_dir.glob("x.json.*.tmp"))
+
+
+def test_no_bare_json_write_is_left_in_the_helper():
+    """Every JSON file goes through write_json (whole-file rename), except a style export to a path the user chose."""
+    import pathlib
+    import re
+    helper = pathlib.Path(common.__file__).parent
+    bare = []
+    for f in helper.glob("*.py"):
+        for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"\.write_text\(json\.dumps", line) and "tmp.write_text" not in line and "args.path" not in line:
+                bare.append("%s:%d" % (f.name, i))
+    assert not bare, bare

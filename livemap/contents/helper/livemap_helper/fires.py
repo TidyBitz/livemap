@@ -1,6 +1,5 @@
 """Wildfires: GDACS events, NASA FIRMS hotspots, NIFC / CWFIS / EFFIS incidents."""
 import json
-import os
 import re
 import time
 import urllib.error
@@ -10,7 +9,7 @@ import urllib.request
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .common import DATA, MAX_BODY, UA, _places_index, emit, haversine_km, last_good, remember_events, utc_epoch, \
-    stale_note, fetch_json
+    stale_note, fetch_json, write_json
 from .floods import _ring_centre, flood_area
 from .storms import gdacs_list
 
@@ -188,9 +187,7 @@ def rate_hotspots(cells, fires=None, now=None):
         mem.pop(k, None)
     try:
         HOTSPOT_MEMORY.parent.mkdir(parents=True, exist_ok=True)
-        tmp = HOTSPOT_MEMORY.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps(mem, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(HOTSPOT_MEMORY)
+        write_json(HOTSPOT_MEMORY, mem, separators=(",", ":"))
     except OSError:
         pass
     return cells

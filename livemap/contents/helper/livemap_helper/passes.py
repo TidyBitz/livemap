@@ -13,7 +13,7 @@ import json
 import math
 import time
 
-from .common import DATA
+from .common import DATA, write_json
 from .space import SATS, fetch_tles, parse_tle, propagate
 
 PASSES = DATA / "passes.json"
@@ -171,7 +171,7 @@ def cmd_passes(args):
         passes = passes_for(lat, lon, now, days=args.days)
         try:
             PASSES.parent.mkdir(parents=True, exist_ok=True)
-            PASSES.write_text(json.dumps({"key": key, "at": now, "passes": passes}), encoding="utf-8")
+            write_json(PASSES, {"key": key, "at": now, "passes": passes})
         except OSError:
             pass
     passes = [p for p in passes if p["set"] > now and (args.all or p["visible"])]

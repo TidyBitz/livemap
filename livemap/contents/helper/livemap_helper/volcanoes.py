@@ -1,7 +1,6 @@
 """Volcanoes: Smithsonian weekly report and eruption database, USGS alert levels."""
 import json
 import time
-import os
 import re
 import urllib.error
 import urllib.request
@@ -11,7 +10,7 @@ from collections import Counter
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .common import DATA, EVENTS, MAX_BODY, PKG, UA, VERSION, _http, _plain, emit, last_good, remember_events, safe_xml, \
-    stale_note, fetch_json
+    stale_note, fetch_json, write_json
 
 
 # ------------------------------------------------------------ volcanoes -----
@@ -167,9 +166,7 @@ def fetch_usgs_alerts(now=None):
                     "observatory": r.get("obs_fullname", ""), "notice": r.get("notice_url", "")})
     try:
         EVENTS.parent.mkdir(parents=True, exist_ok=True)
-        tmp = EVENTS.with_suffix(".tmp%d" % os.getpid())
-        tmp.write_text(json.dumps(mem), encoding="utf-8")
-        tmp.replace(EVENTS)
+        write_json(EVENTS, mem)
     except OSError:
         pass
     return out
@@ -347,7 +344,7 @@ def gvp_eruptions(max_age_h=24):
     if out:
         try:
             ERUPTIONS.parent.mkdir(parents=True, exist_ok=True)
-            ERUPTIONS.write_text(json.dumps({"at": time.time(), "eruptions": out}), encoding="utf-8")
+            write_json(ERUPTIONS, {"at": time.time(), "eruptions": out})
         except OSError:
             pass
     return out
@@ -395,7 +392,7 @@ def weekly_table(max_age_h=24, names=()):
     if table:
         try:
             WEEKLY.parent.mkdir(parents=True, exist_ok=True)
-            WEEKLY.write_text(json.dumps({"at": time.time(), "table": table}), encoding="utf-8")
+            write_json(WEEKLY, {"at": time.time(), "table": table})
         except OSError:
             pass
     return table

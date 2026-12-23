@@ -5,7 +5,7 @@ import re
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, _http, emit, last_good, stale_note, fetch_json
+from .common import DATA, _http, emit, last_good, stale_note, fetch_json, write_json
 
 
 # ---------------------------------------------------------------- space -----
@@ -46,7 +46,7 @@ def fetch_tles(max_age_h=6):
     if tles:
         try:
             TLES.parent.mkdir(parents=True, exist_ok=True)
-            TLES.write_text(json.dumps({"at": time.time(), "tles": tles}), encoding="utf-8")
+            write_json(TLES, {"at": time.time(), "tles": tles})
         except OSError:
             pass
     return tles
@@ -222,7 +222,7 @@ def fetch_crews(max_age_h=4):
     except Exception:
         c["tried"] = now
         try:
-            ASTRONAUTS.write_text(json.dumps(c), encoding="utf-8")
+            write_json(ASTRONAUTS, c)
         except OSError:
             pass
         if have:                                              # the last good list, however old, beats none
@@ -253,7 +253,7 @@ def fetch_crews(max_age_h=4):
         crews[k].sort(key=lambda x: -(x["days"] if x["days"] is not None else -1))
     try:
         ASTRONAUTS.parent.mkdir(parents=True, exist_ok=True)
-        ASTRONAUTS.write_text(json.dumps({"at": now, "v": CREWS_V, "crews": crews}), encoding="utf-8")
+        write_json(ASTRONAUTS, {"at": now, "v": CREWS_V, "crews": crews})
     except OSError:
         pass
     return crews
@@ -323,7 +323,7 @@ def fetch_launches(max_age_h=1):
                     "page": launch_page(L), "past": past})
     try:
         LAUNCHES.parent.mkdir(parents=True, exist_ok=True)
-        LAUNCHES.write_text(json.dumps({"at": time.time(), "launches": out}), encoding="utf-8")
+        write_json(LAUNCHES, {"at": time.time(), "launches": out})
     except OSError:
         pass
     return out

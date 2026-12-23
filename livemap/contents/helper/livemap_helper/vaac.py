@@ -10,7 +10,7 @@ import re
 import time
 from datetime import datetime, timezone
 
-from .common import DATA, _http, safe_xml
+from .common import DATA, _http, safe_xml, write_json
 
 VAAC_INDEX = "https://www.ospo.noaa.gov/products/atmosphere/vaac/messages.html"
 VAAC_XML = "https://www.ospo.noaa.gov/products/atmosphere/vaac/volcanoes/xml_files/%s.xml"
@@ -116,9 +116,7 @@ def fetch_vaac():
     seen = {k: v for k, v in seen.items() if (v.get("issued") or 0) >= cutoff}
     try:
         VAAC_STATE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = VAAC_STATE.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"advisories": seen, "read": now}, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(VAAC_STATE)
+        write_json(VAAC_STATE, {"advisories": seen, "read": now}, separators=(",", ":"))
     except OSError:
         pass
     # one record per volcano: its latest advisory, with how many it had in the day

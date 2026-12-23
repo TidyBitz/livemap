@@ -1,6 +1,5 @@
 """Oil and gas infrastructure: BSEE platforms, OpenStreetMap platforms and refineries."""
 import json
-import os
 import sys
 import time
 import urllib.error
@@ -10,7 +9,7 @@ import urllib.request
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .common import BORDERS, DATA, EVENTS, MAX_BODY, MAX_DOWNLOAD, NE_FILES, PLATES_FILE, UA, _http, _in_ring, \
-    _lines, _near_path, _plain, emit, haversine_km
+    _lines, _near_path, _plain, emit, haversine_km, write_json
 
 
 # ------------------------------------------------- oil and gas infrastructure -----
@@ -212,9 +211,7 @@ def cmd_fetch_infrastructure(_args):
     result["problems"] = problems
     result["partial"] = bool(problems)            # setup's missing() asks for another pass while this is true
     INFRA.parent.mkdir(parents=True, exist_ok=True)
-    tmp = INFRA.with_suffix(".tmp%d" % os.getpid())
-    tmp.write_text(json.dumps(result, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(INFRA)
+    write_json(INFRA, result, separators=(",", ":"))
     print("Done. Platforms: BSEE (public domain) and (c) OpenStreetMap contributors (ODbL); refineries: OpenStreetMap.")
 
 
@@ -340,9 +337,7 @@ def _remember_impacts(storms):
             changed = True
     if changed:
         try:
-            tmp = EVENTS.with_suffix(".tmp%d" % os.getpid())
-            tmp.write_text(json.dumps(mem), encoding="utf-8")
-            tmp.replace(EVENTS)
+            write_json(EVENTS, mem)
         except OSError:
             pass
 

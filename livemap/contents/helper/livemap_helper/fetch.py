@@ -11,7 +11,7 @@ from datetime import date
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import BORDERS, DATA, PKG, GEOIP, MAX_DOWNLOAD, MONTHS, NASA, NIGHT_URL, _http, download, emit, have_hires
+from .common import BORDERS, DATA, PKG, GEOIP, MAX_DOWNLOAD, MONTHS, NASA, NIGHT_URL, _http, download, emit, have_hires, write_json
 
 
 def cmd_fetch_geoip(_args):
@@ -317,7 +317,7 @@ def frame_progress(done, total, what=""):
         return
     st.update({"done": done, "total": total, "what": what, "tick": time.time()})
     try:
-        FRAME_STATE.write_text(json.dumps(st), encoding="utf-8")
+        write_json(FRAME_STATE, st)
     except OSError:
         pass
 
@@ -394,7 +394,7 @@ def cmd_fetch_frame(args):
         except ImportError:
             print("  numpy missing: no city lights for this view (the whole-world lights are stretched instead)")
     meta = {"style": args.style, "frame": [n, so, w, e], "width": width, "height": height, "day": day, "satellite": satellite, "at": int(time.time())}
-    (dest / "frame.json").write_text(json.dumps(meta), encoding="utf-8")
+    (write_json(dest / "frame.json"), meta)
     emit({"key": key, "note": "", **meta})
 
 
@@ -431,7 +431,7 @@ def cmd_frame_state(args):
         st = {"state": args.set, "note": args.note or "", "at": time.time(), "style": args.style or st.get("style", "")}
         try:
             FRAME_STATE.parent.mkdir(parents=True, exist_ok=True)
-            FRAME_STATE.write_text(json.dumps(st), encoding="utf-8")
+            write_json(FRAME_STATE, st)
         except OSError:
             pass
     st["age"] = round(time.time() - st["at"]) if st.get("at") else None

@@ -2,7 +2,6 @@
 import json
 import re
 import time
-import os
 import urllib.error
 import urllib.request
 
@@ -12,7 +11,7 @@ import urllib.request
 from .alerts import alert_history, fetch_air_alerts, ua_regions
 from .common import DATA, EVENTS, PKG, HISTORY, read_layers_str, HISTORY_DAYS, VERSION, _age, area_text, emit, last_good, \
     on_battery, read_fire_focus, read_fire_sources, read_flood_level, read_layers, read_layers_flag, read_layers_int, read_units, \
-    wind_text, dist_text, speed_text, fetch_json, UA, read_layers_list
+    wind_text, dist_text, speed_text, fetch_json, UA, read_layers_list, write_json
 from .fires import INCIDENT_SOURCES, cluster_hotspots, fetch_fires, fetch_hotspots, hotspot_source, incidents_cached, \
     rate_hotspots
 from .quakes import quakes_cached
@@ -93,7 +92,7 @@ def home_passes(now, mode):
         passes = passes_for(lat, lon, now, days=3)
         try:
             PASSES.parent.mkdir(parents=True, exist_ok=True)
-            PASSES.write_text(json.dumps({"key": key, "at": now, "passes": passes}), encoding="utf-8")
+            write_json(PASSES, {"key": key, "at": now, "passes": passes})
         except OSError:
             pass
     return [p for p in passes if p["set"] > now and (mode >= 2 or p["visible"])], cloud_over(lat, lon)
@@ -183,7 +182,7 @@ def quake_pictures(ids):
             for k in [k for k, v in cache.items() if now - v.get("at", 0) > 14 * 86400]:
                 del cache[k]
             QUAKE_PICTURES.parent.mkdir(parents=True, exist_ok=True)
-            QUAKE_PICTURES.write_text(json.dumps(cache), encoding="utf-8")
+            write_json(QUAKE_PICTURES, cache)
         except OSError:
             pass
     return {k: v.get("image") or "" for k, v in cache.items()}
@@ -272,7 +271,7 @@ def ship_pictures(ships):
             for k in [k for k, v in cache.items() if not v.get("image") and now - v.get("at", 0) > 60 * 86400]:
                 del cache[k]
             SHIP_PICTURES.parent.mkdir(parents=True, exist_ok=True)
-            SHIP_PICTURES.write_text(json.dumps(cache), encoding="utf-8")
+            write_json(SHIP_PICTURES, cache)
         except OSError:
             pass
     return {k: v for k, v in cache.items() if v.get("image")}
@@ -366,7 +365,7 @@ def local_pictures(items):
                     (PICTURES / f).unlink(missing_ok=True)
                 del index[url]
             PICTURES_INDEX.parent.mkdir(parents=True, exist_ok=True)
-            PICTURES_INDEX.write_text(json.dumps(index), encoding="utf-8")
+            write_json(PICTURES_INDEX, index)
         except OSError:
             pass
 
@@ -959,9 +958,7 @@ def remember_history(items, now):
     if changed or stale or reseed:
         try:
             HISTORY.parent.mkdir(parents=True, exist_ok=True)
-            tmp = HISTORY.with_suffix(".tmp%d" % os.getpid())
-            tmp.write_text(json.dumps({"items": hist, "news": HISTORY_MARK}, separators=(",", ":")), encoding="utf-8")
-            tmp.replace(HISTORY)
+            write_json(HISTORY, {"items": hist, "news": HISTORY_MARK}, separators=(",", ":"))
         except OSError:
             pass
 

@@ -361,6 +361,20 @@ def on_battery(root="/sys/class/power_supply"):
 
 # Last good data per feed. A fetch that fails hands back what the previous successful fetch returned, with
 # its age, so a layer keeps drawing and only says something once the data is genuinely stale.
+def write_json(path, obj, **dump):
+    """Every JSON file another process may read at the same moment is written whole: to a temporary file beside
+    it, then renamed into place. A reader never sees half a file, and a process killed mid-write (plasmashell
+    restarting during an install) leaves the old file, not an empty one. `dump` goes to json.dumps."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".%d.tmp" % os.getpid())
+    try:
+        tmp.write_text(json.dumps(obj, **dump), encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def last_good(name, fetch):
     """(data, stale_hours, error): fresh data with 0 h, or the cached data and its age when fetch() raises.
     With nothing cached either, (None, None, error)."""

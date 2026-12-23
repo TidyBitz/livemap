@@ -9,7 +9,7 @@ from pathlib import Path
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, PKG, emit
+from .common import DATA, PKG, emit, write_json
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -344,8 +344,7 @@ def cmd_styles(args):
             emit({"error": str(e)})
             return
         name = args.name or path.stem.replace("-", " ").title()
-        path.write_text(json.dumps({"name": name, "includes": includes, "at": int(time.time()), "version": 1,
-                                    "values": values}, indent=1), encoding="utf-8")
+        write_json(path, {"name": name, "includes": includes, "at": int(time.time()), "version": 1, "values": values}, indent=1)
         emit({"id": sid, "name": name, "includes": includes, "count": len(values)})
     elif act == "delete":
         sid = args.id or ""
@@ -382,5 +381,5 @@ def cmd_styles(args):
         s["name"] = name
         s.setdefault("includes", 3)
         s["at"] = int(time.time())
-        path.write_text(json.dumps(s, indent=1), encoding="utf-8")
+        write_json(path, s, indent=1)
         emit({"id": "user:" + slug, "name": name})

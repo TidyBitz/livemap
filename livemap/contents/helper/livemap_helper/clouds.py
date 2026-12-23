@@ -6,7 +6,7 @@ import urllib.request
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, MAX_BODY, UA, _age, _http, emit
+from .common import DATA, MAX_BODY, UA, _age, _http, emit, write_json
 
 
 # --------------------------------------------------------------- clouds -----
@@ -199,7 +199,7 @@ def stitch_clouds(width=2048, height=1024, lo=120, hi=235, timeout=40, log=print
         CLOUDS_RAW.write_bytes(_png_write(width, height, greyrgba))
     tmp.replace(CLOUDS_OUT)
     try:
-        CLOUD_STATE.write_text(json.dumps({"at": time.time(), "ok": ok, "failed": failed, "size": [width, height], "pillow": pil}), encoding="utf-8")
+        write_json(CLOUD_STATE, {"at": time.time(), "ok": ok, "failed": failed, "size": [width, height], "pillow": pil})
     except OSError:
         pass
     return ok, failed
