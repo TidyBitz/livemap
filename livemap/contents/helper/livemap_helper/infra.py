@@ -130,10 +130,18 @@ def fetch_overpass(query, bbox=None, log=print):
                     name = tags.get("name:en") or tags.get("int_name") or tags.get("name") or tags.get("ref") or ""
                     out.append([round(float(lon), 4), round(float(lat), 4), str(name)[:40]])
                 return out
+            except urllib.error.HTTPError as e:
+                last = e                                    # 429/504: the server is there but busy - worth the pause and a second go
+                log("  %s: %s" % (server.split("/")[2], e))
             except Exception as e:
                 last = e
                 log("  %s: %s" % (server.split("/")[2], e))
-        time.sleep(15)
+                if isinstance(e, (OSError, ValueError)) and not isinstance(e, TimeoutError):
+                    # no route, no DNS, refused: no server will answer in the next 15 s either - and the first run
+                    # used to spend seven minutes sleeping through fourteen of these on a train
+                    raise
+        if attempt == 0:
+            time.sleep(15)
     raise last
 
 
