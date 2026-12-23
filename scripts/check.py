@@ -105,15 +105,21 @@ def check_qml(pkg, label):
 def check_versions():
     meta = re.search(r'"Version": *"([^"]+)"', open(os.path.join(WP, "metadata.json"), encoding="utf-8").read()).group(1)
     helper = re.search(r'^VERSION = "([^"]+)"', open(os.path.join(WP, "contents", "helper", "livemap_helper", "common.py"), encoding="utf-8").read(), re.M).group(1)
-    main = set(re.findall(r"livemap:? (\d+\.\d+)[: ]", open(os.path.join(WP, "contents", "ui", "main.qml"), encoding="utf-8").read()))
+    main_qml = open(os.path.join(WP, "contents", "ui", "main.qml"), encoding="utf-8").read()
+    main = set(re.findall(r"livemap:? (\d+\.\d+)[: ]", main_qml))
+    running = re.search(r'runningVersion: "([^"]+)"', main_qml)          # what the Status page compares with the heartbeat
+    main.add(running.group(1) if running else "missing")
+    script = re.search(r'^VERSION_SCRIPT="([^"]+)"', open(os.path.join(ROOT, "livemap.sh"), encoding="utf-8").read(), re.M)
     if helper != meta:
         problem("helper VERSION %s != metadata %s" % (helper, meta))
     if main and main != {meta}:
-        problem("main.qml mentions %s, metadata says %s" % (sorted(main), meta))
+        problem("main.qml mentions %s (log strings and runningVersion), metadata says %s" % (sorted(main), meta))
+    if not script or script.group(1) != meta:
+        problem("livemap.sh VERSION_SCRIPT %s != metadata %s" % (script.group(1) if script else "missing", meta))
     wmeta = re.search(r'"Version": *"([^"]+)"', open(os.path.join(WG, "metadata.json"), encoding="utf-8").read()).group(1)
     log = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    if ("## %s " % meta) not in log:
-        problem("CHANGELOG.md has no entry for wallpaper %s" % meta)
+    if not re.search(r"^## %s - \d{4}-\d{2}-\d{2}$" % re.escape(meta), log, re.M):   # dated, the day it is handed over
+        problem("CHANGELOG.md has no dated entry '## %s - YYYY-MM-DD'" % meta)
     if ("## widget %s " % wmeta) not in log and wmeta != meta:
         problem("CHANGELOG.md has no entry for widget %s" % wmeta)
     print("  ✓ versions: wallpaper %s, widget %s" % (meta, wmeta))

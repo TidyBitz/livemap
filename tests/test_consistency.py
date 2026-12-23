@@ -83,7 +83,10 @@ def test_versions_agree():
     assert wp == VERSION, "helper VERSION and the wallpaper's metadata.json differ"
     assert wg == VERSION, "widget and wallpaper versions differ"
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert ("## %s" % VERSION) in changelog, "CHANGELOG.md has no entry for this version"
+    assert re.search(r"^## %s - \d{4}-\d{2}-\d{2}$" % re.escape(VERSION), changelog, re.M), "CHANGELOG.md has no dated entry for this version"
+    main_qml = (ROOT / "livemap" / "contents" / "ui" / "main.qml").read_text(encoding="utf-8")
+    assert 'runningVersion: "%s"' % VERSION in main_qml, "main.qml runningVersion is not this version"
+    assert 'VERSION_SCRIPT="%s"' % VERSION in (ROOT / "livemap.sh").read_text(encoding="utf-8"), "livemap.sh VERSION_SCRIPT is not this version"
 
 
 def test_metadata_licence_matches_the_licence_file():

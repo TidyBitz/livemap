@@ -55,7 +55,7 @@ distro() {
     case "$id $like" in
         *fedora*|*rhel*|*centos*|*nobara*)        echo fedora ;;
         *arch*|*manjaro*|*endeavouros*|*cachyos*) echo arch ;;
-        *suse*|*opensuse*)                        echo suse ;;
+        *suse*)                                   echo suse ;;
         *neon*|*ubuntu*|*debian*|*tuxedo*)        echo debian ;;
         *)                                        echo unknown ;;
     esac
@@ -200,7 +200,7 @@ cmd_doctor() {
     say "Optional (features that are off by default)"
     py_module maxminddb;          opt $? "python maxminddb" maxminddb "the Network layer (your own connections on the map) stays off"
     qml_module QtWebEngine;       opt $? "QtWebEngine QML module" webengine "the widget cannot embed the ISS / launch streams (players and browser still work)"
-    py_module PIL;                opt $? "python Pillow" pillow "cloud stitching runs at half resolution and takes longer"
+    py_module PIL;                opt $? "python Pillow" pillow "only the Seasonal style at native size: no Satellite today, Relief, Classic or dark styles, no region frames, time-zone tint, radar frames or style tiles"
     py_module numpy;              opt $? "python numpy" numpy "the 'make-lights' helper command is unavailable"
 
     say "Environment"
@@ -353,10 +353,12 @@ install_folder() {
     fi
     # prove the files landed: the installed main.qml must be the one in the folder (kpackagetool can keep an
     # older copy without complaint), and drop plasmashell's compiled-QML cache so the new files are what runs
-    local dest="$HOME/.local/share/plasma/$([ "$type" = Plasma/Applet ] && echo plasmoids || echo wallpapers)/$id"
+    local dest
+    if [ "$type" = Plasma/Applet ]; then dest="$WG_DIR"; else dest="$WP_DIR"; fi      # the same XDG_DATA_HOME as everywhere else
     if [ -f "$dest/contents/ui/main.qml" ] && ! cmp -s "$folder/contents/ui/main.qml" "$dest/contents/ui/main.qml"; then
         note "installed copy of $id differs from the source: copying the files over directly"
-        cp -r "$folder/contents" "$dest/" && cp "$folder/metadata.json" "$dest/" && ok "copied $id"
+        # the old contents go first, so a file deleted upstream does not linger (and shadow a renamed one)
+        rm -rf "$dest/contents" && cp -R "$folder/contents" "$dest/" && cp "$folder/metadata.json" "$dest/" && ok "copied $id"
     fi
     rm -rf "$HOME/.cache/plasmashell/qmlcache" 2>/dev/null || true
 }
