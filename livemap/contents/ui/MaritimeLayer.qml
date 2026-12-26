@@ -26,6 +26,7 @@ Item {
     readonly property color infoInk: cfg ? cfg.MaritimeInfoColor : "#ffd23f"
     function inkOf(e) { return e.level >= 3 ? severeInk : e.level === 2 ? attackInk : infoInk }
     readonly property int labelMode: cfg ? cfg.MaritimeLabels : 1               // 0 none, 1 attacks and worse, 2 all
+    readonly property bool fullLabels: cfg ? cfg.MaritimeLabelForm === 1 : false // the area's name in the label; the pin is already in it
     readonly property int labelPx: Math.round((cfg ? cfg.MaritimeLabelSize : 10) * unit)
     readonly property bool labelPlate: cfg ? cfg.MaritimeLabelPlate : true
     readonly property color labelColor: cfg && !cfg.MaritimeTextFollows ? cfg.MaritimeTextColor : attackInk
@@ -63,7 +64,7 @@ Item {
         var parts = [e.type];
         if (e.pirate_control) parts.push("vessel taken");
         else if (e.vessel_type) parts.push(e.vessel_type);
-        if (e.place) parts.push(e.place);
+        if (e.place && fullLabels) parts.push(e.place);
         parts.push(Geo.spanText(hoursOf(e)));
         return parts.join(" · ");
     }
@@ -84,7 +85,7 @@ Item {
                         "Robbery/Theft": "robberies", "Sea robbery": "sea robberies", "Sea theft": "sea thefts", "Piracy": "piracy incidents" };
         var tn = Object.keys(types), what = tn.length === 1 ? (plurals[tn[0]] || "\u00d7 " + tn[0].toLowerCase()) : "incidents";
         var place = Object.keys(places).sort(function (a, b) { return places[b] - places[a]; })[0] || "";
-        return [list.length + " " + what, Object.keys(vessels).sort().join(", "), place, Geo.spanRange(lo, hi)].filter(function (t) { return t !== ""; }).join(" \u00b7 ");
+        return [list.length + " " + what, Object.keys(vessels).sort().join(", "), fullLabels ? place : "", Geo.spanRange(lo, hi)].filter(function (t) { return t !== ""; }).join(" \u00b7 ");
     }
     readonly property var labelSpecs: (function () {
         if (labelMode === 0) return [];
@@ -95,12 +96,15 @@ Item {
         }
         var specs = list.map(function (e) { return specOf(e, describe(e), e.level >= 3 && fresh(e)); });
         if (!clusterLabels) return specs;
-        // a run of incidents in one strait: three or more within a few label heights become one label with the count
+        // a run of incidents in one strait: three or more within a few label heights become one label with the count;
+        // a pair of the same kind too ("2 illegal boardings · other · 11 d"), since two near-identical labels side by
+        // side say nothing the one does not
         var groups = Geo.clusterGroups(specs, 3 * labelPx), out = [];
         for (var g = 0; g < groups.length; g++) {
-            if (groups[g].length >= 3) {
-                var members = groups[g].map(function (i) { return list[i]; }), lead = members[0];
-                out.push(specOf(lead, describeGroup(members), members.some(function (e) { return e.level >= 3 && fresh(e); })));
+            var members = groups[g].map(function (i) { return list[i]; });
+            var sameKind = members.length === 2 && members[0].type === members[1].type;
+            if (members.length >= 3 || sameKind) {
+                out.push(specOf(members[0], describeGroup(members), members.some(function (e) { return e.level >= 3 && fresh(e); })));
             } else for (var i = 0; i < groups[g].length; i++) out.push(specs[groups[g][i]]);
         }
         return out;

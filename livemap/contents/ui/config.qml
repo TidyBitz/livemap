@@ -328,6 +328,7 @@ RowLayout {
     property alias cfg_MaritimeAttackColor: maritimeAttackColor.color
     property alias cfg_MaritimeInfoColor: maritimeInfoColor.color
     property alias cfg_MaritimeLabels: maritimeLabels.currentIndex
+    property alias cfg_MaritimeLabelForm: maritimeLabelForm.currentIndex
     property alias cfg_MaritimeClusterLabels: maritimeCluster.checked
     property alias cfg_MaritimeLabelSize: maritimeLabelSize.value
     property alias cfg_MaritimeLabelPlate: maritimePlate.checked
@@ -1314,14 +1315,30 @@ RowLayout {
             readonly property bool onDisk: form.frameState.hires === true
             readonly property real frameDeg: ((cfg_FrameEast - cfg_FrameWest) % 360 + 360) % 360 || 360
             readonly property real stretch: Math.round(10 * Math.max(1, (Screen.width || 1920) / (5400 * frameDeg / 360))) / 10
-            RowLayout {
-                spacing: Kirigami.Units.smallSpacing
-                HealthDot { worst: parent.parent.onDisk ? "ok" : hiresDownload.checked ? "busy" : "warn" }
-                QQC2.CheckBox {
-                    id: hiresDownload
-                    enabled: !parent.parent.onDisk
-                    text: parent.parent.onDisk ? "Hi-res maps on disk (NASA, 21 600 px): regions are cut sharp"
-                        : "Download NASA's hi-res monthly maps in the background (about 330 MB, once)"
+            // amber behind the tick while the set is missing and the box is unticked: the one thing a new user on a
+            // region should notice on this page; it fades out once ticked and is gone when the maps are there
+            Rectangle {
+                id: sharpGlow
+                readonly property bool urge: !parent.onDisk && !hiresDownload.checked
+                Layout.fillWidth: true
+                implicitWidth: sharpRow.implicitWidth + Kirigami.Units.largeSpacing * 2
+                implicitHeight: sharpRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+                radius: Kirigami.Units.smallSpacing
+                color: urge ? Qt.rgba(1, 0.70, 0.28, 0.14) : "transparent"
+                border.color: urge ? Qt.rgba(1, 0.70, 0.28, 0.75) : "transparent"; border.width: 1
+                Behavior on color { ColorAnimation { duration: 400 } }
+                Behavior on border.color { ColorAnimation { duration: 400 } }
+                RowLayout {
+                    id: sharpRow
+                    anchors { left: parent.left; verticalCenter: parent.verticalCenter; leftMargin: Kirigami.Units.largeSpacing }
+                    spacing: Kirigami.Units.smallSpacing
+                    HealthDot { worst: sharpGlow.parent.onDisk ? "ok" : hiresDownload.checked ? "busy" : "warn" }
+                    QQC2.CheckBox {
+                        id: hiresDownload
+                        enabled: !sharpGlow.parent.onDisk
+                        text: sharpGlow.parent.onDisk ? "Hi-res maps on disk (NASA, 21 600 px): regions are cut sharp"
+                            : "Download NASA's hi-res monthly maps in the background (about 330 MB, once) - recommended for a region"
+                    }
                 }
             }
             Note {
@@ -2571,9 +2588,10 @@ RowLayout {
             Kirigami.FormData.label: "Maritime labels:"
             enabled: maritime.checked
             QQC2.ComboBox { id: maritimeLabels; model: ["None", "Attacks and worse", "All"] }
+            QQC2.ComboBox { id: maritimeLabelForm; enabled: maritimeLabels.currentIndex > 0; model: ["Short - kind, vessel, age", "Full - with the area's name"] }
             Px { id: maritimeLabelSize; from: 4; to: 24 }
         }
-        WrapCheck { visible: sec9m.open; id: maritimeCluster; Kirigami.FormData.label: "Runs:"; enabled: maritime.checked && maritimeLabels.currentIndex > 0; text: "Three or more close together: one label with the count ('11 attacks · tanker, tug · Strait of Hormuz · 5–11 d')" }
+        WrapCheck { visible: sec9m.open; id: maritimeCluster; Kirigami.FormData.label: "Runs:"; enabled: maritime.checked && maritimeLabels.currentIndex > 0; text: "Close together: three or more, or a pair of the same kind, become one label with the count ('11 attacks · tanker, tug · 5–11 d')" }
         RowLayout {
             visible: sec9m.open
             Kirigami.FormData.label: "Maritime label text:"

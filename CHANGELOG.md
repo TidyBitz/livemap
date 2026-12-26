@@ -57,6 +57,9 @@ release notes written at the time; their dates are the day the version was hande
   desktop on 26 December; now the build goes red first.
 
 ### Changed
+- Maritime labels read "Attack · tanker · 9 d" by default: the area's name is where the pin is. "Full" under
+  Maritime labels brings it back. A pair of the same kind side by side folds into one label with the count, as
+  a run of three already did.
 - Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's
   first caches not yet written) shows as "Loading events…" with a spinner and is asked again a few seconds later,
   up to three times; the red "The helper did not answer" is for after that.
