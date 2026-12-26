@@ -1301,7 +1301,7 @@ RowLayout {
             QQC2.CheckBox { text: "Layers"; checked: (form.cfg_StyleIncludes & 4) !== 0; onToggled: form.cfg_StyleIncludes = checked ? (form.cfg_StyleIncludes | 4) : (form.cfg_StyleIncludes & ~4) }
         }
         Note { visible: secE.open; text: (form.styleNote !== "" ? form.styleNote + "\n" : "")
-                     + "A built-in style is a base map with its recommended colours; it leaves your sizes, line widths and label styles alone. Before every apply the settings are saved as a dated snapshot (More has the way back, and \"Original\" is how they were before styles). Save as keeps your version with everything the ticked boxes cover; home place, units, frame and profile are never part of a style." }
+                     + "A built-in style is a base map with its recommended colours; it leaves your sizes, line widths, label styles and the night side (day and night, city lights) alone. Before every apply the settings are saved as a dated snapshot (More has the way back, and \"Original\" is how they were before styles). Save as keeps your version with everything the ticked boxes cover; home place, units, frame and profile are never part of a style." }
         Kirigami.Heading { visible: secE.open; Kirigami.FormData.isSection: true; level: 4; text: "Profile"; topPadding: Kirigami.Units.largeSpacing }
         QQC2.ComboBox {
             visible: secE.open
@@ -1549,6 +1549,14 @@ RowLayout {
         }
         QQC2.CheckBox { visible: sec1.open && mapStyle.currentIndex === 0; id: seasonalBlend; enabled: seasonal.checked; text: "Cross-fade between months day by day" }
         WrapCheck { visible: sec1.open && mapStyle.currentIndex === 0; id: seasonalHires; enabled: seasonal.checked; text: "Cut every view from the hi-res maps once they are downloaded (unticked: the 5 400 px maps, cut only for a region)" }
+        Note {
+            visible: sec1.open && mapStyle.currentIndex === 0 && seasonal.checked && form.frameState.hires === false
+            readonly property real frameDeg: ((cfg_FrameEast - cfg_FrameWest) % 360 + 360) % 360 || 360
+            readonly property real stretch: Math.round(10 * Math.max(1, (Screen.width || 1920) / (5400 * frameDeg / 360))) / 10
+            text: "The hi-res set is not downloaded, so a region is cut from the 5 400 px maps: a frame " + Math.round(frameDeg) + "\u00b0 wide is stretched about " + stretch
+                  + "\u00d7 on this screen, which is why Seasonal looks softer than Relief or Satellite today here. "
+                  + "Status > \"Hi-res seasonal maps\" downloads the 21 600 px set (about 330 MB, once); regions are then as sharp as the others."
+        }
         RowLayout {
             visible: sec1.open
             Kirigami.FormData.label: seasonal.checked ? "Fallback image:" : "Image:"

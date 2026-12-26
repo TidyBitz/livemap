@@ -45,6 +45,12 @@ MACHINE_KEYS = {"BaseImage", "DataDir", "FrameNorth", "FrameSouth", "FrameWest",
                 "StormPulseMode", "FirePulseMode", "PacketSpeed"}
 
 
+# The night side is the user's: whether the terminator and the city lights show, and how dark, is a choice about
+# the desk, not about the picture under it. A built-in style never fills these in (a style file may still set
+# one on purpose: Atlas and Ice soften NightDarkness and LightsBrightness for their pale oceans).
+NIGHT_KEYS = {"ShowDayNight", "ShowCityLights", "NightDarkness", "Twilight", "LightsBrightness", "SeasonalBlend", "SeasonalHires"}
+
+
 BUCKET_BIT = {"base": 1, "look": 2, "layers": 4}
 
 
@@ -281,7 +287,7 @@ def read_style(sid):
         # a built-in recommends colours: it is completed with the colour defaults so applying one resets every colour,
         # and never touches sizes, widths, opacities or label styles - those are the user's (and their screen's)
         for key, val in config_defaults().items():
-            if bucket_of(key) == "base" or (bucket_of(key) == "look" and _is_colour_key(key)):
+            if (bucket_of(key) == "base" and key not in NIGHT_KEYS) or (bucket_of(key) == "look" and _is_colour_key(key)):
                 values.setdefault(key, val)
         includes = 3
     else:

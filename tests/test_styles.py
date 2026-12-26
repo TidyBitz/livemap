@@ -48,8 +48,13 @@ def test_builtins_complete_the_base_and_colour_keys():
     defaults = styles.config_defaults()
     matrix = styles.read_style("builtin:matrix")["values"]
     atlas = styles.read_style("builtin:atlas")["values"]
-    for key in styles.BASE_KEYS:
+    for key in styles.BASE_KEYS - styles.NIGHT_KEYS:
         assert key in matrix and key in atlas, key
+    # the night side stays the user's: Relief (which says only MapStyle) must not switch day and night back on
+    relief = styles.read_style("builtin:relief")["values"]
+    for key in styles.NIGHT_KEYS:
+        assert key not in relief, key
+    assert "NightDarkness" in styles.read_style("builtin:atlas")["values"]    # unless a style sets it itself
     # a colour Atlas sets and Matrix does not comes back to the default when Matrix is applied after Atlas
     assert atlas["PlateColor"] != defaults["PlateColor"]
     assert matrix["PlateColor"] == defaults["PlateColor"]

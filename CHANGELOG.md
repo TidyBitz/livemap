@@ -28,6 +28,11 @@ release notes written at the time; their dates are the day the version was hande
   (YouTube's `controls=0`). YouTube's title bar still shows briefly at the start and while paused.
 
 ### Fixed
+- Applying a built-in style switched Day and night (and the city lights, night darkness, dusk band) back to
+  their defaults: the built-in was completed with every "Map base" default. The night side is now the user's
+  unless a style sets it on purpose (Atlas and Ice do, for their pale oceans).
+- Settings: when the hi-res monthly set is not downloaded, the Seasonal options say so and by how much a region
+  is being stretched from the 5 400 px maps, with the way to the download.
 - Widget after a resume from sleep: Plasma rebuilds the screen and the wallpaper on wake, and the helper run the
   widget had in flight dies with it ("QProcess: Destroyed while process is still running" in the journal). The
   widget now asks again by itself twenty seconds after a silent run instead of a red line, and logs each feed

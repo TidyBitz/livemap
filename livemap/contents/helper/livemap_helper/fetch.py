@@ -458,6 +458,7 @@ def cmd_frame_state(args):
         except OSError:
             pass
     st["age"] = round(time.time() - st["at"]) if st.get("at") else None
+    st["hires"] = have_hires()                 # the settings page says so beside Seasonal when a region would be cut soft
     emit(st)
 
 
