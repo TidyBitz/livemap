@@ -2588,7 +2588,7 @@ RowLayout {
             Kirigami.FormData.label: "Maritime labels:"
             enabled: maritime.checked
             QQC2.ComboBox { id: maritimeLabels; model: ["None", "Attacks and worse", "All"] }
-            QQC2.ComboBox { id: maritimeLabelForm; enabled: maritimeLabels.currentIndex > 0; model: ["Short - kind, vessel, age", "Full - with the area's name"] }
+            QQC2.ComboBox { id: maritimeLabelForm; enabled: maritimeLabels.currentIndex > 0; model: ["Minimal - kind and age", "Short - kind, vessel, age", "Full - with the area's name"] }
             Px { id: maritimeLabelSize; from: 4; to: 24 }
         }
         WrapCheck { visible: sec9m.open; id: maritimeCluster; Kirigami.FormData.label: "Runs:"; enabled: maritime.checked && maritimeLabels.currentIndex > 0; text: "Close together: three or more, or a pair of the same kind, become one label with the count ('11 attacks · tanker, tug · 5–11 d')" }

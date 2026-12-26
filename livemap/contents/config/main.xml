@@ -272,7 +272,7 @@
     <entry name="MaritimeInfoColor" type="Color"><default>#ffd23f</default></entry>      <!-- suspicious activity, interference, advisory -->
     <entry name="MaritimeClusterLabels" type="Bool"><default>true</default></entry>   <!-- three or more close together: one label with the count -->
     <entry name="MaritimeLabels" type="Int"><default>1</default></entry>       <!-- 0 none, 1 attacks and worse, 2 all -->
-    <entry name="MaritimeLabelForm" type="Int"><default>0</default></entry>    <!-- 0 short (kind, vessel, age), 1 full (with the area's name) -->
+    <entry name="MaritimeLabelForm" type="Int"><default>1</default></entry>    <!-- 0 minimal (kind, age), 1 short (kind, vessel, age), 2 full (with the area's name) -->
     <entry name="MaritimeLabelSize" type="Int"><default>7</default></entry>
     <entry name="MaritimeLabelPlate" type="Bool"><default>true</default></entry>
     <entry name="MaritimeTextFollows" type="Bool"><default>true</default></entry>

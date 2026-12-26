@@ -26,7 +26,8 @@ Item {
     readonly property color infoInk: cfg ? cfg.MaritimeInfoColor : "#ffd23f"
     function inkOf(e) { return e.level >= 3 ? severeInk : e.level === 2 ? attackInk : infoInk }
     readonly property int labelMode: cfg ? cfg.MaritimeLabels : 1               // 0 none, 1 attacks and worse, 2 all
-    readonly property bool fullLabels: cfg ? cfg.MaritimeLabelForm === 1 : false // the area's name in the label; the pin is already in it
+    readonly property int labelForm: cfg ? cfg.MaritimeLabelForm : 1            // 0 minimal (kind, age), 1 short (kind, vessel, age), 2 full (with the area's name)
+    readonly property bool fullLabels: labelForm === 2
     readonly property int labelPx: Math.round((cfg ? cfg.MaritimeLabelSize : 10) * unit)
     readonly property bool labelPlate: cfg ? cfg.MaritimeLabelPlate : true
     readonly property color labelColor: cfg && !cfg.MaritimeTextFollows ? cfg.MaritimeTextColor : attackInk
@@ -63,7 +64,7 @@ Item {
         // "Attack · tanker · Strait of Hormuz · 3 h"; "Hijack · vessel taken · Somali Basin · 2 d"
         var parts = [e.type];
         if (e.pirate_control) parts.push("vessel taken");
-        else if (e.vessel_type) parts.push(e.vessel_type);
+        else if (e.vessel_type && labelForm >= 1) parts.push(e.vessel_type);
         if (e.place && fullLabels) parts.push(e.place);
         parts.push(Geo.spanText(hoursOf(e)));
         return parts.join(" · ");
@@ -85,13 +86,13 @@ Item {
                         "Robbery/Theft": "robberies", "Sea robbery": "sea robberies", "Sea theft": "sea thefts", "Piracy": "piracy incidents" };
         var tn = Object.keys(types), what = tn.length === 1 ? (plurals[tn[0]] || "\u00d7 " + tn[0].toLowerCase()) : "incidents";
         var place = Object.keys(places).sort(function (a, b) { return places[b] - places[a]; })[0] || "";
-        return [list.length + " " + what, Object.keys(vessels).sort().join(", "), fullLabels ? place : "", Geo.spanRange(lo, hi)].filter(function (t) { return t !== ""; }).join(" \u00b7 ");
+        return [list.length + " " + what, labelForm >= 1 ? Object.keys(vessels).sort().join(", ") : "", fullLabels ? place : "", Geo.spanRange(lo, hi)].filter(function (t) { return t !== ""; }).join(" \u00b7 ");
     }
     readonly property var labelSpecs: (function () {
         if (labelMode === 0) return [];
         var list = shown.filter(function (e) { return labelMode === 2 || e.level >= 2; });     // newest first from the helper
-        function specOf(e, text, bold) {
-            return { x: px(e.lon), y: py(e.lat), gap: mark * 0.8, side: "right", text: text, px: labelPx, color: labelInkOf(e),
+        function specOf(e, text, bold, at) {
+            return { x: at ? at.x : px(e.lon), y: at ? at.y : py(e.lat), gap: at ? at.gap : mark * 0.8, side: "right", text: text, px: labelPx, color: labelInkOf(e),
                      plate: labelPlate, bold: bold, alpha: 0.4 + 0.6 * fade(e) };
         }
         var specs = list.map(function (e) { return specOf(e, describe(e), e.level >= 3 && fresh(e)); });
@@ -104,7 +105,10 @@ Item {
             var members = groups[g].map(function (i) { return list[i]; });
             var sameKind = members.length === 2 && members[0].type === members[1].type;
             if (members.length >= 3 || sameKind) {
-                out.push(specOf(members[0], describeGroup(members), members.some(function (e) { return e.level >= 3 && fresh(e); })));
+                // the run's label hangs off the run's right edge, at its middle height, not on top of its own markers
+                var xs = members.map(function (e) { return px(e.lon); }), ys = members.map(function (e) { return py(e.lat); });
+                var at = { x: Math.max.apply(null, xs), y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2, gap: mark * 0.8 };
+                out.push(specOf(members[0], describeGroup(members), members.some(function (e) { return e.level >= 3 && fresh(e); }), at));
             } else for (var i = 0; i < groups[g].length; i++) out.push(specs[groups[g][i]]);
         }
         return out;

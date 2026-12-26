@@ -72,7 +72,7 @@ def same_event(z, y):
     return False
 
 
-SHAPE = 2                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
+SHAPE = 3                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
 PREFER = ("uscg", "nga", "faa")                                     # whose words win when two sources name one event
 
 
