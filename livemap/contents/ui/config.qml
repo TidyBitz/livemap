@@ -422,6 +422,7 @@ RowLayout {
     property alias cfg_LaunchPulse: launchPulse.checked
     property alias cfg_LaunchZones: launchZones.checked
     property alias cfg_LaunchZoneColor: launchZoneColor.color
+    property alias cfg_LaunchZoneLabels: launchZoneLabels.currentIndex
     // this computer
     property alias cfg_ShowNetwork: network.checked
     property alias cfg_HomeLat: homeLat.text
@@ -2689,6 +2690,11 @@ RowLayout {
         QQC2.CheckBox { visible: sec11.open; id: launchZones; Kirigami.FormData.label: "Hazard zones:"; enabled: launches.checked; text: "Draw the Coast Guard's launch, booster-landing and reentry hazard areas" }
         Note { visible: sec11.open && launchZones.checked; text: "From the US Coast Guard's broadcast notices for the Cape, the Gulf and Vandenberg: each box is drawn only from an hour before its window (dashed) until the window closes (solid), so a busy launch week stays quiet. Capsule reentries (Dragon, Starship) have their own boxes - where to look, and when." }
         KQuickControls.ColorButton { visible: sec11.open && launchZones.checked; id: launchZoneColor; Kirigami.FormData.label: "Zone colour:"; enabled: launches.checked; showAlphaChannel: false; dialogTitle: "Hazard zone colour" }
+        QQC2.ComboBox {
+            visible: sec11.open && launchZones.checked; id: launchZoneLabels; Kirigami.FormData.label: "Zone labels:"; enabled: launches.checked
+            model: ["None - the boxes alone", "Short - mission, area, time", "Full - with the window's words and the sources"]
+        }
+        Note { visible: sec11.open && launchZones.checked; text: "Short reads \"STARLINK G15-21 \u00b7 B \u00b7 until 23:42\"; Full adds \"launch hazard area\", \"hazard live\" and who published the notice. Two notices for one set of boxes (a launch that slipped and the one that took its slot) are drawn once, named for both; a notice whose mission the launch list puts on another day stays faint and dashed." }
 
         // #################################################################### Network and connectivity
 

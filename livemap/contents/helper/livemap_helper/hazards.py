@@ -28,6 +28,7 @@ The sources, as surveyed on 23 Dec 2026:
   on their own sites in their own formats - one adapter each, when wanted.
 """
 import json
+import re
 import time
 
 from .common import DATA, emit, last_good, write_json
@@ -74,6 +75,75 @@ def same_event(z, y):
 PREFER = ("uscg", "nga", "faa")                                     # whose words win when two sources name one event
 
 
+def _ring_key(ring):
+    return tuple((round(float(p[0]), 2), round(float(p[1]), 2)) for p in ring)
+
+
+def fold_twins(zones):
+    """One source, two notices, the same boxes in the same window - the Coast Guard's notice for a launch that
+    slipped stands beside the one for the launch that took its slot. Those become one zone named for both
+    ("SPACEX STARLINK G15-19 / G15-21"), so the map draws each box once and labels it once."""
+    out = []
+    for z in sorted(zones, key=lambda z: z["first"]):
+        src = z["sources"][0]["source"]
+        mine = {_ring_key(a["ring"]) for a in z["areas"]}
+        for m in out:
+            if m["sources"][0]["source"] != src or m["kind"] != z["kind"]:
+                continue
+            theirs = {_ring_key(a["ring"]) for a in m["areas"]}
+            if mine and mine == theirs and all(_windows_touch(a["windows"], b["windows"]) for a in z["areas"] for b in m["areas"] if _ring_key(a["ring"]) == _ring_key(b["ring"])):
+                names = [n.strip() for n in m["mission"].split(" / ")]
+                if z.get("mission") and z["mission"] not in names:
+                    m["mission"] = _join_missions(names + [z["mission"]])
+                m["sources"].extend(s for s in z["sources"] if s not in m["sources"])
+                m["first"] = min(m["first"], z["first"]); m["last"] = max(m["last"], z["last"])
+                for a, b in zip(sorted(m["areas"], key=lambda a: _ring_key(a["ring"])), sorted(z["areas"], key=lambda a: _ring_key(a["ring"]))):
+                    for w in b["windows"]:
+                        if w not in a["windows"]:
+                            a["windows"].append(w)
+                break
+        else:
+            out.append(dict(z, sources=list(z["sources"]), areas=[dict(a, windows=list(a["windows"])) for a in z["areas"]], mission=z.get("mission") or ""))
+    return out
+
+
+def _join_missions(names):
+    """'SPACEX STARLINK G15-19' + 'SPACEX STARLINK G15-21' -> 'SPACEX STARLINK G15-19 / G15-21': the shared head once."""
+    words = [n.split() for n in names]
+    head = 0
+    while all(len(w) > head + 1 for w in words) and len({w[head] for w in words}) == 1:
+        head += 1
+    return " ".join(words[0][:head]) + (" " if head else "") + " / ".join(" ".join(w[head:]) for w in words)
+
+
+def _mission_tokens(text):
+    """The tokens that identify a mission: those with a digit ("g15-21" and "15-21" alike, "crs-35")."""
+    out = set()
+    for t in re.findall(r"[a-z0-9][a-z0-9\-]*", text.lower()):
+        if any(ch.isdigit() for ch in t):
+            out.add(t)
+            out.add(t.lstrip("abcdefghijklmnopqrstuvwxyz"))           # g15-21 -> 15-21 (The Space Devs says "Group 15-21")
+    return {t for t in out if len(t) >= 3}
+
+
+def mark_slipped(zones, launches, pad_h=12):
+    """A notice whose mission The Space Devs lists for another day: slipped=True, so the map dims it. A mission
+    the launch list does not know is left alone (reentries, classified flights, names that do not match)."""
+    for z in zones:
+        if z["kind"] != "launch":
+            continue
+        toks = set()
+        for name in z.get("mission", "").split(" / "):
+            toks |= _mission_tokens(name)
+        known = [L for L in launches if _mission_tokens("%s %s" % (L.get("name", ""), L.get("mission", ""))) & toks]
+        if not known:
+            continue
+        windows = [w for a in z["areas"] for w in a["windows"]]
+        nets = [L.get("net") or 0 for L in known]
+        z["slipped"] = not any(w[0] - pad_h * 3600 <= net <= w[1] + pad_h * 3600 for w in windows for net in nets)
+    return zones
+
+
 def merge(zones):
     """Fold the zones that describe one event into one: the better-named source's mission and areas, every
     source listed, the earliest first and latest last."""
@@ -112,7 +182,13 @@ def fetch_all(log=lambda m: None):
         got = [z for z in data if z.get("last", 0) > now - 6 * 3600]
         witnesses[name] = len(got)
         zones.extend(got)
-    merged = merge(zones)
+    merged = merge(fold_twins(zones))
+    try:
+        from .space import LAUNCHES
+        launches = json.loads(LAUNCHES.read_text(encoding="utf-8")).get("launches", [])
+    except (OSError, ValueError):
+        launches = []
+    mark_slipped(merged, launches)
     return {"zones": merged, "problems": problems, "sources": witnesses, "at": int(now)}
 
 

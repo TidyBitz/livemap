@@ -28,8 +28,8 @@ PlasmoidItem {
     readonly property int textStep: { var v = Number(Plasmoid.configuration.TextSize); return isNaN(v) ? 1 : Math.max(0, Math.min(3, Math.round(v))); }
     readonly property real textScale: [0.88, 1, 1.18, 1.36][textStep]
     onTextStepChanged: console.info("livemap widget: text size step", textStep, "scale", textScale, "- base", Kirigami.Theme.defaultFont.pointSize, "pt, small", Kirigami.Theme.smallFont.pointSize, "pt")
-    readonly property real pt: root.pt * textScale
-    readonly property real smallPt: root.smallPt * textScale
+    readonly property real pt: Kirigami.Theme.defaultFont.pointSize * textScale
+    readonly property real smallPt: Kirigami.Theme.smallFont.pointSize * textScale
     readonly property string helperShell: 'f="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/wallpapers/io.github.tidybitz.livemap.wallpaper/contents/helper/livemap-helper.py"; '
         + '[ -f "$f" ] || f=/usr/share/plasma/wallpapers/io.github.tidybitz.livemap.wallpaper/contents/helper/livemap-helper.py; '
         + '[ -f "$f" ] || { echo "helper not found: install the Live World Map wallpaper first" >&2; exit 3; }; python3 "$f" '

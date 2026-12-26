@@ -76,3 +76,30 @@ def test_fetch_all_survives_a_source_that_fails(monkeypatch, data_dir):
     assert out["problems"] and out["problems"][0].startswith("faa: ")
     hazards.write_json(hazards.ZONES, out)
     assert json.loads(hazards.ZONES.read_text())["zones"][0]["sources"][0]["source"] == "uscg"
+
+
+def _zone(zid, mission, t0, src="uscg", ring=None):
+    ring = ring or [[34.5, -120.7], [33.0, -120.0], [32.5, -121.0]]
+    return {"id": zid, "kind": "launch", "mission": mission, "areas": [{"label": "A", "name": "", "ring": ring, "windows": [[t0, t0 + 7200]]}],
+            "first": t0, "last": t0 + 7200, "issued": t0 - 86400, "sources": [{"source": src, "ref": zid, "url": ""}], "region": "na"}
+
+
+def test_twin_notices_fold_into_one_named_for_both():
+    """The Coast Guard's notice for a launch that slipped beside the one for the launch that took its slot."""
+    folded = hazards.fold_twins([_zone("1", "SPACEX STARLINK G15-19", 1000), _zone("2", "SPACEX STARLINK G15-21", 1060), _zone("3", "SPACEX USSF-494", 500000)])
+    assert [z["mission"] for z in folded] == ["SPACEX STARLINK G15-19 / G15-21", "SPACEX USSF-494"]
+    assert folded[0]["areas"][0]["windows"] == [[1000, 8200], [1060, 8260]]
+    # different boxes stay apart even with the same window
+    apart = hazards.fold_twins([_zone("1", "A", 1000), _zone("2", "B", 1000, ring=[[30, -80], [29, -79], [28, -80]])])
+    assert len(apart) == 2
+
+
+def test_a_notice_for_a_slipped_launch_is_marked():
+    launches = [{"name": "Falcon 9 Block 5 | Starlink Group 15-21", "mission": "Starlink Group 15-21", "net": 2000},
+                {"name": "Falcon 9 Block 5 | Starlink Group 15-19", "mission": "Starlink Group 15-19", "net": 700000}]
+    assert hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-19", 1000)], launches)[0]["slipped"] is True
+    assert hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-21", 1000)], launches)[0]["slipped"] is False
+    # folded twins: one of them is on time, so the boxes are live
+    assert hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-19 / G15-21", 1000)], launches)[0]["slipped"] is False
+    # a mission the list does not know is left alone
+    assert "slipped" not in hazards.mark_slipped([_zone("9", "NROL-99", 1000)], launches)[0]

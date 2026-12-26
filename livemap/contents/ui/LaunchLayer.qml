@@ -36,6 +36,7 @@ Item {
     // the hour around a window (dashed before, solid while the hazard is live), so a busy launch week stays quiet
     readonly property bool zonesOn: cfg ? cfg.LaunchZones : false
     readonly property color zoneInk: cfg ? cfg.LaunchZoneColor : "#ffb347"
+    readonly property int zoneLabels: cfg ? cfg.LaunchZoneLabels : 1   // 0 none, 1 short, 2 full
     property var zones: []
     property string zonesNote: ""
     readonly property real zoneLead: 3600                              // seconds before a window a box appears
@@ -56,9 +57,15 @@ Item {
                 if (!w || w[0] - now > zoneLead) return;
                 var live = now >= w[0] && now <= w[1];
                 var who = (z.sources || []).map(function (s) { return { uscg: "Coast Guard", faa: "FAA", nga: "NGA" }[s.source] || s.source; }).join(" + ");
-                out.push({ key: z.id + a.label, zone: z, area: a, window: w, live: live, who: who,
-                           text: z.mission + " \u00b7 " + (a.name !== "" ? a.name.toLowerCase() : z.kind === "reentry" ? "reentry hazard area" : "launch hazard area " + a.label)
-                                 + " \u00b7 " + (live ? "hazard live until " + Geo.clockText(w[1]) : "window in " + Geo.spanText((w[0] - now) / 3600)) + (who !== "" ? " \u00b7 " + who : "") });
+                var slipped = !!z.slipped;                             // the helper checked the mission against the launch list
+                var areaWord = a.name !== "" ? a.name.toLowerCase() : z.kind === "reentry" ? "reentry hazard area" : "launch hazard area " + a.label;
+                var full = z.mission + " \u00b7 " + areaWord
+                           + " \u00b7 " + (live ? "hazard live until " + Geo.clockText(w[1]) : "window in " + Geo.spanText((w[0] - now) / 3600)) + (who !== "" ? " \u00b7 " + who : "")
+                           + (slipped ? " \u00b7 notice for a slipped launch" : "");
+                var brief = z.mission.replace(/^SPACEX /i, "") + (a.name !== "" ? "" : z.kind === "reentry" ? " \u00b7 reentry" : " \u00b7 " + a.label)
+                            + " \u00b7 " + (live ? "until " + Geo.clockText(w[1]) : "in " + Geo.spanText((w[0] - now) / 3600));
+                out.push({ key: z.id + a.label, zone: z, area: a, window: w, live: live, who: who, slipped: slipped,
+                           text: overlay.zoneLabels === 2 ? full : brief });
             });
         });
         return out;
@@ -114,9 +121,9 @@ Item {
     readonly property var labelSpecs: (labelMode === 0 ? [] : shown.map(function (L) {
         return { x: px(L.lon), y: py(L.lat), gap: mark + 4 * unit, side: "right",
                  text: describe(L), px: imminent(L) ? Math.round(labelPx * 1.25) : labelPx, color: imminent(L) ? Qt.color("#ffd166") : labelColor, plate: labelPlate, bold: soon(L), alpha: 1 };
-    })).concat(labelMode === 0 ? [] : shownZones.map(function (Z) {
+    })).concat(labelMode === 0 || zoneLabels === 0 ? [] : shownZones.map(function (Z) {
         var c = ringCentre(Z.area.ring);
-        return { x: px(c.lon), y: py(c.lat), gap: 2 * unit, side: "right", text: Z.text, px: labelPx, color: zoneInk, plate: labelPlate, bold: Z.live, alpha: Z.live ? 1 : 0.8 };
+        return { x: px(c.lon), y: py(c.lat), gap: 2 * unit, side: "right", text: Z.text, px: labelPx, color: zoneInk, plate: labelPlate, bold: Z.live && !Z.slipped, alpha: Z.slipped ? 0.5 : Z.live ? 1 : 0.8 };
     }))
 
     Exec {
@@ -164,11 +171,12 @@ Item {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.live ? 0.9 : 0.6)
-                strokeWidth: (modelData.live ? 1.6 : 1) * overlay.unit
-                strokeStyle: modelData.live ? ShapePath.SolidLine : ShapePath.DashLine
+                // a slipped launch's notice stays dashed and faint even inside its window: the box is on the books, the rocket is not
+                strokeColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.slipped ? 0.35 : modelData.live ? 0.9 : 0.6)
+                strokeWidth: (modelData.live && !modelData.slipped ? 1.6 : 1) * overlay.unit
+                strokeStyle: modelData.live && !modelData.slipped ? ShapePath.SolidLine : ShapePath.DashLine
                 dashPattern: [4, 3]
-                fillColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.live ? 0.16 : 0.06)
+                fillColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.slipped ? 0.03 : modelData.live ? 0.16 : 0.06)
                 joinStyle: ShapePath.RoundJoin
                 PathMultiline { paths: overlay.ringPath(modelData.area.ring) }
             }
