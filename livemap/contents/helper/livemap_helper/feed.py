@@ -755,7 +755,7 @@ def cmd_feed(args):
             ships = ship_pictures([(it.get("imo"), it.get("vessel")) for it in shown if it.get("imo")])
         except Exception as e:                                 # noqa: BLE001
             ships, _ = {}, problems.append("ship pictures: %s" % e)
-        from .charts import maritime_chart
+        from .charts import maritime_chart, placed
         for it in shown:
             what = it["type"] + (" \u00b7 vessel taken" if it.get("pirate_control") else "")
             photo = ships.get(re.sub(r"\D", "", str(it.get("imo") or "")))
@@ -769,7 +769,8 @@ def cmd_feed(args):
                 if chart:
                     picture = {"image": "file://" + str(chart), "picture_url": "",
                                "picture_note": "The coast around the report, with the other incidents of the last %d days nearby (the map's own window)" % days}
-            nearby = [n for n in shown if n is not it and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7]
+            nearby = [n for n in shown if n is not it and placed(it) and placed(n)
+                      and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7]
             items.append({"kind": "maritime", "when": it["when"], "title": "%s \u00b7 %s" % (what, it.get("place") or "at sea"),
                           "detail": ("%s \u00b7 MDAT-GoG" % (it.get("category") or "Gulf of Guinea")) if it.get("issuer") == "MDAT-GoG"
                                     else "%s%s \u00b7 %s %s" % (it.get("vessel_type") or "vessel", " \u00b7 %s pin" % it["pin"].lower() if it.get("pin") else (" \u00b7 %s" % it["category"] if it.get("category") else ""),

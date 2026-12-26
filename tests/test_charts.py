@@ -54,6 +54,13 @@ def test_labels_are_read_from_the_files(land):
     assert ("Gulf of Oman" in [w[2] for w in L["water"]]) and ("Iran" in [c[2] for c in L["country"]])
 
 
+def test_unplaced_reports_neither_chart_nor_crash(land):
+    it = {"id": "u1", "lat": None, "lon": None, "level": 2}
+    assert charts.maritime_chart(it, [it, {"id": "u2", "lat": 26, "lon": 56, "level": 1}], 7) is None
+    ok = {"id": "u3", "lat": 26.4, "lon": 56.6, "level": 2}
+    assert charts.maritime_chart(ok, [ok, it], 7) is not None      # a neighbour without a position is simply left out
+
+
 def test_nearby_words_sum_the_window():
     from livemap_helper.feed import nearby_words
     near = [{"type": "Attack", "vessel_type": "tanker"}, {"type": "Attack", "vessel_type": "Tanker"}, {"type": "Boarding", "vessel_type": "bulk carrier"},

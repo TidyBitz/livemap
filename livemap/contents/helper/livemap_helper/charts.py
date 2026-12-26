@@ -26,6 +26,15 @@ FONTS_ITALIC = ("/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Oblique.ttf", "/u
                 "/usr/share/fonts/dejavu/DejaVuSans-Oblique.ttf", "/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf")
 
 
+def placed(it):
+    """True when the item has a numeric position; a report without one is listed but cannot be charted."""
+    try:
+        float(it["lat"]); float(it["lon"])          # noqa: E702
+        return True
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def _font(size, italic=False):
     from PIL import ImageFont
     for f in (FONTS_ITALIC if italic else ()) + FONTS:
@@ -108,9 +117,11 @@ def maritime_chart(it, neighbours, days):
     land = _land()
     if not land:
         return None
+    if not placed(it):
+        return None                                                  # a report with no position (some UKMTO advisories) has no chart
     lat0, lon0 = float(it["lat"]), float(it["lon"])
     others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1)) for n in neighbours
-              if n is not it and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
+              if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
     key = hashlib.sha1(json.dumps([it["id"], days, sorted(others)], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("maritime-%s.png" % key)
@@ -148,15 +159,15 @@ def maritime_chart(it, neighbours, days):
     labels = _labels()
     font_c, font_w = _font(15), _font(13, italic=True)
     inside = lambda lat, lon: abs(lat - lat0) < SPAN_LAT / 2 * 0.92 and abs((lon - lon0 + 180) % 360 - 180) < SPAN_LON / 2 * 0.92   # noqa: E731
-    placed = []
+    boxes = []
     def place(x, y, text, font, fill):
         box = d.textbbox((x, y), text, font=font, anchor="mm")
-        if any(not (box[2] < b[0] or b[2] < box[0] or box[3] < b[1] or b[3] < box[1]) for b in placed):
+        if any(not (box[2] < b[0] or b[2] < box[0] or box[3] < b[1] or b[3] < box[1]) for b in boxes):
             return
         if box[0] < 2 or box[2] > W - 2 or box[1] < 2 or box[3] > H - 40:
             return
         d.text((x, y), text, font=font, fill=fill, anchor="mm", stroke_width=2, stroke_fill=SEA)
-        placed.append(box)
+        boxes.append(box)
     named = set()
     for lat, lon, name, rank in sorted(labels["country"], key=lambda r: r[3]):
         if inside(lat, lon):
