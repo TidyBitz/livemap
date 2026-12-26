@@ -72,11 +72,26 @@ def same_event(z, y):
     return False
 
 
+SHAPE = 2                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
 PREFER = ("uscg", "nga", "faa")                                     # whose words win when two sources name one event
 
 
 def _ring_key(ring):
     return tuple((round(float(p[0]), 2), round(float(p[1]), 2)) for p in ring)
+
+
+def _bbox(ring):
+    lats, lons = [float(p[0]) for p in ring], [float(p[1]) for p in ring]
+    return min(lats), min(lons), max(lats), max(lons)
+
+
+def _same_box(a, b, least=0.85):
+    """Two rings are one box when their bounding boxes overlap by at least `least` of their union: the Coast
+    Guard restates a corridor with the corners a hundredth of a degree apart from one notice to the next."""
+    a0, a1, a2, a3 = _bbox(a); b0, b1, b2, b3 = _bbox(b)
+    inter = max(0.0, min(a2, b2) - max(a0, b0)) * max(0.0, min(a3, b3) - max(a1, b1))
+    union = (a2 - a0) * (a3 - a1) + (b2 - b0) * (b3 - b1) - inter
+    return union > 0 and inter / union >= least
 
 
 def fold_twins(zones):
@@ -86,18 +101,23 @@ def fold_twins(zones):
     out = []
     for z in sorted(zones, key=lambda z: z["first"]):
         src = z["sources"][0]["source"]
-        mine = {_ring_key(a["ring"]) for a in z["areas"]}
         for m in out:
-            if m["sources"][0]["source"] != src or m["kind"] != z["kind"]:
+            if m["sources"][0]["source"] != src or m["kind"] != z["kind"] or len(m["areas"]) != len(z["areas"]):
                 continue
-            theirs = {_ring_key(a["ring"]) for a in m["areas"]}
-            if mine and mine == theirs and all(_windows_touch(a["windows"], b["windows"]) for a in z["areas"] for b in m["areas"] if _ring_key(a["ring"]) == _ring_key(b["ring"])):
+            # each of the newcomer's areas has one twin among the older zone's: the same box, a touching window
+            pairs = []
+            for b in z["areas"]:
+                twin = next((a for a in m["areas"] if a not in [p[0] for p in pairs] and _same_box(a["ring"], b["ring"]) and _windows_touch(a["windows"], b["windows"])), None)
+                if twin is None:
+                    break
+                pairs.append((twin, b))
+            if len(pairs) == len(z["areas"]) and pairs:
                 names = [n.strip() for n in m["mission"].split(" / ")]
                 if z.get("mission") and z["mission"] not in names:
                     m["mission"] = _join_missions(names + [z["mission"]])
                 m["sources"].extend(s for s in z["sources"] if s not in m["sources"])
                 m["first"] = min(m["first"], z["first"]); m["last"] = max(m["last"], z["last"])
-                for a, b in zip(sorted(m["areas"], key=lambda a: _ring_key(a["ring"])), sorted(z["areas"], key=lambda a: _ring_key(a["ring"]))):
+                for a, b in pairs:
                     for w in b["windows"]:
                         if w not in a["windows"]:
                             a["windows"].append(w)
@@ -189,7 +209,7 @@ def fetch_all(log=lambda m: None):
     except (OSError, ValueError):
         launches = []
     mark_slipped(merged, launches)
-    return {"zones": merged, "problems": problems, "sources": witnesses, "at": int(now)}
+    return {"zones": merged, "problems": problems, "sources": witnesses, "at": int(now), "v": SHAPE}
 
 
 def cmd_hazards(args):
@@ -197,8 +217,10 @@ def cmd_hazards(args):
     max_age = getattr(args, "max_age", 1.0) or 1.0
     try:
         if ZONES.exists() and time.time() - ZONES.stat().st_mtime < max_age * 3600:
-            emit(json.loads(ZONES.read_text(encoding="utf-8")))
-            return
+            cached = json.loads(ZONES.read_text(encoding="utf-8"))
+            if cached.get("v") == SHAPE:                              # a cache written by an older merge is simply rebuilt
+                emit(cached)
+                return
     except (OSError, ValueError):
         pass
     result = fetch_all()
