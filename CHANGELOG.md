@@ -34,7 +34,7 @@ release notes written at the time; their dates are the day the version was hande
   drawn once and named for both; a notice whose mission the launch list puts on another day stays faint and
   dashed, "notice for a slipped launch". Zone labels have the same controls as every other layer's: none, short
   ("STARLINK G15-21 · B · until 23:42", the default) or full, their size, plate, colour, and the style row
-  (bold, capitals, spacing, opacity, outline).
+  (bold, capitals, spacing, opacity, outline), and the boxes themselves have an opacity.
 
 ### Fixed
 - Applying a built-in style switched Day and night (and the city lights, night darkness, dusk band) back to

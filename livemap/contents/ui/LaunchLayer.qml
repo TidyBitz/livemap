@@ -36,6 +36,7 @@ Item {
     // the hour around a window (dashed before, solid while the hazard is live), so a busy launch week stays quiet
     readonly property bool zonesOn: cfg ? cfg.LaunchZones : false
     readonly property color zoneInk: cfg ? cfg.LaunchZoneColor : "#ffb347"
+    readonly property real zoneAlpha: (cfg ? cfg.LaunchZoneOpacity : 100) / 100   // the boxes' lines and fill
     readonly property int zoneLabels: cfg ? cfg.LaunchZoneLabels : 1   // 0 none, 1 short, 2 full
     readonly property int zoneLabelPx: Math.round((cfg ? cfg.LaunchZoneLabelSize : 7) * unit)
     readonly property bool zoneLabelPlate: cfg ? cfg.LaunchZoneLabelPlate : true
@@ -177,11 +178,11 @@ Item {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 // a slipped launch's notice stays dashed and faint even inside its window: the box is on the books, the rocket is not
-                strokeColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.slipped ? 0.35 : modelData.live ? 0.9 : 0.6)
+                strokeColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, overlay.zoneAlpha * (modelData.slipped ? 0.35 : modelData.live ? 0.9 : 0.6))
                 strokeWidth: (modelData.live && !modelData.slipped ? 1.6 : 1) * overlay.unit
                 strokeStyle: modelData.live && !modelData.slipped ? ShapePath.SolidLine : ShapePath.DashLine
                 dashPattern: [4, 3]
-                fillColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, modelData.slipped ? 0.03 : modelData.live ? 0.16 : 0.06)
+                fillColor: Qt.rgba(overlay.zoneInk.r, overlay.zoneInk.g, overlay.zoneInk.b, overlay.zoneAlpha * (modelData.slipped ? 0.03 : modelData.live ? 0.16 : 0.06))
                 joinStyle: ShapePath.RoundJoin
                 PathMultiline { paths: overlay.ringPath(modelData.area.ring) }
             }
