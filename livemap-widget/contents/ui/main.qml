@@ -24,7 +24,9 @@ PlasmoidItem {
     // system one. The executable engine runs through a shell, so the lookup is a shell one-liner.
     // Text size: one setting scales the rows, the bubble and the chart the helper draws for it. The theme's size
     // is the middle step, so a widget that was fine stays fine.
-    readonly property real textScale: [0.88, 1, 1.18, 1.36][Math.max(0, Math.min(3, Plasmoid.configuration.TextSize))]
+    readonly property int textStep: { var v = Number(Plasmoid.configuration.TextSize); return isNaN(v) ? 1 : Math.max(0, Math.min(3, Math.round(v))); }
+    readonly property real textScale: [0.88, 1, 1.18, 1.36][textStep]
+    onTextStepChanged: console.info("livemap widget: text size step", textStep, "scale", textScale, "- base", Kirigami.Theme.defaultFont.pointSize, "pt, small", Kirigami.Theme.smallFont.pointSize, "pt")
     readonly property real pt: root.pt * textScale
     readonly property real smallPt: root.smallPt * textScale
     readonly property string helperShell: 'f="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/wallpapers/io.github.tidybitz.livemap.wallpaper/contents/helper/livemap-helper.py"; '
@@ -187,7 +189,7 @@ PlasmoidItem {
     function refreshPast() {
         if (range === 0 || !rangeValid) return;
         pastBusy = true;
-        exec.connectSource(helperShell + "feed --feed " + feedName + " --text " + Plasmoid.configuration.TextSize + " --limit 500 --since " + Math.floor(rangeSince) + " --until " + Math.ceil(rangeUntil) + " # " + Date.now());
+        exec.connectSource(helperShell + "feed --feed " + feedName + " --text " + root.textStep + " --limit 500 --since " + Math.floor(rangeSince) + " --until " + Math.ceil(rangeUntil) + " # " + Date.now());
     }
     onRangeChanged: { pastItems = []; refreshPast(); }
     readonly property real newSeconds: Math.max(1, Plasmoid.configuration.NewMinutes) * 60
@@ -435,7 +437,7 @@ PlasmoidItem {
     function refresh() {
         busy = true;
         askedAt = Date.now();
-        exec.connectSource(helperShell + "feed --feed " + feedName + " --text " + Plasmoid.configuration.TextSize + " # " + Date.now());
+        exec.connectSource(helperShell + "feed --feed " + feedName + " --text " + root.textStep + " # " + Date.now());
     }
     // A spinner is an animation at the screen's frame rate for as long as it turns, and a flag that never clears
     // (a helper run cut short by a wallpaper reload or a plasmashell restart answers nothing) kept one turning for
@@ -469,7 +471,7 @@ PlasmoidItem {
     }
     function markSeen() { lastSeen = Date.now() / 1000; unread = 0; }
 
-    Component.onCompleted: { refresh(); refreshMode(); }
+    Component.onCompleted: { console.info("livemap widget: text size step", textStep, "scale", textScale, "- base", Kirigami.Theme.defaultFont.pointSize, "pt, small", Kirigami.Theme.smallFont.pointSize, "pt"); refresh(); refreshMode(); }
     Timer { interval: Math.max(1, Plasmoid.configuration.RefreshMinutes) * 60000; running: true; repeat: true; onTriggered: { root.refresh(); root.refreshPast(); } }
     onFeedNameChanged: refresh()
     onExpandedChanged: { if (root.expanded) { refresh(); refreshMode(); markSeen(); } else bubbleAway(bubbleRow); focusItem = null; focusWrite(true); }
@@ -1381,7 +1383,7 @@ PlasmoidItem {
                     PC3.ComboBox {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8
                         model: ["Compact", "Normal", "Large", "Larger"]
-                        currentIndex: Math.max(0, Math.min(3, Plasmoid.configuration.TextSize))
+                        currentIndex: root.textStep
                         onActivated: (i) => { Plasmoid.configuration.TextSize = i; refreshSoon.restart(); }
                         PC3.ToolTip.text: "The rows, the bubble and its chart; Normal is the desktop theme's own size"; PC3.ToolTip.visible: hovered
                     }
