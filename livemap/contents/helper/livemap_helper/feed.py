@@ -763,7 +763,7 @@ def cmd_feed(args):
                        "picture_url": photo.get("page") or ""} if photo else {}
             if not picture:                                        # no ship to show: the locator chart, the week's incidents around this one
                 try:
-                    chart = maritime_chart(it, shown, max(1, days))
+                    chart = maritime_chart(it, shown, max(1, days), text=getattr(args, "text", 1))
                 except Exception as e:                             # noqa: BLE001 - a chart is a nicety
                     chart, _ = None, problems.append("maritime chart: %s" % e)
                 if chart:

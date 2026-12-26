@@ -17,6 +17,8 @@ import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: sky
+    property real pt: Kirigami.Theme.defaultFont.pointSize
+    property real smallPt: Kirigami.Theme.smallFont.pointSize
     property string helperShell: ""
     property bool active: false                   // the tab is showing: fetch on first show, then every 20 min while shown
     property var doc: ({})
@@ -174,8 +176,8 @@ ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             RowLayout {
                 Layout.fillWidth: true
-                PC3.Label { text: "Rain radar · " + (sky.doc.name || "home"); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
-                PC3.Label { text: sky.radarTime(sky.radarFrames[sky.radarFrame]); opacity: 0.8; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                PC3.Label { font.pointSize: sky.pt; text: "Rain radar · " + (sky.doc.name || "home"); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+                PC3.Label { text: sky.radarTime(sky.radarFrames[sky.radarFrame]); opacity: 0.8; font.pointSize: sky.smallPt }
                 PC3.ToolButton { icon.name: sky.radarPlaying ? "media-playback-pause" : "media-playback-start"; onClicked: sky.radarPlaying = !sky.radarPlaying
                                  Accessible.name: sky.radarPlaying ? "Pause the radar loop" : "Play the radar loop"; PC3.ToolTip.text: Accessible.name; PC3.ToolTip.visible: hovered; enabled: sky.radarFrames.length > 1 }
                 PC3.ToolButton {
@@ -208,6 +210,7 @@ ColumnLayout {
                 }
                 PC3.BusyIndicator { anchors.centerIn: parent; visible: sky.radarBusy && sky.radarFrames.length === 0; running: visible }
                 PC3.Label {
+                    font.pointSize: sky.pt
                     anchors.centerIn: parent; width: parent.width * 0.8; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                     visible: !sky.radarBusy && sky.radarFrames.length === 0
                     text: sky.radarProblem || "No radar pictures yet"
@@ -222,13 +225,14 @@ ColumnLayout {
                 onMoved: { sky.radarPlaying = false; sky.radarFrame = Math.round(value); }
             }
             PC3.Label {
-                Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                font.pointSize: sky.pt
+                Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: sky.smallPt
                 text: sky.radarFrames.length === 0 ? ""
                     : (sky.radar.echoes > 0.002 ? "Rain or snow in the box over the last hour." : "Nothing on the radar in the last hour - either dry, or no weather service shares a radar for this area (the oceans, most of Africa and much of Asia have none).")
                       + " About " + Math.round(1500 * Math.cos((sky.radar.home ? sky.radar.home[0] : 40) * Math.PI / 180) / 0.79) + " km across; the ring is home."
                       + (sky.radar.errors && sky.radar.errors.length > 0 ? " Some frames could not be fetched: " + sky.radar.errors[0] : "")
             }
-            PC3.Label { text: "Radar: RainViewer · the national weather services' composites · a frame every 10 min"; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            PC3.Label { text: "Radar: RainViewer · the national weather services' composites · a frame every 10 min"; opacity: 0.5; font.pointSize: sky.smallPt; Layout.fillWidth: true; wrapMode: Text.Wrap }
         }
     }
 
@@ -247,8 +251,8 @@ ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             readonly property var info: sky.infoText[sky.infoTopic] || ({ title: "", note: "", rows: [] })
             HoverHandler { onHoveredChanged: sky.bubbleHovered = hovered }
-            PC3.Label { text: infoColumn.info.title; font.bold: true }
-            PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: infoColumn.info.note; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.85 }
+            PC3.Label { font.pointSize: sky.pt; text: infoColumn.info.title; font.bold: true }
+            PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: infoColumn.info.note; font.pointSize: sky.smallPt; opacity: 0.85 }
             Repeater {
                 model: infoColumn.info.rows
                 RowLayout {
@@ -256,8 +260,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 2; color: modelData[2] }
-                    PC3.Label { text: modelData[0]; font.pointSize: Kirigami.Theme.smallFont.pointSize; Layout.preferredWidth: Kirigami.Units.gridUnit * 4.5 }
-                    PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[1]; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.85 }
+                    PC3.Label { text: modelData[0]; font.pointSize: sky.smallPt; Layout.preferredWidth: Kirigami.Units.gridUnit * 4.5 }
+                    PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[1]; font.pointSize: sky.smallPt; opacity: 0.85 }
                 }
             }
         }
@@ -294,8 +298,8 @@ ColumnLayout {
             // the place, the time there, and how old each source's answer is
             RowLayout {
                 Layout.fillWidth: true
-                PC3.Label { text: parent.parent.d.name || ""; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
-                PC3.Label { text: (parent.parent.now.time || "") + (parent.parent.d.timezone ? " · " + parent.parent.d.timezone.replace(/_/g, " ") : ""); opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                PC3.Label { font.pointSize: sky.pt; text: parent.parent.d.name || ""; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                PC3.Label { text: (parent.parent.now.time || "") + (parent.parent.d.timezone ? " · " + parent.parent.d.timezone.replace(/_/g, " ") : ""); opacity: 0.6; font.pointSize: sky.smallPt }
                 PC3.ToolButton {
                     id: radarButton
                     icon.name: "weather-showers"; text: "Radar"; display: PC3.AbstractButton.TextBesideIcon
@@ -320,9 +324,10 @@ ColumnLayout {
                 Repeater {
                     model: [["Forecast", "forecast"], ["Air quality", "air"], ["Kp", "kp"]]
                     PC3.Label {
+                        font.pointSize: sky.pt
                         required property var modelData
                         readonly property var a: (sky.doc.ages || ({}))[modelData[1]] || ({})
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.pointSize: sky.smallPt
                         text: modelData[0] + " " + (a.age || "no data yet") + (a.error ? " · could not be fetched" : "")
                         color: sky.ageColor(a.minutes)
                         opacity: a.minutes !== null && a.minutes !== undefined && a.minutes < 60 ? 0.7 : 1
@@ -340,31 +345,31 @@ ColumnLayout {
                 Kirigami.Icon { source: sky.iconFor(parent.now.icon, parent.now.is_day); implicitWidth: Kirigami.Units.iconSizes.huge; implicitHeight: implicitWidth }
                 ColumnLayout {
                     spacing: 0
-                    PC3.Label { text: parent.parent.now.temp || ""; font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2.6; font.weight: Font.Light }
-                    PC3.Label { text: (parent.parent.now.words || "") + " · feels like " + (parent.parent.now.feels || "") + " · high " + (parent.parent.now.high || "") + ", low " + (parent.parent.now.low || ""); opacity: 0.8; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                    PC3.Label { text: parent.parent.now.temp || ""; font.pointSize: sky.pt * 2.6; font.weight: Font.Light }
+                    PC3.Label { font.pointSize: sky.pt; text: (parent.parent.now.words || "") + " · feels like " + (parent.parent.now.feels || "") + " · high " + (parent.parent.now.high || "") + ", low " + (parent.parent.now.low || ""); opacity: 0.8; wrapMode: Text.Wrap; Layout.fillWidth: true }
                 }
                 Item { Layout.fillWidth: true }
                 ColumnLayout {
                     spacing: 0
                     Layout.alignment: Qt.AlignRight
-                    PC3.Label { horizontalAlignment: Text.AlignRight; Layout.fillWidth: true; opacity: 0.8; font.pointSize: Kirigami.Theme.smallFont.pointSize; text: "Wind " + (parent.parent.now.wind || "") }
-                    PC3.Label { horizontalAlignment: Text.AlignRight; Layout.fillWidth: true; opacity: 0.8; font.pointSize: Kirigami.Theme.smallFont.pointSize; text: "Humidity " + (parent.parent.now.humidity || "") + " · cloud " + (parent.parent.now.cloud || "") }
+                    PC3.Label { horizontalAlignment: Text.AlignRight; Layout.fillWidth: true; opacity: 0.8; font.pointSize: sky.smallPt; text: "Wind " + (parent.parent.now.wind || "") }
+                    PC3.Label { horizontalAlignment: Text.AlignRight; Layout.fillWidth: true; opacity: 0.8; font.pointSize: sky.smallPt; text: "Humidity " + (parent.parent.now.humidity || "") + " · cloud " + (parent.parent.now.cloud || "") }
                     RowLayout {
                         Layout.alignment: Qt.AlignRight; spacing: 2
-                        PC3.Label { opacity: 0.8; font.pointSize: Kirigami.Theme.smallFont.pointSize; text: "Pressure " + (parent.parent.parent.now.pressure || "") + (parent.parent.parent.now.trend ? ", " + parent.parent.parent.now.trend : "") }
+                        PC3.Label { opacity: 0.8; font.pointSize: sky.smallPt; text: "Pressure " + (parent.parent.parent.now.pressure || "") + (parent.parent.parent.now.trend ? ", " + parent.parent.parent.now.trend : "") }
                         InfoButton { topic: "pressure" }
                     }
                     RowLayout {                                    // the air is a condition of now, like the wind, not of the night sky
                         Layout.alignment: Qt.AlignRight; spacing: 2
                         visible: !!(sky.doc.tonight || ({})).air
-                        PC3.Label { opacity: 0.8; font.pointSize: Kirigami.Theme.smallFont.pointSize; text: "Air " + ((sky.doc.tonight || ({})).air || "") }
+                        PC3.Label { opacity: 0.8; font.pointSize: sky.smallPt; text: "Air " + ((sky.doc.tonight || ({})).air || "") }
                         InfoButton { topic: "air" }
                     }
                 }
             }
 
             // the next days: a strip each
-            PC3.Label { text: "The next days"; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.6; Layout.topMargin: Kirigami.Units.smallSpacing }
+            PC3.Label { text: "The next days"; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: sky.smallPt; opacity: 0.6; Layout.topMargin: Kirigami.Units.smallSpacing }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 5
@@ -380,16 +385,17 @@ ColumnLayout {
                     Repeater {
                         model: [[0, "12 am", "0"], [6, "6 am", "6"], [12, "noon", "12"], [18, "6 pm", "18"], [24, "", "24"]]
                         PC3.Label {
+                            font.pointSize: sky.pt
                             required property var modelData
                             x: modelData[0] === 0 ? 0 : modelData[0] === 24 ? scaleRow.width - width : scaleRow.width * modelData[0] / 24 - width / 2
                             y: 0
                             text: scaleRow.clock12 && modelData[1] !== "" ? modelData[1] : modelData[2]
-                            opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.9
+                            opacity: 0.5; font.pointSize: sky.smallPt * 0.9
                         }
                     }
                 }
-                PC3.Label { text: "high / low"; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.9; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: Kirigami.Units.gridUnit * 5.5 }
-                PC3.Label { text: "rain"; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.9; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 }
+                PC3.Label { text: "high / low"; opacity: 0.5; font.pointSize: sky.smallPt * 0.9; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: Kirigami.Units.gridUnit * 5.5 }
+                PC3.Label { text: "rain"; opacity: 0.5; font.pointSize: sky.smallPt * 0.9; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 }
 
             }
             // the rows (a Repeater cannot emit five grid cells per day, so the rows are a column of their own), in an
@@ -415,6 +421,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
                         PC3.Label { text: dayRow.modelData.short; Layout.preferredWidth: Kirigami.Units.gridUnit * 4.2; elide: Text.ElideRight
+                            font.pointSize: sky.pt
                                     PC3.ToolTip.text: dayRow.modelData.name + " · " + dayRow.modelData.words; PC3.ToolTip.visible: dayHover.containsMouse
                                     MouseArea { id: dayHover; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton } }
                         Kirigami.Icon { source: sky.iconFor(dayRow.modelData.icon, true); implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth }
@@ -478,8 +485,10 @@ ColumnLayout {
                             }
                         }
                         PC3.Label { Layout.preferredWidth: Kirigami.Units.gridUnit * 5.5; horizontalAlignment: Text.AlignRight
+                            font.pointSize: sky.pt
                                     text: dayRow.modelData.high + " / " + dayRow.modelData.low }
                         PC3.Label { Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6; horizontalAlignment: Text.AlignRight; text: dayRow.modelData.chance; color: Kirigami.Theme.linkColor
+                            font.pointSize: sky.pt
                                     PC3.ToolTip.text: dayRow.modelData.rain + " expected"; PC3.ToolTip.visible: rainHover.containsMouse
                                     MouseArea { id: rainHover; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton } }
                     }
@@ -517,12 +526,13 @@ ColumnLayout {
                     source: sky.iconFor(hourBubble.cell ? hourBubble.cell.icon : "cloud", hourBubble.cell ? hourBubble.cell.day : true)
                 }
                 PC3.Label { id: bubbleHead; x: bubbleIcon.x + bubbleIcon.width + Kirigami.Units.largeSpacing; y: hourBubble.pad; font.bold: true
+                    font.pointSize: sky.pt
                             text: (hourBubble.day.name || "") + (hourBubble.line ? " \u00b7 " + hourBubble.line.split(" \u00b7 ")[0] : "") }
-                PC3.Label { id: bubbleBody; x: bubbleHead.x; y: bubbleHead.y + bubbleHead.implicitHeight + 2; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                PC3.Label { id: bubbleBody; x: bubbleHead.x; y: bubbleHead.y + bubbleHead.implicitHeight + 2; font.pointSize: sky.smallPt
                             text: hourBubble.line ? hourBubble.line.split(" \u00b7 ").slice(1).join("\n") : "no forecast for this hour" }
             }
             }
-            PC3.Label { Layout.fillWidth: true; Layout.preferredWidth: scroll.availableWidth; wrapMode: Text.Wrap; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize
+            PC3.Label { Layout.fillWidth: true; Layout.preferredWidth: scroll.availableWidth; wrapMode: Text.Wrap; opacity: 0.5; font.pointSize: sky.smallPt
                         text: "Each bar is the day, midnight to midnight: colour is the temperature hour by hour, the dark ends are night, blue hatching is rain (white, snow), the white line is now. Hover for the hour." }
 
             // sun and moon · tonight's sky, in an Item so the "?" bubble can be drawn over the block, beside its line
@@ -538,8 +548,8 @@ ColumnLayout {
                 rowSpacing: 1
                 readonly property var sun: sky.doc.sun || ({})
                 readonly property var tonight: sky.doc.tonight || ({})
-                PC3.Label { text: "Sun and moon"; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.6; Layout.topMargin: Kirigami.Units.smallSpacing }
-                PC3.Label { text: "Tonight's sky"; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.6; Layout.topMargin: Kirigami.Units.smallSpacing }
+                PC3.Label { text: "Sun and moon"; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: sky.smallPt; opacity: 0.6; Layout.topMargin: Kirigami.Units.smallSpacing }
+                PC3.Label { text: "Tonight's sky"; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: sky.smallPt; opacity: 0.6; Layout.topMargin: Kirigami.Units.smallSpacing }
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop; Layout.fillWidth: true; spacing: 1
                     readonly property var sun: parent.sun
@@ -549,9 +559,9 @@ ColumnLayout {
                             required property var modelData
                             visible: !!parent.sun[modelData[1]]
                             Layout.fillWidth: true
-                            PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                            PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: sky.smallPt }
                             Item { Layout.fillWidth: true }
-                            PC3.Label { text: parent.parent.sun[modelData[1]] || ""; font.pointSize: Kirigami.Theme.smallFont.pointSize; horizontalAlignment: Text.AlignRight }
+                            PC3.Label { text: parent.parent.sun[modelData[1]] || ""; font.pointSize: sky.smallPt; horizontalAlignment: Text.AlignRight }
                             InfoButton { topic: modelData[2] || "" }
                         }
                     }
@@ -565,9 +575,9 @@ ColumnLayout {
                             required property var modelData
                             visible: !!parent.tonight[modelData[1]]
                             Layout.fillWidth: true
-                            PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                            PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: sky.smallPt }
                             Item { Layout.fillWidth: true }
-                            PC3.Label { text: parent.parent.tonight[modelData[1]] || ""; font.pointSize: Kirigami.Theme.smallFont.pointSize; horizontalAlignment: Text.AlignRight; wrapMode: Text.Wrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 16 }
+                            PC3.Label { text: parent.parent.tonight[modelData[1]] || ""; font.pointSize: sky.smallPt; horizontalAlignment: Text.AlignRight; wrapMode: Text.Wrap; Layout.maximumWidth: Kirigami.Units.gridUnit * 16 }
                             InfoButton { topic: modelData[2] || "" }
                         }
                     }

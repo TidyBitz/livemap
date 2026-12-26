@@ -22,6 +22,11 @@ PlasmoidItem {
 
     // The wallpaper's helper, wherever kpackagetool put the wallpaper: the user's data dir first, then the
     // system one. The executable engine runs through a shell, so the lookup is a shell one-liner.
+    // Text size: one setting scales the rows, the bubble and the chart the helper draws for it. The theme's size
+    // is the middle step, so a widget that was fine stays fine.
+    readonly property real textScale: [0.88, 1, 1.18, 1.36][Math.max(0, Math.min(3, Plasmoid.configuration.TextSize))]
+    readonly property real pt: root.pt * textScale
+    readonly property real smallPt: root.smallPt * textScale
     readonly property string helperShell: 'f="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/wallpapers/io.github.tidybitz.livemap.wallpaper/contents/helper/livemap-helper.py"; '
         + '[ -f "$f" ] || f=/usr/share/plasma/wallpapers/io.github.tidybitz.livemap.wallpaper/contents/helper/livemap-helper.py; '
         + '[ -f "$f" ] || { echo "helper not found: install the Live World Map wallpaper first" >&2; exit 3; }; python3 "$f" '
@@ -182,7 +187,7 @@ PlasmoidItem {
     function refreshPast() {
         if (range === 0 || !rangeValid) return;
         pastBusy = true;
-        exec.connectSource(helperShell + "feed --feed " + feedName + " --limit 500 --since " + Math.floor(rangeSince) + " --until " + Math.ceil(rangeUntil) + " # " + Date.now());
+        exec.connectSource(helperShell + "feed --feed " + feedName + " --text " + Plasmoid.configuration.TextSize + " --limit 500 --since " + Math.floor(rangeSince) + " --until " + Math.ceil(rangeUntil) + " # " + Date.now());
     }
     onRangeChanged: { pastItems = []; refreshPast(); }
     readonly property real newSeconds: Math.max(1, Plasmoid.configuration.NewMinutes) * 60
@@ -430,7 +435,7 @@ PlasmoidItem {
     function refresh() {
         busy = true;
         askedAt = Date.now();
-        exec.connectSource(helperShell + "feed --feed " + feedName + " # " + Date.now());
+        exec.connectSource(helperShell + "feed --feed " + feedName + " --text " + Plasmoid.configuration.TextSize + " # " + Date.now());
     }
     // A spinner is an animation at the screen's frame rate for as long as it turns, and a flag that never clears
     // (a helper run cut short by a wallpaper reload or a plasmashell restart answers nothing) kept one turning for
@@ -476,10 +481,10 @@ PlasmoidItem {
 
     // a small upper-case heading and a greyed note, as the Map controls tab uses them (inline components live at the root)
     component Heading: PC3.Label {
-        font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.6
+        font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: root.smallPt; opacity: 0.6
         Layout.topMargin: Kirigami.Units.smallSpacing
     }
-    component Note: PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+    component Note: PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt }
 
     // ---- the preview bubble: what the feed knows about one event, beside the widget, after a short hover ----
     // 0 off (the plain link tooltip instead), 1 details, 2 details and the source's picture where it has one
@@ -547,9 +552,9 @@ PlasmoidItem {
                     Layout.preferredWidth: 9; Layout.preferredHeight: 9; radius: 5
                     color: bubbleBody.it.level >= 3 ? Kirigami.Theme.negativeTextColor : bubbleBody.it.level === 2 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
                 }
-                PC3.Label { Layout.fillWidth: true; text: bubbleBody.it.title || ""; textFormat: Text.PlainText; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: bubbleBody.it.title || ""; textFormat: Text.PlainText; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
             }
-            PC3.Label { Layout.fillWidth: true; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+            PC3.Label { Layout.fillWidth: true; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: root.smallPt }
             Image {
                 id: picture
                 visible: bubbleBody.picture !== "" && status !== Image.Error
@@ -562,15 +567,15 @@ PlasmoidItem {
                 sourceSize.width: Kirigami.Units.gridUnit * 44
                 PC3.BusyIndicator { anchors.centerIn: parent; visible: picture.status === Image.Loading; running: visible && bubble.visible }
             }
-            PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+            PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                         text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
-            PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+            PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                         // a photo from Commons links to its file page (the licence asks for the credit; the page has the rest)
                         textFormat: bubbleBody.it.picture_url ? Text.StyledText : Text.PlainText
                         text: bubbleBody.it.picture_url ? "<a href=\"" + bubbleBody.it.picture_url + "\" style=\"color:" + Kirigami.Theme.linkColor + "\">" + (bubbleBody.it.picture_note || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</a>" : (bubbleBody.it.picture_note || "")
                         onLinkActivated: function (link) { root.openWeb(link) }
                         HoverHandler { cursorShape: bubbleBody.it.picture_url ? Qt.PointingHandCursor : Qt.ArrowCursor } }
-            PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+            PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: root.smallPt }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -582,7 +587,7 @@ PlasmoidItem {
                         required property int index
                         Layout.row: index; Layout.column: 0
                         Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                        text: modelData[0]; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        text: modelData[0]; opacity: 0.6; font.pointSize: root.smallPt
                     }
                 }
                 Repeater {
@@ -594,21 +599,22 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
                         text: modelData[1] + (modelData.length > 2 && modelData[2] ? " \u00b7 " + root.ago(modelData[2]) : "")
-                        textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
                     }
                 }
             }
-            PC3.Label { visible: bubbleBody.facts.length === 0; text: "Nothing more is known about this one."; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+            PC3.Label { visible: bubbleBody.facts.length === 0; text: "Nothing more is known about this one."; opacity: 0.6; font.pointSize: root.smallPt }
             // when this record last changed here (the feed's own bookkeeping) and when its source was last read
             PC3.Label {
+                font.pointSize: root.pt
                 Layout.fillWidth: true; Layout.topMargin: Kirigami.Units.smallSpacing
                 visible: !bubbleBody.it.pin
-                textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: 0.55; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: 0.55; font.pointSize: root.smallPt
                 text: (bubbleBody.it.updated ? "Record updated " + root.ago(bubbleBody.it.updated) : "")
                     + (bubbleBody.it.seen && bubbleBody.it.seen !== bubbleBody.it.updated ? " \u00b7 first seen " + root.ago(bubbleBody.it.seen) : "")
                     + (root.ages[bubbleBody.it.kind] !== undefined ? (bubbleBody.it.updated ? " \u00b7 " : "") + "source " + root.asOf(bubbleBody.it.kind).replace("as of now", "read just now").replace("as of ", "read ") : "")
             }
-            PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+            PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
         }
     }
 
@@ -621,7 +627,7 @@ PlasmoidItem {
             anchors { right: parent.right; top: parent.top }
             width: Math.max(badge.implicitWidth + 6, height); height: Math.round(Kirigami.Units.gridUnit * 0.9); radius: height / 2
             color: Kirigami.Theme.highlightColor
-            PC3.Label { id: badge; anchors.centerIn: parent; text: root.unread; font.pointSize: Kirigami.Theme.smallFont.pointSize; color: Kirigami.Theme.highlightedTextColor }
+            PC3.Label { id: badge; anchors.centerIn: parent; text: root.unread; font.pointSize: root.smallPt; color: Kirigami.Theme.highlightedTextColor }
         }
     }
 
@@ -681,7 +687,7 @@ PlasmoidItem {
                 RowLayout {
                     id: eventsHeader
                     Layout.fillWidth: true
-                    PC3.Label { text: root.shown.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
+                    PC3.Label { font.pointSize: root.pt; text: root.shown.length + (root.range > 0 ? " past" : "") + " events"; opacity: 0.7; elide: Text.ElideRight }
                     FitCombo {                            // the groups already sort by kind; "By kind" (2) reads as newest first
                         Layout.fillWidth: true
                         model: ["Newest first", "Oldest first", "Most severe first", "Soonest launch first"]
@@ -723,20 +729,21 @@ PlasmoidItem {
                 RowLayout {                                   // custom range
                     visible: root.range === 4
                     Layout.fillWidth: true
-                    PC3.Label { text: "From" }
+                    PC3.Label { font.pointSize: root.pt; text: "From" }
                     PC3.TextField { id: fromField; placeholderText: "YYYY-MM-DD"; text: root.fromText; Layout.preferredWidth: Kirigami.Units.gridUnit * 7; onAccepted: applyRange.clicked() }
-                    PC3.Label { text: "to" }
+                    PC3.Label { font.pointSize: root.pt; text: "to" }
                     PC3.TextField { id: toField; placeholderText: "YYYY-MM-DD"; text: root.toText; Layout.preferredWidth: Kirigami.Units.gridUnit * 7; onAccepted: applyRange.clicked() }
                     PC3.Button { id: applyRange; text: "Show"; icon.name: "view-filter"; onClicked: { root.fromText = fromField.text; root.toText = toField.text; root.refreshPast(); } }
-                    PC3.Label { Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    PC3.Label { Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: root.smallPt
                                 text: !root.rangeValid && (root.fromText !== "" || root.toText !== "") ? "dates as YYYY-MM-DD, from before to" : "" }
                 }
                 PC3.Label {
-                    visible: root.range > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.pointSize: root.pt
+                    visible: root.range > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                     text: "Past events from this computer's own record, kept 90 days" + (root.historyFrom > 0 ? ", since " + Qt.formatDate(new Date(root.historyFrom * 1000), "d MMM yyyy") : "") + ". Sorted as chosen above."
                 }
-                PC3.Label { visible: root.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.problem; color: Kirigami.Theme.negativeTextColor }
-                PC3.Label { visible: root.problems.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; opacity: 0.7; text: root.problems.join("; ") }
+                PC3.Label { font.pointSize: root.pt; visible: root.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.problem; color: Kirigami.Theme.negativeTextColor }
+                PC3.Label { font.pointSize: root.pt; visible: root.problems.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; opacity: 0.7; text: root.problems.join("; ") }
                 // while the list is empty something must fill the tab's height, or the tab bar and the header row float
                 // mid-frame (a freshly added widget, still loading, looked broken); so the placeholder stays during loading
                 PlasmaExtras.PlaceholderMessage {
@@ -797,8 +804,9 @@ PlasmoidItem {
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
                                     PC3.Label {
+                                        font.pointSize: root.pt
                                         Layout.preferredWidth: nameW; elide: Text.ElideRight; textFormat: Text.PlainText
-                                        text: modelData.name; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                        text: modelData.name; font.pointSize: root.smallPt
                                         opacity: modelData.active ? 0.95 : 0.6; font.bold: modelData.active && !modelData.long
                                     }
                                     Item {
@@ -820,9 +828,10 @@ PlasmoidItem {
                                         }
                                     }
                                     PC3.Label {
+                                        font.pointSize: root.pt
                                         Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6; horizontalAlignment: Text.AlignRight
                                         text: modelData.active ? (modelData.on_minutes >= 60 ? Math.round(modelData.on_minutes / 60) + " h" : modelData.on_minutes + " m") : "clear"
-                                        font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: modelData.active ? 0.8 : 0.45
+                                        font.pointSize: root.smallPt; opacity: modelData.active ? 0.8 : 0.45
                                     }
                                 }
                             }
@@ -830,16 +839,17 @@ PlasmoidItem {
                                 Layout.fillWidth: true
                                 spacing: 0
                                 Item { Layout.preferredWidth: nameW + Kirigami.Units.smallSpacing }
-                                PC3.Label { text: "\u2212" + Math.round(hours) + " h"; font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.9; opacity: 0.4 }
+                                PC3.Label { text: "\u2212" + Math.round(hours) + " h"; font.pointSize: root.smallPt * 0.9; opacity: 0.4 }
                                 Item { Layout.fillWidth: true }
-                                PC3.Label { text: "\u2212" + Math.round(hours / 2) + " h"; font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.9; opacity: 0.4 }
+                                PC3.Label { text: "\u2212" + Math.round(hours / 2) + " h"; font.pointSize: root.smallPt * 0.9; opacity: 0.4 }
                                 Item { Layout.fillWidth: true }
-                                PC3.Label { text: "now"; font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.9; opacity: 0.4 }
+                                PC3.Label { text: "now"; font.pointSize: root.smallPt * 0.9; opacity: 0.4 }
                                 Item { Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 + Kirigami.Units.smallSpacing }
                             }
                             PC3.Label {
+                                font.pointSize: root.pt
                                 visible: (strip.rows || []).length > 14
-                                text: "+" + ((strip.rows || []).length - 14) + " more oblasts in the last " + Math.round(hours) + " h"; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                text: "+" + ((strip.rows || []).length - 14) + " more oblasts in the last " + Math.round(hours) + " h"; opacity: 0.5; font.pointSize: root.smallPt
                             }
                         }
                     }
@@ -861,15 +871,16 @@ PlasmoidItem {
                                 implicitWidth: Kirigami.Units.iconSizes.small; implicitHeight: implicitWidth
                                 Layout.preferredWidth: Kirigami.Units.gridUnit * 1.2
                             }
-                            PC3.Label { visible: root.kindIconUrl(modelData.kind) === ""; text: root.kindIcon[modelData.kind] || "•"; Layout.preferredWidth: Kirigami.Units.gridUnit * 1.2; horizontalAlignment: Text.AlignHCenter; opacity: 0.8 }
-                            PC3.Label { text: root.kindPlural[modelData.kind] || modelData.kind; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize }
-                            PC3.Label { Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize; horizontalAlignment: Text.AlignRight
+                            PC3.Label { font.pointSize: root.pt; visible: root.kindIconUrl(modelData.kind) === ""; text: root.kindIcon[modelData.kind] || "•"; Layout.preferredWidth: Kirigami.Units.gridUnit * 1.2; horizontalAlignment: Text.AlignHCenter; opacity: 0.8 }
+                            PC3.Label { text: root.kindPlural[modelData.kind] || modelData.kind; font.bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5; font.pointSize: root.smallPt }
+                            PC3.Label { Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: root.smallPt; horizontalAlignment: Text.AlignRight
                                         readonly property string fact: root.kindFact(modelData.kind, modelData.items || [])
                                         text: modelData.hidden ? "off on the map \u00b7 " + modelData.count + " hidden" : modelData.count + (fact ? " \u00b7 " + fact : "") }
                             PC3.Label {                              // when the source was last read; orange when stale or failing
+                                font.pointSize: root.pt
                                 readonly property bool stale: root.kindStale(modelData.kind)
                                 text: root.kindStamp(modelData.kind)
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                font.pointSize: root.smallPt
                                 color: stale ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
                                 opacity: stale ? 0.95 : 0.45
                                 Layout.rightMargin: Kirigami.Units.smallSpacing
@@ -918,9 +929,10 @@ PlasmoidItem {
                                 Layout.preferredWidth: Kirigami.Units.gridUnit * 1.4
                             }
                             PC3.Label {
+                                font.pointSize: root.pt
                                 visible: !root.grouped && root.kindIconUrl(modelData.kind) === ""
                                 text: root.kindIcon[modelData.kind] || "•"
-                                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.3
+                                font.pointSize: root.pt * 1.3
                                 color: modelData.level >= 3 ? Kirigami.Theme.negativeTextColor : modelData.level === 2 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
                                 Layout.preferredWidth: Kirigami.Units.gridUnit * 1.4
                                 horizontalAlignment: Text.AlignHCenter
@@ -937,17 +949,18 @@ PlasmoidItem {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
-                                    PC3.Label { Layout.fillWidth: true; text: modelData.title; textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: fresh || soon }
+                                    PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: modelData.title; textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: fresh || soon }
                                     Rectangle {                   // "NEW" / "SOON" / "LIVE" tag
                                         visible: fresh || soon || !!modelData.webcast_live
                                         radius: 3; implicitHeight: tag.implicitHeight + 2; implicitWidth: tag.implicitWidth + 8
                                         color: modelData.webcast_live ? "#e53935" : accent
-                                        PC3.Label { id: tag; anchors.centerIn: parent; text: modelData.webcast_live ? "LIVE" : soon ? "SOON" : "NEW"; font.pointSize: Kirigami.Theme.smallFont.pointSize; font.bold: true; color: "white" }
+                                        PC3.Label { id: tag; anchors.centerIn: parent; text: modelData.webcast_live ? "LIVE" : soon ? "SOON" : "NEW"; font.pointSize: root.smallPt; font.bold: true; color: "white" }
                                     }
                                 }
                                 PC3.Label {
+                                    font.pointSize: root.pt
                                     Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.7; textFormat: Text.PlainText
-                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                    font.pointSize: root.smallPt
                                     text: (root.grouped ? "" : (root.kindName[modelData.kind] || "") + " \u00b7 ") + (modelData.pin ? modelData.detail
                                           : (modelData.nonew ? "" : (root.range > 0 ? Qt.formatDateTime(new Date(modelData.when * 1000), "d MMM hh:mm") + " (" + root.ago(modelData.when) + ")" : root.ago(modelData.when)) + " \u00b7 ") + modelData.detail)
                                 }
@@ -966,7 +979,7 @@ PlasmoidItem {
                                             implicitHeight: chip.implicitHeight + 4; implicitWidth: chip.implicitWidth + 14
                                             color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, chipHover.containsMouse ? 0.16 : 0.08)
                                             border.width: 1; border.color: modelData.crossed ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor
-                                            PC3.Label { id: chip; anchors.centerIn: parent; text: modelData.text; font.pointSize: Kirigami.Theme.smallFont.pointSize; textFormat: Text.PlainText }
+                                            PC3.Label { id: chip; anchors.centerIn: parent; text: modelData.text; font.pointSize: root.smallPt; textFormat: Text.PlainText }
                                             PC3.ToolTip.text: facilitiesOpen ? "Fold the list away" : "Unfold the full list"; PC3.ToolTip.visible: !!(chipHover && chipHover.containsMouse)
                                             HoverHandler { id: chipHover }
                                             TapHandler { onTapped: root.toggleFacilities(row.modelData.key) }
@@ -981,17 +994,19 @@ PlasmoidItem {
                                         Layout.leftMargin: Kirigami.Units.gridUnit * 0.6
                                         spacing: Kirigami.Units.smallSpacing
                                         PC3.Label {
+                                            font.pointSize: root.pt
                                             text: modelData.head ? (modelData.crossed ? "\u2713" : "\u2192") : (modelData.kind === "refinery" ? "\u25b2" : "\u25a0")
                                             opacity: modelData.head ? 0.8 : 0.55
-                                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                            font.pointSize: root.smallPt
                                             Layout.preferredWidth: Kirigami.Units.gridUnit * 0.9
                                             horizontalAlignment: Text.AlignHCenter
                                         }
                                         PC3.Label {
+                                            font.pointSize: root.pt
                                             Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText
                                             text: modelData.text
                                             opacity: modelData.head ? 0.8 : 0.65
-                                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                            font.pointSize: root.smallPt
                                             font.italic: modelData.head
                                         }
                                     }
@@ -1160,12 +1175,12 @@ PlasmoidItem {
                         spacing: Kirigami.Units.smallSpacing
                         readonly property var info: liveTab.notesFor(liveTab.chosenUrl)
                         HoverHandler { onHoveredChanged: liveTab.infoHovered = hovered }
-                        PC3.Label { text: streamInfoColumn.info.title; font.bold: true }
+                        PC3.Label { font.pointSize: root.pt; text: streamInfoColumn.info.title; font.bold: true }
                         Repeater {
                             model: streamInfoColumn.info.lines
-                            PC3.Label { required property string modelData; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: 0.85 }
+                            PC3.Label { required property string modelData; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData; font.pointSize: root.smallPt; opacity: 0.85 }
                         }
-                        PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                                     text: liveTab.chosenUrl ? liveTab.chosenUrl.replace(/^https?:\/\//, "") : "" }
                     }
                 }
@@ -1174,7 +1189,7 @@ PlasmoidItem {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     active: liveTab.embed && liveTab.videoId !== ""
                     source: "LiveWeb.qml"
-                    onLoaded: { item.playlist = Qt.binding(function () { return liveTab.playlist }); item.videoId = Qt.binding(function () { return liveTab.videoId }) }
+                    onLoaded: { item.controls = Qt.binding(function () { return Plasmoid.configuration.LiveControls }); item.playlist = Qt.binding(function () { return liveTab.playlist }); item.videoId = Qt.binding(function () { return liveTab.videoId }) }
                 }
                 PlasmaExtras.PlaceholderMessage {
                     visible: !liveWeb.active || liveWeb.status === Loader.Error
@@ -1210,13 +1225,14 @@ PlasmoidItem {
                         onClicked: { if (liveTab.channelLive) liveTab.resolve(liveTab.chosenUrl, true); if (liveWeb.item) liveWeb.item.show() }
                     }
                 }
-                PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                             text: liveTab.chosenUrl + (root.webcasts.length === 0 ? "   ·   no launch webcasts listed yet (they appear a day or so before lift-off)" : "") }
             }
 
             // ---- Sky: the weather, sun, moon and tonight's sky at the home place (SkyTab.qml) ----
             SkyTab {
                 visible: tabs.currentIndex === 2
+                pt: root.pt; smallPt: root.smallPt
                 active: visible && root.inFront
                 helperShell: root.helperShell
                 Layout.fillWidth: true; Layout.fillHeight: true
@@ -1251,7 +1267,8 @@ PlasmoidItem {
                 // what keeps the map animating: every tick of the pulse clock redraws the whole screen, so when plasmashell is
                 // busy this line says which layer is asking for it
                 PC3.Label {
-                    Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.pointSize: root.pt
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: root.smallPt
                     text: root.pulsing.length > 0 ? "Map animating at " + root.mapFps + " fps for: " + root.pulsing.map(function (l) { var c = root.layerChips.find(function (x) { return x.layer === l; }); return c ? c.name.toLowerCase() : l; }).join(", ") + " (Settings > Ageing and pulses sets how long events pulse)"
                                                   : "Map still: nothing is pulsing, it redraws only when something changes"
                 }
@@ -1281,7 +1298,7 @@ PlasmoidItem {
                         Timer { id: cloudSend; property int asked: -1; interval: 400; onTriggered: if (asked >= 0) root.setWallpaper("CloudOpacity", asked) }
                         PC3.ToolTip.text: "Cloud opacity - the wallpaper's own setting"; PC3.ToolTip.visible: hovered
                     }
-                    PC3.Label { text: Math.round(cloudOpacity.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5; enabled: parent.cloudsOn }
+                    PC3.Label { font.pointSize: root.pt; text: Math.round(cloudOpacity.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5; enabled: parent.cloudsOn }
                 }
                 PC3.Switch {
                     text: "Pulses and animation"
@@ -1305,7 +1322,8 @@ PlasmoidItem {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 9
                     }
                     PC3.Label {
-                        Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.pointSize: root.pt
+                        Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: root.smallPt
                         text: !root.mode.full ? "" : root.mode.full_until ? "(load guard overridden, " + Math.max(1, Math.round((root.mode.full_until - root.nowSec) / 60)) + " min left)" : "(load guard overridden)"
                     }
                 }
@@ -1343,7 +1361,7 @@ PlasmoidItem {
                                     color: lchip.worst === "ok" ? Kirigami.Theme.positiveTextColor : lchip.worst === "warn" ? Kirigami.Theme.neutralTextColor
                                          : lchip.worst === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
                                 }
-                                PC3.Label { text: lchip.modelData.name; font.pointSize: Kirigami.Theme.smallFont.pointSize; opacity: lchip.on ? 1 : 0.6 }
+                                PC3.Label { text: lchip.modelData.name; font.pointSize: root.smallPt; opacity: lchip.on ? 1 : 0.6 }
                             }
                             PC3.ToolTip.text: (lchip.on ? "On \u00b7 click to switch it off (the wallpaper's own switch)" : "Off \u00b7 click to switch it on (the wallpaper's own switch)")
                                               + (lchip.worst === "warn" ? "\nSome of its sources are not answering" : lchip.worst === "error" ? "\nNone of its sources are answering" : "")
@@ -1368,6 +1386,18 @@ PlasmoidItem {
                 }
                 Heading { text: "This widget" }
                 // the widget's own behaviour, the same settings as its configuration page (Plasmoid.configuration writes through)
+                RowLayout {
+                    Layout.fillWidth: true
+                    PC3.Label { font.pointSize: root.pt; text: "Text size" }
+                    Item { Layout.fillWidth: true }
+                    PC3.ComboBox {
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 8
+                        model: ["Compact", "Normal", "Large", "Larger"]
+                        currentIndex: Math.max(0, Math.min(3, Plasmoid.configuration.TextSize))
+                        onActivated: (i) => { Plasmoid.configuration.TextSize = i; refreshSoon.restart(); }
+                        PC3.ToolTip.text: "The rows, the bubble and its chart; Normal is the desktop theme's own size"; PC3.ToolTip.visible: hovered
+                    }
+                }
                 PC3.Switch {
                     text: "Ring the hovered event on the map"
                     checked: root.hoverHighlight
@@ -1391,11 +1421,11 @@ PlasmoidItem {
                         onMoved: Plasmoid.configuration.IdleOpacity = Math.round(value)
                         PC3.ToolTip.text: "Idle opacity (100 %: the plain look)"; PC3.ToolTip.visible: hovered
                     }
-                    PC3.Label { text: Math.round(idleOpacityQuick.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5 }
+                    PC3.Label { font.pointSize: root.pt; text: Math.round(idleOpacityQuick.value) + " %"; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5 }
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    PC3.Label { text: "Preview on hover" }
+                    PC3.Label { font.pointSize: root.pt; text: "Preview on hover" }
                     Item { Layout.fillWidth: true }
                     FitCombo {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 10
@@ -1420,7 +1450,8 @@ PlasmoidItem {
                     }
                     Heading { text: "Sources"; Layout.topMargin: 0; MouseArea { anchors.fill: parent; onClicked: mapControls.sourcesOpen = !mapControls.sourcesOpen } }
                     PC3.Label {
-                        Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.7; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.pointSize: root.pt
+                        Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.7; font.pointSize: root.smallPt
                         text: root.statusBusy ? (root.statusAt > 0 ? "Checking again\u2026 (last answers shown)" : "Checking every source\u2026") : root.checks.length === 0 ? "Not checked yet"
                             : (root.checks.filter(function (c) { return c.state === "error" }).length + " problems, "
                                + root.checks.filter(function (c) { return c.state === "warn" }).length + " notes"
@@ -1435,7 +1466,7 @@ PlasmoidItem {
                             PC3.BusyIndicator { anchors.centerIn: parent; width: Kirigami.Units.gridUnit * 1.2; height: width; visible: root.statusBusy; running: visible && root.inFront } }
                     }
                 }
-                PC3.Label { visible: mapControls.sourcesOpen && root.statusProblem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.statusProblem; color: Kirigami.Theme.negativeTextColor }
+                PC3.Label { font.pointSize: root.pt; visible: mapControls.sourcesOpen && root.statusProblem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.statusProblem; color: Kirigami.Theme.negativeTextColor }
                 // the list at its full height: the tab scrolls, not the list
                 ColumnLayout {
                         visible: mapControls.sourcesOpen
@@ -1459,15 +1490,15 @@ PlasmoidItem {
                                 spacing: 0
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    PC3.Label { Layout.fillWidth: true; text: modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: !pending && modelData.state !== "ok" }
-                                    PC3.Label { visible: root.statusBusy; text: "checking\u2026"; opacity: 0.5; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                                    PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: !pending && modelData.state !== "ok" }
+                                    PC3.Label { visible: root.statusBusy; text: "checking\u2026"; opacity: 0.5; font.pointSize: root.smallPt }
                                 }
-                                PC3.Label { Layout.fillWidth: true; visible: !pending; text: modelData.detail; textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: root.statusBusy ? 0.4 : 0.7; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                                PC3.Label { Layout.fillWidth: true; visible: !pending; text: modelData.detail; textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: root.statusBusy ? 0.4 : 0.7; font.pointSize: root.smallPt }
                             }
                         }
                         }
                     }
-                PC3.Label { visible: mapControls.sourcesOpen; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: Kirigami.Theme.smallFont.pointSize
+                PC3.Label { visible: mapControls.sourcesOpen; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                             text: "Green: working. Yellow: something to download or a source that is slow or stale (the map keeps its last good data). Red: a source or file that is not working." }
                 PC3.Button {
                     Layout.fillWidth: true

@@ -13,6 +13,7 @@ import QtWebEngine
 WebEngineView {
     id: web
     property string videoId: ""
+    property bool controls: true                  // the player's bar; off, the stream is a plain picture (YouTube's controls=0)
     property string playlist: ""                  // a YouTube list= id: the player moves on to the next video when this one is gone
     settings.playbackRequiresUserGesture: false
     settings.pluginsEnabled: false
@@ -21,6 +22,7 @@ WebEngineView {
     function show() {
         if (videoId === "") { loadHtml("<html><body style='background:#000'></body></html>", "https://livemap.local/"); return; }
         var src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1"
+                + (controls ? "" : "&controls=0")
                 + (playlist !== "" ? "&list=" + playlist : "");
         loadHtml("<!doctype html><html><head><meta name='referrer' content='origin'>"
                  + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{width:100%;height:100%;border:0}</style></head>"
@@ -29,6 +31,7 @@ WebEngineView {
     }
     onVideoIdChanged: show()
     onPlaylistChanged: show()
+    onControlsChanged: show()
     Component.onCompleted: show()
     onNewWindowRequested: function (request) {
         var u = String(request.requestedUrl)

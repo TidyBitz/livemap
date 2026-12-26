@@ -107,7 +107,10 @@ def _land():
     return rings
 
 
-def maritime_chart(it, neighbours, days):
+TEXT_SCALE = (0.88, 1.0, 1.18, 1.36)        # the widget's Text size steps (compact, normal, large, larger)
+
+
+def maritime_chart(it, neighbours, days, text=1):
     """Draw (or reuse) the chart for incident `it` with `neighbours` (the other incidents of the window) as dots.
     Returns the PNG's path, or None without Pillow or land data."""
     try:
@@ -122,7 +125,8 @@ def maritime_chart(it, neighbours, days):
     lat0, lon0 = float(it["lat"]), float(it["lon"])
     others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1)) for n in neighbours
               if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
-    key = hashlib.sha1(json.dumps([it["id"], days, sorted(others)], sort_keys=True).encode()).hexdigest()[:12]
+    k = TEXT_SCALE[max(0, min(3, int(text)))]
+    key = hashlib.sha1(json.dumps([it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("maritime-%s.png" % key)
     if out.exists():
@@ -157,7 +161,7 @@ def maritime_chart(it, neighbours, days):
             d.line([(0, y), (W, y)], fill=GRID, width=1)
     # names: countries at their label points, waters at their centres; the small ones only when the chart has room
     labels = _labels()
-    font_c, font_w = _font(15), _font(13, italic=True)
+    font_c, font_w = _font(round(15 * k)), _font(round(13 * k), italic=True)
     inside = lambda lat, lon: abs(lat - lat0) < SPAN_LAT / 2 * 0.92 and abs((lon - lon0 + 180) % 360 - 180) < SPAN_LON / 2 * 0.92   # noqa: E731
     boxes = []
     def place(x, y, text, font, fill):
@@ -196,7 +200,7 @@ def maritime_chart(it, neighbours, days):
     d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=tone, outline=(255, 255, 255))
     # a scale bar: 100 nautical miles at this latitude
     nm100 = 100 / 60 / max(0.2, math.cos(math.radians(lat0))) / SPAN_LON * W
-    small = _font(12)
+    small = _font(round(12 * k))
     d.line([(16, H - 18), (16 + nm100, H - 18)], fill=INK, width=2)
     d.text((16, H - 34), "100 nm", fill=INK, font=small)
     # the key: what the colours mean, and how many are on the chart

@@ -22,6 +22,11 @@ release notes written at the time; their dates are the day the version was hande
   one strait; now the bubble shows it, and a "Nearby" row sums them: "12 in 7 days · 7 attacks, 3 boardings ·
   tanker ×5, bulk carrier ×3".
 
+- Widget: a Text size setting (Compact, Normal, Large, Larger) under its settings and under Map controls > This
+  widget. It scales the rows, the bubble, the Sky tab and the chart the helper draws for a maritime report.
+- Widget: "Show the player's controls" under the Live settings; off, the embedded stream is a plain picture
+  (YouTube's `controls=0`). YouTube's title bar still shows briefly at the start and while paused.
+
 ### Fixed
 - Widget after a resume from sleep: Plasma rebuilds the screen and the wallpaper on wake, and the helper run the
   widget had in flight dies with it ("QProcess: Destroyed while process is still running" in the journal). The
