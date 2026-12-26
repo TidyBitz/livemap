@@ -23,9 +23,12 @@ release notes written at the time; their dates are the day the version was hande
   tanker ×5, bulk carrier ×3".
 
 - Widget: a Text size setting (Compact, Normal, Large, Larger) under its settings and under Map controls > This
-  widget. It scales the rows, the bubble, the Sky tab and the chart the helper draws for a maritime report.
-- Widget: "Show the player's controls" under the Live settings; off, the embedded stream is a plain picture
-  (YouTube's `controls=0`). YouTube's title bar still shows briefly at the start and while paused.
+  widget. It scales the rows, the bubble and the Sky tab; the maritime chart is drawn at its large step for all.
+
+- Essentials: "Sharp regions" - one tick and the wallpaper fetches NASA's 21 600 px monthly set by itself (330 MB,
+  once, in the background like the maps and borders), with the stretch factor for the current frame spelled out
+  while it is not there. Finding the Status page and pressing Download was too much to ask of a new user.
+- Widget: the embedded player starts without its bar (a clean picture); "Show the player's controls" brings it back.
 
 ### Fixed
 - Applying a built-in style switched Day and night (and the city lights, night darkness, dusk band) back to

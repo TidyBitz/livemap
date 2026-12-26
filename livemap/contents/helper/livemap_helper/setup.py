@@ -24,8 +24,9 @@ from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, emit, write_jso
 
 STATE = DATA / "setup.json"
 RETRY = 6 * 3600
-SIZE = {"maps": "about 35 MB", "borders": "about 12 MB", "geoip": "about 20 MB", "infrastructure": "a few MB, but several minutes"}
-LABEL = {"maps": "the seasonal maps and night lights", "borders": "the border data", "geoip": "the GeoIP database",
+SIZE = {"maps": "about 35 MB", "hires": "about 330 MB, several minutes", "borders": "about 12 MB", "geoip": "about 20 MB",
+        "infrastructure": "a few MB, but several minutes"}
+LABEL = {"maps": "the seasonal maps and night lights", "hires": "the hi-res seasonal maps", "borders": "the border data", "geoip": "the GeoIP database",
          "infrastructure": "the oil and gas infrastructure"}
 FIRST = ["maps", "borders"]                        # what every install gets, whatever is switched on
 
@@ -84,6 +85,9 @@ def geoip_opens():
 def missing(what):
     if what == "maps":
         return not (all((DATA / "base" / ("%02d.jpg" % i)).exists() for i in range(1, 13)) and (DATA / "night.jpg").exists())
+    if what == "hires":
+        from .common import have_hires
+        return not have_hires()
     if what == "borders":
         return not all((BORDERS / (n + ".geojson")).exists() for n in NE_FILES + [PLATES_FILE])
     if what == "geoip":
@@ -123,6 +127,9 @@ def fetch(what):
         if what == "maps":
             from .fetch import cmd_fetch_maps
             cmd_fetch_maps(argparse.Namespace(hires=False, ocean_from=None))
+        elif what == "hires":
+            from .fetch import cmd_fetch_maps
+            cmd_fetch_maps(argparse.Namespace(hires=True, ocean_from=None))
         elif what == "borders":
             from .borders import cmd_fetch_borders
             cmd_fetch_borders(None)

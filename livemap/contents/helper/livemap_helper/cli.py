@@ -126,7 +126,7 @@ def build_parser():
     lv = sub.add_parser("live-url"); lv.add_argument("url"); lv.add_argument("--fresh", action="store_true"); lv.set_defaults(fn=cmd_live_url)
     fe = sub.add_parser("feed"); fe.add_argument("--feed", default="4.5_day"); fe.add_argument("--limit", type=int, default=60)
     fe.add_argument("--since", type=float); fe.add_argument("--until", type=float); fe.set_defaults(fn=cmd_feed)
-    fe.add_argument("--text", type=int, default=1, choices=(0, 1, 2, 3))      # the widget's Text size step; the charts it draws follow    # epoch seconds: past events from history.json
+    fe.add_argument("--text", type=int, default=2, choices=(0, 1, 2, 3))      # the charts' type size step (large: the bubble shows them at half size)    # epoch seconds: past events from history.json
     vo = sub.add_parser("volcanoes"); vo.add_argument("--table", action="store_true"); vo.add_argument("--keep", type=float, default=48)
     vo.add_argument("--stale", type=float, default=6)
     vo.set_defaults(fn=cmd_volcanoes)

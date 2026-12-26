@@ -486,8 +486,10 @@ def chk_frames():
 def cmd_fetch_maps(args):
     if args.hires:                                # the 21600 px set, for regions: hires01..12.jpg beside the 5400 px set
         for i, name in enumerate(MONTHS, 1):
-            download("%s/bmng/bmng-topography-bathymetry/%s/world.topo.bathy.2004%02d.3x21600x10800.jpg"
-                     % (NASA, name, i), DATA / "base" / ("hires%02d.jpg" % i))
+            dest = DATA / "base" / ("hires%02d.jpg" % i)
+            if dest.exists() and dest.stat().st_size > 10_000_000:
+                continue                              # a run cut short earlier (a shell restart) goes on from where it was
+            download("%s/bmng/bmng-topography-bathymetry/%s/world.topo.bathy.2004%02d.3x21600x10800.jpg" % (NASA, name, i), dest)
         print("Done. The hi-res maps are used when imagery is cut for a region; the frames built so far are rebuilt from them "
               "the next time the wallpaper looks (within a minute).")
         return

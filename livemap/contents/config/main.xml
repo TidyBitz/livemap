@@ -16,6 +16,7 @@
     <entry name="MapStyle" type="Int"><default>6</default></entry>          <!-- 0 seasonal Blue Marble, 1 today's satellite view (GIBS VIIRS), 2 relief and bathymetry (GIBS), 3 dark cartographic, 4 Dark Matter, 5 Matrix, 6 classic Blue Marble 2002 (shipped) -->
     <entry name="MapTone" type="Int"><default>0</default></entry>                   <!-- 0 natural, 1 muted, 2 monochrome, 3 blue-tinted, 4 sepia -->
     <entry name="SeasonalHires" type="Bool"><default>true</default></entry>
+    <entry name="SeasonalHiresDownload" type="Bool"><default>false</default></entry>   <!-- Essentials: fetch NASA's 21 600 px monthly set in the background (330 MB, once) -->
     <entry name="LandColor" type="Color"><default>#2b3542</default></entry>
     <entry name="OceanColor" type="Color"><default>#0b1119</default></entry>
     <entry name="FrameNorth" type="Int"><default>72</default></entry>

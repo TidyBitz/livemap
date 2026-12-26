@@ -40,7 +40,7 @@
 ISS inside and out (NASA, crew at work when on duty) | https://www.youtube.com/watch?v=M3HKLzjvKPc
 NASA TV | https://www.youtube.com/@NASA/live
 CGTN (Tiangong events) | https://www.youtube.com/@CGTN/live</default></entry>
-    <entry name="LiveControls" type="Bool"><default>true</default></entry>   <!-- the embedded player's own controls; off: a clean picture (controls=0) -->
+    <entry name="LiveControls" type="Bool"><default>false</default></entry>   <!-- the embedded player's own bar; off (the default): a clean picture (controls=0) -->
     <entry name="LiveEmbed" type="Bool"><default>true</default></entry>
     <entry name="LivePlayer" type="String"><default>mpv --ytdl --force-window=immediate --ontop --geometry=640x360-20-60 --title="ISS live"</default></entry>
   </group>

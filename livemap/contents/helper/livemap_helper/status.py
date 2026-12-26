@@ -52,7 +52,7 @@ def chk_hires():
         return "ok", "12 of 12 monthly images at 21 600 px (%.0f MB): regions are cut from these" % mb
     have = sum((DATA / "base" / ("hires%02d.jpg" % i)).exists() for i in range(1, 13))
     return "warn", ("%d of 12 - run: livemap-helper fetch-maps --hires" % have) if have else \
-        "not downloaded: a region is cut from the 5 400 px maps, which are soft beyond about 2x (press Download, about 330 MB)"
+        "not downloaded: a region is cut from the 5 400 px maps, which are soft beyond about 2x (tick Sharp regions on Essentials, or press Download: about 330 MB)"
 
 
 def _sky_entry(key):

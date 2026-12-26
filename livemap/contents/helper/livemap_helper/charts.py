@@ -110,7 +110,7 @@ def _land():
 TEXT_SCALE = (0.88, 1.0, 1.18, 1.36)        # the widget's Text size steps (compact, normal, large, larger)
 
 
-def maritime_chart(it, neighbours, days, text=1):
+def maritime_chart(it, neighbours, days, text=2):
     """Draw (or reuse) the chart for incident `it` with `neighbours` (the other incidents of the window) as dots.
     Returns the PNG's path, or None without Pillow or land data."""
     try:

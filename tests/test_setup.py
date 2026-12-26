@@ -24,7 +24,23 @@ def test_present_running_and_cooling_are_skipped(monkeypatch):
 def test_unknown_names_are_ignored(monkeypatch):
     monkeypatch.setattr(setup, "missing", lambda w: True)
     monkeypatch.setattr(setup, "running", lambda: set())
-    assert setup.needed(["hires", "nonsense"], {"first": 1}) == []
+    assert setup.needed(["nonsense"], {"first": 1}) == []
+
+
+def test_hires_is_an_opt_in_item_the_queue_knows(monkeypatch, data_dir):
+    """The Essentials tick: wanted only when the wallpaper says so, never on the first start by itself."""
+    monkeypatch.setattr(setup, "running", lambda: set())
+    monkeypatch.setattr(setup, "missing", lambda w: w in ("hires", "maps", "borders"))
+    assert "hires" not in setup.needed([], {})                       # first start: maps and borders, not 330 MB
+    assert setup.needed(["hires"], {"first": 1}) == ["hires"]
+    # missing() asks have_hires: twelve files on disk and it is not missing
+    monkeypatch.undo()
+    monkeypatch.setattr(setup, "running", lambda: set())
+    assert setup.missing("hires") is True
+    base = setup.DATA / "base"; base.mkdir(parents=True, exist_ok=True)
+    for i in range(1, 13):
+        (base / ("hires%02d.jpg" % i)).write_bytes(b"x")
+    assert setup.missing("hires") is False                            # have_hires() looks at the files themselves
 
 
 def test_a_dead_run_releases_the_lock_and_a_live_one_keeps_it(data_dir):

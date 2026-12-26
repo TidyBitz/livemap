@@ -45,16 +45,18 @@ WallpaperItem {
     function want(on, w) { return on ? w : "" }
     readonly property string wantedData: [
         want(mapStyle === 0, "maps"),
+        want(mapStyle === 0 && cfg.Seasonal && cfg.SeasonalHiresDownload, "hires"),
         want(cfg.ShowBorders || cfg.ShowCoast || cfg.ShowRivers || cfg.ShowLakes || cfg.ShowTimeZones || cfg.ShowPlates || cfg.ShowCountryNames || cfg.ShowStateNames || cfg.ShowCapitals, "borders"),
         want(cfg.ShowNetwork, "geoip"),
         want(cfg.ShowInfra, "infrastructure")
     ].filter(function (w) { return w !== ""; }).join(",")
     property string setupNote: ""
-    readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
-    readonly property var setupMb: ({ maps: 35, borders: 12, geoip: 20, infrastructure: 3 })
+    readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", hires: "the hi-res seasonal maps", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
+    readonly property var setupMb: ({ maps: 35, hires: 330, borders: 12, geoip: 20, infrastructure: 3 })
     // the honest promise: maps and borders are a minute or two; the infrastructure sweep of OpenStreetMap is
     // several minutes (it has a time budget and finishes on a later pass), and the map works meanwhile
-    function setupHowLong(items) { return items.indexOf("infrastructure") >= 0 ? " - the infrastructure part takes several minutes; the map works meanwhile" : " - a minute or two"; }
+    function setupHowLong(items) { return items.indexOf("infrastructure") >= 0 ? " - the infrastructure part takes several minutes; the map works meanwhile"
+                                        : items.indexOf("hires") >= 0 ? " - several minutes; the map works meanwhile and regions sharpen when it lands" : " - a minute or two"; }
     readonly property bool setupRunning: setupNote.indexOf("Downloading") === 0     // the layers' own "not downloaded" lines wait
     onWantedDataChanged: setupSoon.restart()
     property var setupPending: []                 // what the running queue still has to fetch, from the last check
@@ -66,6 +68,7 @@ WallpaperItem {
             root.seasonalOk = true; root.lightsPng = true;
             if (frameLoader.item) frameLoader.item.ask();          // the frame build that failed for want of the maps: now, not in an hour
         }
+        if (list.indexOf("hires") >= 0 && frameLoader.item) frameLoader.item.ask();      // the region on screen, cut again from the 21 600 px set
         if (list.indexOf("borders") >= 0) { borderLoader.source = ""; borderLoader.source = "BorderLayer.qml"; plateLoader.source = ""; plateLoader.source = "PlateLayer.qml"; }
         if (list.indexOf("geoip") >= 0) { netLoader.source = ""; netLoader.source = "NetLayer.qml"; }
         if (list.indexOf("infrastructure") >= 0) { infraLoader.source = ""; infraLoader.source = "InfraLayer.qml"; }

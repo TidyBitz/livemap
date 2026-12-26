@@ -44,6 +44,7 @@ RowLayout {
     property alias cfg_MapStyle: mapStyle.currentIndex
     property alias cfg_MapTone: mapTone.currentIndex
     property alias cfg_SeasonalHires: seasonalHires.checked
+    property alias cfg_SeasonalHiresDownload: hiresDownload.checked
     property alias cfg_LandColor: landColor.color
     property alias cfg_OceanColor: oceanColor.color
     property alias cfg_FrameNorth: frameNorth.value
@@ -1293,6 +1294,33 @@ RowLayout {
                 }
             }
         }
+        // Sharp regions: NASA's 21 600 px monthly set, fetched by the wallpaper itself once this is ticked (setup.py's
+        // queue, like the maps and borders). On the Essentials page because a new user zoomed to a region sees the
+        // 5 400 px set stretched and should not have to find Status to learn why.
+        ColumnLayout {
+            visible: secE.open && mapStyle.currentIndex === 0 && seasonal.checked
+            Kirigami.FormData.label: "Sharp regions:"
+            spacing: Kirigami.Units.smallSpacing
+            readonly property bool onDisk: form.frameState.hires === true
+            readonly property real frameDeg: ((cfg_FrameEast - cfg_FrameWest) % 360 + 360) % 360 || 360
+            readonly property real stretch: Math.round(10 * Math.max(1, (Screen.width || 1920) / (5400 * frameDeg / 360))) / 10
+            RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+                HealthDot { worst: parent.parent.onDisk ? "ok" : hiresDownload.checked ? "busy" : "warn" }
+                QQC2.CheckBox {
+                    id: hiresDownload
+                    enabled: !parent.parent.onDisk
+                    text: parent.parent.onDisk ? "Hi-res maps on disk (NASA, 21 600 px): regions are cut sharp"
+                        : "Download NASA's hi-res monthly maps in the background (about 330 MB, once)"
+                }
+            }
+            Note {
+                visible: !parent.onDisk
+                text: hiresDownload.checked
+                      ? "The wallpaper fetches the twelve months one by one and tells you bottom-right; regions sharpen as soon as they land. Status shows the progress."
+                      : "Seasonal regions are cut from the 5 400 px maps: a frame " + Math.round(parent.frameDeg) + "\u00b0 wide is stretched about " + parent.stretch + "\u00d7 on this screen, which is why the picture looks softer than Relief or Satellite today. The whole world needs no download."
+            }
+        }
         RowLayout {
             visible: secE.open
             Kirigami.FormData.label: "A style covers:"
@@ -1555,7 +1583,7 @@ RowLayout {
             readonly property real stretch: Math.round(10 * Math.max(1, (Screen.width || 1920) / (5400 * frameDeg / 360))) / 10
             text: "The hi-res set is not downloaded, so a region is cut from the 5 400 px maps: a frame " + Math.round(frameDeg) + "\u00b0 wide is stretched about " + stretch
                   + "\u00d7 on this screen, which is why Seasonal looks softer than Relief or Satellite today here. "
-                  + "Status > \"Hi-res seasonal maps\" downloads the 21 600 px set (about 330 MB, once); regions are then as sharp as the others."
+                  + "Tick \"Sharp regions\" on Essentials and the wallpaper downloads the 21 600 px set by itself (about 330 MB, once); regions are then as sharp as the others."
         }
         RowLayout {
             visible: sec1.open
