@@ -835,6 +835,7 @@ WallpaperItem {
             satSpecs: satLoader.item ? satLoader.item.labelSpecs : []
             shifts: satLoader.item ? satLoader.item.labelShifts : ({})
             launchSpecs: launchLoader.item ? launchLoader.item.labelSpecs : []
+            zoneSpecs: launchLoader.item ? launchLoader.item.zoneSpecs : []
             quakeSpecs: quakeLoader.item ? quakeLoader.item.labelSpecs : []
             volcanoSpecs: volcanoLoader.item ? volcanoLoader.item.labelSpecs : []
             infraSpecs: infraLoader.item ? infraLoader.item.labelSpecs : []

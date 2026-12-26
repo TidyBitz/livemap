@@ -89,6 +89,9 @@ def test_twin_notices_fold_into_one_named_for_both():
     folded = hazards.fold_twins([_zone("1", "SPACEX STARLINK G15-19", 1000), _zone("2", "SPACEX STARLINK G15-21", 1060), _zone("3", "SPACEX USSF-494", 500000)])
     assert [z["mission"] for z in folded] == ["SPACEX STARLINK G15-19 / G15-21", "SPACEX USSF-494"]
     assert folded[0]["areas"][0]["windows"] == [[1000, 8200], [1060, 8260]]
+    # the same corridor on another night is another launch (R-9 two days after the Starlinks), not a twin
+    nights = hazards.fold_twins([_zone("1", "SPACEX STARLINK G15-21", 1000), _zone("2", "SPACEX R-9", 1000 + 2 * 86400)])
+    assert [z["mission"] for z in nights] == ["SPACEX STARLINK G15-21", "SPACEX R-9"]
     # different boxes stay apart even with the same window
     apart = hazards.fold_twins([_zone("1", "A", 1000), _zone("2", "B", 1000, ring=[[30, -80], [29, -79], [28, -80]])])
     assert len(apart) == 2

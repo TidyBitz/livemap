@@ -107,7 +107,7 @@ def fold_twins(zones):
             # each of the newcomer's areas has one twin among the older zone's: the same box, a touching window
             pairs = []
             for b in z["areas"]:
-                twin = next((a for a in m["areas"] if a not in [p[0] for p in pairs] and _same_box(a["ring"], b["ring"]) and _windows_touch(a["windows"], b["windows"])), None)
+                twin = next((a for a in m["areas"] if a not in [p[0] for p in pairs] and _same_box(a["ring"], b["ring"]) and _windows_touch(a["windows"], b["windows"], pad=1800)), None)
                 if twin is None:
                     break
                 pairs.append((twin, b))

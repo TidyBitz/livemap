@@ -186,6 +186,15 @@
     <entry name="LaunchZones" type="Bool"><default>false</default></entry>          <!-- the Coast Guard's hazard boxes, drawn in the hour around a window -->
     <entry name="LaunchZoneColor" type="Color"><default>#ffb347</default></entry>
     <entry name="LaunchZoneLabels" type="Int"><default>1</default></entry>   <!-- 0 none, 1 short (mission, area, time), 2 full (with the window's words and the sources) -->
+    <entry name="LaunchZoneLabelSize" type="Int"><default>7</default></entry>
+    <entry name="LaunchZoneLabelPlate" type="Bool"><default>true</default></entry>
+    <entry name="LaunchZoneTextFollows" type="Bool"><default>true</default></entry>   <!-- the label in the zone colour; else LaunchZoneTextColor -->
+    <entry name="LaunchZoneTextColor" type="Color"><default>#ffffff</default></entry>
+    <entry name="LaunchZoneLabelBold" type="Bool"><default>false</default></entry>
+    <entry name="LaunchZoneLabelCaps" type="Bool"><default>false</default></entry>
+    <entry name="LaunchZoneLabelSpacing" type="Int"><default>100</default></entry>
+    <entry name="LaunchZoneLabelOpacity" type="Int"><default>100</default></entry>
+    <entry name="LaunchZoneLabelHalo" type="Int"><default>100</default></entry>
     <entry name="LaunchPictureSize" type="Int"><default>18</default></entry>
     <entry name="NameHalo" type="Int"><default>100</default></entry>
     <entry name="NameBold" type="Bool"><default>false</default></entry>

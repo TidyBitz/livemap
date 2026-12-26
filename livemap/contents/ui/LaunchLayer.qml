@@ -37,6 +37,9 @@ Item {
     readonly property bool zonesOn: cfg ? cfg.LaunchZones : false
     readonly property color zoneInk: cfg ? cfg.LaunchZoneColor : "#ffb347"
     readonly property int zoneLabels: cfg ? cfg.LaunchZoneLabels : 1   // 0 none, 1 short, 2 full
+    readonly property int zoneLabelPx: Math.round((cfg ? cfg.LaunchZoneLabelSize : 7) * unit)
+    readonly property bool zoneLabelPlate: cfg ? cfg.LaunchZoneLabelPlate : true
+    readonly property color zoneLabelColor: cfg && !cfg.LaunchZoneTextFollows ? cfg.LaunchZoneTextColor : zoneInk
     property var zones: []
     property string zonesNote: ""
     readonly property real zoneLead: 3600                              // seconds before a window a box appears
@@ -121,10 +124,12 @@ Item {
     readonly property var labelSpecs: (labelMode === 0 ? [] : shown.map(function (L) {
         return { x: px(L.lon), y: py(L.lat), gap: mark + 4 * unit, side: "right",
                  text: describe(L), px: imminent(L) ? Math.round(labelPx * 1.25) : labelPx, color: imminent(L) ? Qt.color("#ffd166") : labelColor, plate: labelPlate, bold: soon(L), alpha: 1 };
-    })).concat(labelMode === 0 || zoneLabels === 0 ? [] : shownZones.map(function (Z) {
-        var c = ringCentre(Z.area.ring);
-        return { x: px(c.lon), y: py(c.lat), gap: 2 * unit, side: "right", text: Z.text, px: labelPx, color: zoneInk, plate: labelPlate, bold: Z.live && !Z.slipped, alpha: Z.slipped ? 0.5 : Z.live ? 1 : 0.8 };
     }))
+    // the zones' labels, a list of their own: LabelPass styles them with the Zone label settings (size, colour, plate, style row)
+    readonly property var zoneSpecs: zoneLabels === 0 ? [] : shownZones.map(function (Z) {
+        var c = ringCentre(Z.area.ring);
+        return { x: px(c.lon), y: py(c.lat), gap: 2 * unit, side: "right", text: Z.text, px: zoneLabelPx, color: zoneLabelColor, plate: zoneLabelPlate, bold: Z.live && !Z.slipped, alpha: Z.slipped ? 0.5 : Z.live ? 1 : 0.8 };
+    })
 
     Exec {
         id: exec

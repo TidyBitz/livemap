@@ -32,8 +32,9 @@ release notes written at the time; their dates are the day the version was hande
 
 - Hazard zones: two notices for one set of boxes (a launch that slipped and the one that took its slot) are
   drawn once and named for both; a notice whose mission the launch list puts on another day stays faint and
-  dashed, "notice for a slipped launch". Zone labels have a setting: none, short ("STARLINK G15-21 · B · until
-  23:42", the default), or full.
+  dashed, "notice for a slipped launch". Zone labels have the same controls as every other layer's: none, short
+  ("STARLINK G15-21 · B · until 23:42", the default) or full, their size, plate, colour, and the style row
+  (bold, capitals, spacing, opacity, outline).
 
 ### Fixed
 - Applying a built-in style switched Day and night (and the city lights, night darkness, dusk band) back to

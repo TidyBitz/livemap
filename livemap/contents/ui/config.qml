@@ -423,6 +423,15 @@ RowLayout {
     property alias cfg_LaunchZones: launchZones.checked
     property alias cfg_LaunchZoneColor: launchZoneColor.color
     property alias cfg_LaunchZoneLabels: launchZoneLabels.currentIndex
+    property alias cfg_LaunchZoneLabelSize: launchZoneLabelSize.value
+    property alias cfg_LaunchZoneLabelPlate: launchZonePlate.checked
+    property alias cfg_LaunchZoneTextFollows: launchZoneFollows.checked
+    property alias cfg_LaunchZoneTextColor: launchZoneTextColor.color
+    property alias cfg_LaunchZoneLabelBold: launchZoneStyle.bold
+    property alias cfg_LaunchZoneLabelCaps: launchZoneStyle.caps
+    property alias cfg_LaunchZoneLabelSpacing: launchZoneStyle.letterSpacing
+    property alias cfg_LaunchZoneLabelOpacity: launchZoneStyle.textOpacity
+    property alias cfg_LaunchZoneLabelHalo: launchZoneStyle.halo
     // this computer
     property alias cfg_ShowNetwork: network.checked
     property alias cfg_HomeLat: homeLat.text
@@ -2690,10 +2699,22 @@ RowLayout {
         QQC2.CheckBox { visible: sec11.open; id: launchZones; Kirigami.FormData.label: "Hazard zones:"; enabled: launches.checked; text: "Draw the Coast Guard's launch, booster-landing and reentry hazard areas" }
         Note { visible: sec11.open && launchZones.checked; text: "From the US Coast Guard's broadcast notices for the Cape, the Gulf and Vandenberg: each box is drawn only from an hour before its window (dashed) until the window closes (solid), so a busy launch week stays quiet. Capsule reentries (Dragon, Starship) have their own boxes - where to look, and when." }
         KQuickControls.ColorButton { visible: sec11.open && launchZones.checked; id: launchZoneColor; Kirigami.FormData.label: "Zone colour:"; enabled: launches.checked; showAlphaChannel: false; dialogTitle: "Hazard zone colour" }
-        QQC2.ComboBox {
-            visible: sec11.open && launchZones.checked; id: launchZoneLabels; Kirigami.FormData.label: "Zone labels:"; enabled: launches.checked
-            model: ["None - the boxes alone", "Short - mission, area, time", "Full - with the window's words and the sources"]
+        RowLayout {
+            visible: sec11.open && launchZones.checked
+            Kirigami.FormData.label: "Zone labels:"
+            enabled: launches.checked
+            QQC2.ComboBox { id: launchZoneLabels; model: ["None - the boxes alone", "Short - mission, area, time", "Full - with the window's words and the sources"] }
+            Px { id: launchZoneLabelSize; from: 4; to: 24; enabled: launchZoneLabels.currentIndex > 0 }
         }
+        RowLayout {
+            visible: sec11.open && launchZones.checked
+            Kirigami.FormData.label: "Zone label text:"
+            enabled: launches.checked && launchZoneLabels.currentIndex > 0
+            QQC2.CheckBox { id: launchZonePlate; text: "Plate" }
+            QQC2.CheckBox { id: launchZoneFollows; text: "Text follows the zone colour" }
+            KQuickControls.ColorButton { id: launchZoneTextColor; enabled: !launchZoneFollows.checked; showAlphaChannel: false; dialogTitle: "Zone label colour" }
+        }
+        LabelStyle { visible: sec11.open && launchZones.checked; id: launchZoneStyle; label: "Zone label style:"; enabled: launches.checked && launchZoneLabels.currentIndex > 0; plated: launchZonePlate.checked }
         Note { visible: sec11.open && launchZones.checked; text: "Short reads \"STARLINK G15-21 \u00b7 B \u00b7 until 23:42\"; Full adds \"launch hazard area\", \"hazard live\" and who published the notice. Two notices for one set of boxes (a launch that slipped and the one that took its slot) are drawn once, named for both; a notice whose mission the launch list puts on another day stays faint and dashed." }
 
         // #################################################################### Network and connectivity
