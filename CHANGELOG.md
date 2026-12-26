@@ -22,6 +22,15 @@ release notes written at the time; their dates are the day the version was hande
   one strait; now the bubble shows it, and a "Nearby" row sums them: "12 in 7 days · 7 attacks, 3 boardings ·
   tanker ×5, bulk carrier ×3".
 
+### Fixed
+- Widget after a resume from sleep: Plasma rebuilds the screen and the wallpaper on wake, and the helper run the
+  widget had in flight dies with it ("QProcess: Destroyed while process is still running" in the journal). The
+  widget now asks again by itself twenty seconds after a silent run instead of a red line, and logs each feed
+  answer or failure to the journal. The helper's own last line (`{"error": ...}` from its watchdog or a crash)
+  was read as an empty day - "No events yet" with the list wiped; it is now shown as the failure it is, with the
+  last list kept. `feed` and `status` have a network budget (45 s and 90 s): past it every request fails at once
+  and the caches answer, so a feed on a half-up network ends in under a minute rather than four.
+
 ### Changed
 - Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's
   first caches not yet written) shows as "Loading events…" with a spinner and is asked again a few seconds later,

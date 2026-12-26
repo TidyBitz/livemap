@@ -72,6 +72,7 @@ from .sky import cmd_sky
 def main():
     args = build_parser().parse_args()
     arm_watchdog(args.cmd)
+    arm_net_budget(args.cmd)
     try:
         args.fn(args)
     except SystemExit:
@@ -207,6 +208,33 @@ def build_parser():
 WATCHDOG = {"setup": 3600, "fetch-maps": 3600, "fetch-borders": 1800, "fetch-infrastructure": 1800, "fetch-geoip": 900,
             "fetch-frame": 900, "clouds": 600, "radar": 300, "styles": 300, "feed": 240, "status": 120, "coverage": 120, "spaceops": 240, "hazards": 300}
 WATCHDOG_DEFAULT = 120
+
+
+# The widget's feed is read from caches plus a chain of small requests (quake details, pictures, alerts...),
+# each with its own 6-12 s timeout. On a healthy network nearly all are cached and the chain is seconds; after a
+# resume from sleep the link is up before routing and DNS are, every request waits out its timeout, and the chain
+# is minutes - longer than the widget waits. So a command with a budget stops asking the network past it: every
+# later request fails at once, the caches and last-good values answer, and the next poll fills in the rest.
+NET_BUDGET = {"feed": 45, "status": 90}
+
+
+def arm_net_budget(command, budgets=NET_BUDGET):
+    """Past `budgets[command]` seconds from now, urllib.request.urlopen raises URLError without touching the network."""
+    import time
+    import urllib.error
+    import urllib.request
+    limit = budgets.get(command)
+    if not limit:
+        return None
+    deadline = time.monotonic() + limit
+    real = urllib.request.urlopen
+
+    def budgeted(*a, **kw):
+        if time.monotonic() > deadline:
+            raise urllib.error.URLError("the %s's %d s network budget is spent; answering from the caches" % (command, limit))
+        return real(*a, **kw)
+    urllib.request.urlopen = budgeted
+    return deadline
 
 
 def arm_watchdog(command, limits=WATCHDOG):

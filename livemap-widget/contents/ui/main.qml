@@ -359,13 +359,17 @@ PlasmoidItem {
                 root.pastBusy = false;
                 try {
                     var pr = JSON.parse(data.stdout);
+                    if (pr.error) throw new Error(pr.error);              // the helper's own last line: stopped by its watchdog, or a crash
                     root.pastItems = pr.items || [];
                     root.historyFrom = pr.history_from || 0;
                 } catch (e) { root.softFail("The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop()); }
             } else if (source.indexOf('" feed ') >= 0) {
                 root.busy = false;
+                root.lateRetries = 0;
                 try {
                     var r = JSON.parse(data.stdout);
+                    if (r.error) throw { helper: true, message: String(r.error) };   // keep the list we have; say what happened
+                    console.info("livemap widget: feed answered", (r.items || []).length, "items in", Math.round((Date.now() - root.askedAt) / 100) / 10, "s");
                     root.items = r.items || [];
                     root.layers = r.layers === undefined ? null : r.layers;
                     root.cloudLevel = r.cloud_level === undefined || r.cloud_level === null ? -1 : r.cloud_level;
@@ -382,7 +386,9 @@ PlasmoidItem {
                     root.nowSec = Date.now() / 1000;
                     root.alertCheck();
                 } catch (e) {
-                    root.softFail("The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop());
+                    var why = e && e.helper ? e.message : String(data.stderr || data.stdout).trim().split("\n").pop();
+                    console.warn("livemap widget: feed failed after", Math.round((Date.now() - root.askedAt) / 100) / 10, "s:", why.slice(0, 160));
+                    root.softFail("The helper did not answer: " + why);
                 }
             } else if (source.indexOf('" mode ') >= 0) {
                 try { root.mode = JSON.parse(data.stdout); } catch (e) {}
@@ -409,6 +415,7 @@ PlasmoidItem {
                 root.statusBusy = false;
                 try {
                     var st = JSON.parse(data.stdout);
+                    if (st.error) throw new Error(st.error);
                     root.checks = st.checks || [];
                     root.statusVersion = st.version || "";
                     root.statusAt = Date.now() / 1000;
@@ -419,15 +426,27 @@ PlasmoidItem {
             }
         }
     }
+    property real askedAt: 0
     function refresh() {
         busy = true;
+        askedAt = Date.now();
         exec.connectSource(helperShell + "feed --feed " + feedName + " # " + Date.now());
     }
     // A spinner is an animation at the screen's frame rate for as long as it turns, and a flag that never clears
     // (a helper run cut short by a wallpaper reload or a plasmashell restart answers nothing) kept one turning for
     // hours - a steady tenth of a core, until the widget was removed and added back. So every "busy" has a watchdog:
     // past its time the flag drops, the list says the helper did not answer, and the next refresh runs as usual.
-    Timer { interval: 120000; running: root.busy; onTriggered: { root.busy = false; root.problem = root.problem || "The helper did not answer in two minutes; refresh to try again"; } }
+    // A run cut short answers nothing at all - a resume from sleep rebuilds the screen and the wallpaper, and
+    // "QProcess: Destroyed while process is still running" in the journal is a helper run dying with it. So the
+    // first silence is asked again by itself, twenty seconds on; only a second silence shows the red line.
+    property int lateRetries: 0
+    Timer { interval: 120000; running: root.busy; onTriggered: {
+        root.busy = false;
+        console.warn("livemap widget: feed gave no answer in two minutes" + (root.lateRetries < 1 ? "; asking again" : ""));
+        if (root.lateRetries < 1) { root.lateRetries += 1; lateRetry.restart(); return; }
+        root.problem = root.problem || "The helper did not answer in two minutes; refresh to try again";
+    } }
+    Timer { id: lateRetry; interval: 20000; onTriggered: if (!root.busy) root.refresh() }
     Timer { interval: 120000; running: root.pastBusy; onTriggered: root.pastBusy = false }
     Timer { interval: 180000; running: root.statusBusy; onTriggered: { root.statusBusy = false; root.statusProblem = root.statusProblem || "The checks did not finish in three minutes"; } }
     function refreshMode() { exec.connectSource(helperShell + "power # " + Date.now()) }
@@ -721,7 +740,7 @@ PlasmoidItem {
                 // while the list is empty something must fill the tab's height, or the tab bar and the header row float
                 // mid-frame (a freshly added widget, still loading, looked broken); so the placeholder stays during loading
                 PlasmaExtras.PlaceholderMessage {
-                    readonly property bool loading: root.busy || root.pastBusy || softRetry.running
+                    readonly property bool loading: root.busy || root.pastBusy || softRetry.running || lateRetry.running
                     visible: root.shown.length === 0 && root.hiddenKinds.length === 0 && root.problem === ""
                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.maximumHeight: 1e9   // may take the whole tab (see the Sky tab)
                     iconName: loading ? "" : root.range > 0 ? "view-history" : "globe"
