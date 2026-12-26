@@ -118,3 +118,34 @@ def test_every_write_json_call_has_a_path_and_an_object():
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "write_json" and len(node.args) < 2:
                 bad.append("%s:%d" % (f.name, node.lineno))
     assert not bad, bad
+
+
+def test_the_mirror_answers_for_the_fixed_files_only():
+    from livemap_helper.common import mirror_for, NE, NASA, PLATES_URL, MIRROR_RAW, MIRROR_RELEASE
+    assert mirror_for(NE + "ne_50m_lakes.geojson") == MIRROR_RAW + "borders/ne_50m_lakes.geojson"
+    assert mirror_for(PLATES_URL) == MIRROR_RAW + "plates/PB2002_boundaries.geojson"
+    assert mirror_for(NASA + "/bmng/bmng-topography-bathymetry/may/world.topo.bathy.200405.3x5400x2700.jpg") == MIRROR_RELEASE + "world.topo.bathy.200405.3x5400x2700.jpg"
+    assert mirror_for(NASA + "/imagerecords/144000/144898/BlackMarble_2016_3km.jpg") == MIRROR_RELEASE + "BlackMarble_2016_3km.jpg"
+    assert mirror_for("https://earthquake.usgs.gov/feed.geojson") is None        # live feeds are never mirrored
+
+
+def test_download_falls_back_to_the_mirror(monkeypatch, tmp_path):
+    from livemap_helper import common
+    calls = []
+    def fake(url, dest):
+        calls.append(url)
+        if "nasa.gov" in url:
+            raise OSError("connection refused")
+        dest.write_bytes(b"\xff\xd8\xff" + b"x" * 10)
+    monkeypatch.setattr(common, "_download", fake)
+    dest = tmp_path / "01.jpg"
+    common.download(common.NASA + "/bmng/bmng-topography-bathymetry/january/world.topo.bathy.200401.3x5400x2700.jpg", dest)
+    assert len(calls) == 2 and calls[1].startswith(common.MIRROR_RELEASE) and dest.exists()
+    # a file with no mirror: the source's error comes through
+    calls.clear()
+    def refuse(url, dest):
+        raise OSError("down")
+    monkeypatch.setattr(common, "_download", refuse)
+    import pytest
+    with pytest.raises(OSError):
+        common.download("https://example.org/other.json", tmp_path / "o.json")

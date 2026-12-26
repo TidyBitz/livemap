@@ -23,6 +23,15 @@ Conventions that hold for every source:
 
 ## Base map
 
+### The mirror (github.com/TidyBitz/livemap-data)
+Every fixed file below - the monthly maps at both sizes, the night lights, the Natural Earth files and the plate
+boundaries - has a verbatim copy in the `livemap-data` repository: the vectors in git, the imagery on its
+`imagery` release, each listed in `manifest.json` with its SHA-256 and the URL it came from. The helper always asks
+the original source first and turns to the mirror only when the source refuses or breaks off (`download()` in
+`common.py`), so an outage at NASA or at GitHub's raw host does not stall a first start. Live feeds are never
+mirrored. Licences are the sources' own: Natural Earth and NASA public domain, PB2002 ODC Attribution.
+
+
 ### NASA Blue Marble Next Generation (monthly), Black Marble (night)
 - **What:** twelve monthly 5 400 × 2 700 px true-colour composites (land, snow, ocean colour) and the 2016
   night-lights composite; the 21 600 px set optionally for regions.

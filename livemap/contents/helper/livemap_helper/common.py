@@ -773,7 +773,40 @@ def looks_like(dest, data):
     return True
 
 
+# The mirror: github.com/TidyBitz/livemap-data keeps a verbatim copy of every fixed file (Natural Earth, the plates,
+# NASA's monthly maps and night lights; its manifest.json lists each with its SHA-256). The source is always tried
+# first; the mirror only when the source refuses or breaks off, so an outage at NASA or GitHub's raw host does not
+# stall a first start. Nothing live (quakes, storms, launches) is mirrored - it would be stale in minutes.
+MIRROR_RAW = "https://raw.githubusercontent.com/TidyBitz/livemap-data/main/"
+MIRROR_RELEASE = "https://github.com/TidyBitz/livemap-data/releases/download/imagery/"
+
+
+def mirror_for(url):
+    """The mirror's address for a source URL, or None when the file is not mirrored."""
+    url = str(url)
+    name = url.rsplit("/", 1)[-1]
+    if url.startswith(NE) and name.endswith(".geojson"):
+        return MIRROR_RAW + "borders/" + name
+    if url == PLATES_URL:
+        return MIRROR_RAW + "plates/PB2002_boundaries.geojson"
+    if url.startswith(NASA) and (name.startswith("world.topo.bathy.2004") or name == "BlackMarble_2016_3km.jpg"):
+        return MIRROR_RELEASE + name
+    return None
+
+
 def download(url, dest):
+    """Fetch url into dest, and when the source fails, the same file from the mirror (mirror_for)."""
+    try:
+        _download(url, dest)
+    except (OSError, ValueError) as e:
+        alt = mirror_for(url)
+        if not alt:
+            raise
+        print("  source failed (%s); trying the mirror" % str(e)[:120])
+        _download(alt, dest)
+
+
+def _download(url, dest):
     """Fetch url into dest through a .part file: https only, capped at MAX_DOWNLOAD, the length checked against
     Content-Length when the server gives one, the first bytes checked against the file's type. Anything short or
     wrong raises and leaves no file, so the queue tries again rather than keeping a broken one."""

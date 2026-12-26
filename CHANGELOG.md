@@ -36,6 +36,10 @@ release notes written at the time; their dates are the day the version was hande
   ("STARLINK G15-21 · B · until 23:42", the default) or full, their size, plate, colour, and the style row
   (bold, capitals, spacing, opacity, outline), and the boxes themselves have an opacity.
 
+- A mirror of every fixed file (NASA's monthly maps and night lights, Natural Earth, the plate boundaries) at
+  github.com/TidyBitz/livemap-data, tried when the source refuses or breaks off; a first start no longer
+  depends on NASA being up. The sources are still asked first, and nothing live is mirrored.
+
 ### Fixed
 - Applying a built-in style switched Day and night (and the city lights, night darkness, dusk band) back to
   their defaults: the built-in was completed with every "Map base" default. The night side is now the user's
