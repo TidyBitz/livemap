@@ -146,6 +146,38 @@ def _mission_tokens(text):
     return {t for t in out if len(t) >= 3}
 
 
+SOURCE_WORDS = {"uscg": "Coast Guard", "faa": "FAA", "nga": "NGA"}
+
+
+def zones_for_launch(launch, zones, now):
+    """The widget's bubble: one line per source that has a notice for this launch, and how many windows are live.
+    Returns (rows, live_count): rows like ["Hazard areas", "3 (A, B, C) \u00b7 Coast Guard \u00b7 live 23:41-00:01 UTC"]."""
+    toks = _mission_tokens("%s %s" % (launch.get("name", ""), launch.get("mission", "")))
+    if not toks:
+        return [], 0
+    rows, live = [], 0
+    for z in zones:
+        if not (_mission_tokens(z.get("mission", "")) & toks):
+            continue
+        windows = sorted(w for a in z["areas"] for w in a["windows"])
+        if not windows:
+            continue
+        lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
+        if hi < now - 6 * 3600 or lo > now + 7 * 86400:
+            continue                                                  # a notice for another day's attempt, long over or far off
+        now_live = any(w[0] <= now <= w[1] for w in windows)
+        live += now_live
+        who = " + ".join(SOURCE_WORDS.get(s["source"], s["source"]) for s in z["sources"]) or "notice"
+        letters = ", ".join(a["label"] for a in z["areas"] if a.get("label"))
+        when = ("live " if now_live else "") + "%s\u2013%s UTC" % (time.strftime("%H:%M", time.gmtime(lo)), time.strftime("%H:%M", time.gmtime(hi)))
+        if hi < now:
+            when = "ended %s UTC" % time.strftime("%H:%M", time.gmtime(hi))
+        label = "Airspace" if z["sources"][0]["source"] == "faa" else "Hazard areas"
+        what = ("TFR" if label == "Airspace" else "%d%s" % (len(z["areas"]), " (%s)" % letters if letters and len(z["areas"]) > 1 else "")) if z["kind"] == "launch" else "reentry area"
+        rows.append([label, "%s \u00b7 %s \u00b7 %s%s" % (what, who, when, " (notice for an earlier date)" if z.get("slipped") else "")])
+    return rows, live
+
+
 def mark_slipped(zones, launches, pad_h=12):
     """A notice whose mission The Space Devs lists for another day: slipped=True, so the map dims it. A mission
     the launch list does not know is left alone (reentries, classified flights, names that do not match)."""

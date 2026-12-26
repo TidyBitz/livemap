@@ -106,3 +106,15 @@ def test_a_notice_for_a_slipped_launch_is_marked():
     assert hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-19 / G15-21", 1000)], launches)[0]["slipped"] is False
     # a mission the list does not know is left alone
     assert "slipped" not in hazards.mark_slipped([_zone("9", "NROL-99", 1000)], launches)[0]
+
+
+def test_the_launch_bubble_lists_its_notices():
+    import time
+    now = time.time()
+    z = _zone("1", "SPACEX STARLINK G15-19 / G15-21", now - 600)
+    z["areas"] = [dict(z["areas"][0], label=l) for l in "ABC"]
+    rows, live = hazards.zones_for_launch({"name": "Falcon 9 Block 5 | Starlink Group 15-21", "mission": "Starlink Group 15-21"}, [z], now)
+    assert live == 1 and rows[0][0] == "Hazard areas" and rows[0][1].startswith("3 (A, B, C) \u00b7 Coast Guard \u00b7 live ")
+    assert hazards.zones_for_launch({"name": "Electron | BlackSky", "mission": "BlackSky Gen-3 7"}, [z], now) == ([], 0)
+    old = _zone("2", "SPACEX STARLINK G15-21", now - 3 * 86400)      # last week's attempt: not this flight's business
+    assert hazards.zones_for_launch({"name": "Starlink Group 15-21", "mission": ""}, [old], now) == ([], 0)

@@ -581,6 +581,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Orbit", it.get("orbit") or ""],
                 ["Provider", it.get("provider") or ""],
                 ["Pad", ", ".join(x for x in (it.get("pad"), it.get("site")) if x)],
+                *((extra or {}).get("zones") or []),                  # the Coast Guard's / FAA's closed areas for this flight
                 _at("Launch", it.get("net"), " (local time)"),
                 ["Outcome" if it.get("past") else "Status", it.get("status_name") or it.get("status") or ""],
                 ["Webcast", "live now" if it.get("webcast_live") else ""]]
@@ -798,8 +799,13 @@ def cmd_feed(args):
                           **facts_for("fire", c, {"detections": "%d, %s" % (c.get("raw", c["n"]), c["why"]), "frp": "%.1f GW" % (c["frp"] / 1000) if c["frp"] >= 1000 else "%d MW" % c["frp"]})})
     except Exception as e:
         problems.append("hotspots: %s" % e)
-    # launches
+    # launches, with the hazard notices the map keeps for them (hazard-zones.json; nothing fetched here)
     try:
+        from .hazards import ZONES, zones_for_launch
+        try:
+            zones_now = json.loads(ZONES.read_text(encoding="utf-8")).get("zones", [])
+        except (OSError, ValueError):
+            zones_now = []
         seen_launches = set()
         for L in fetch_launches():
             if L["id"] in seen_launches:
@@ -811,12 +817,14 @@ def cmd_feed(args):
             if past and not L.get("past") and L.get("status") not in ("Success", "Failure", "Partial Failure"):
                 continue                                           # an upcoming record whose time slipped past: not a launch yet
             outcome = {"Success": "success", "Failure": "failure", "Partial Failure": "partial failure"}.get(L.get("status"), (L.get("status_name") or "").lower())
+            zone_rows, zones_live = zones_for_launch(L, zones_now, now) if zones_now else ([], 0)
             items.append({"kind": "launch", "when": L["net"], "title": "%s \u00b7 %s" % (L["rocket"], L["mission"] or L["name"]),
-                              "detail": ("lifted off \u00b7 %s \u00b7 " % outcome if past else "") + "%s \u00b7 %s" % (L["provider"], L["site"]),
+                              "detail": ("lifted off \u00b7 %s \u00b7 " % outcome if past else "") + "%s \u00b7 %s" % (L["provider"], L["site"])
+                                        + (" \u00b7 %d hazard area%s live" % (zones_live, "" if zones_live == 1 else "s") if zones_live else ""),
                               "url": L.get("page") or (L.get("videos") or [{}])[0].get("url") or "https://spacelaunchnow.me/launch/upcoming",
                               "lat": L["lat"], "lon": L["lon"], "level": 1 if past else 3 if L["net"] - now < 900 else 2 if L["net"] - now < 3600 else 1, "future": not past,
                               "videos": L.get("videos") or [], "webcast_live": L.get("webcast_live", False), "status": L.get("status", ""),
-                              "key": "launch:%s" % L["id"], **facts_for("launch", L)})
+                              "key": "launch:%s" % L["id"], **facts_for("launch", L, {"zones": zone_rows})})
     except Exception as e:
         problems.append("launches: %s" % e)
     # satellites

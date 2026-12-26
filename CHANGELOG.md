@@ -40,6 +40,10 @@ release notes written at the time; their dates are the day the version was hande
   github.com/TidyBitz/livemap-data, tried when the source refuses or breaks off; a first start no longer
   depends on NASA being up. The sources are still asked first, and nothing live is mirrored.
 
+- Widget: a launch's bubble lists the hazard notices the map holds for it - "Hazard areas  3 (A, B, C) · Coast
+  Guard · live 23:41–00:01 UTC", "Airspace  TFR · FAA · …" - and its row says "3 hazard areas live" while a
+  window is open. Nothing is fetched for it; the map's own cache serves.
+
 ### Fixed
 - Widget: "On the map" listed M2.5+ earthquakes beside a map drawing M4.5+, because the widget had its own
   earthquake feed. On the map now follows the wallpaper's feed (the map says which through layers.json); the
