@@ -316,11 +316,15 @@ def test_quakes_cache_survives_a_source_outage(no_network, data_dir):
     iso = datetime.fromtimestamp(time.time() - 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.0Z")
     no_network("earthquake.usgs.gov", json.dumps({"type": "FeatureCollection", "features": []}))
     no_network("seismicportal.eu", fixture("emsc.json").replace("TIME1", iso).replace("TIME2", iso))
-    features, problems = quakes.quakes_cached("4.5_day", 3, max_age=0)
+    features, problems = quakes.quakes_cached("2.5_day", 3, max_age=0)       # the fixture's Italian quake is M3.1
     assert len(features) == 2 and problems == []
     no_network("earthquake.usgs.gov", "<html>down</html>")
-    features, problems = quakes.quakes_cached("4.5_day", 3, max_age=0)
+    features, problems = quakes.quakes_cached("2.5_day", 3, max_age=0)
     assert len(features) == 2 and any("USGS" in p for p in problems)   # EMSC still answers, USGS's part comes from the cache
+    # another feed never borrows this one's list: the M4.5+ feed with USGS down and EMSC's M3.1 only has nothing below its floor
+    features, problems = quakes.quakes_cached("4.5_day", 3, max_age=0)
+    assert all(f["properties"]["mag"] >= 4.5 for f in features)
+    assert quakes.cache_for("4.5_day") != quakes.cache_for("2.5_day")
 
 
 def test_geonet_raised_levels_only_and_merge_into_the_report():

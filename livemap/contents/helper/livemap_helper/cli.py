@@ -143,6 +143,7 @@ def build_parser():
     aa.add_argument("--stale", type=float, default=1); aa.add_argument("--table", action="store_true"); aa.set_defaults(fn=cmd_air_alerts)
     qk = sub.add_parser("quakes"); qk.add_argument("--feed", default="4.5_day"); qk.add_argument("--sources", type=int, default=3)
     qk.add_argument("--max-age", dest="max_age", type=float, default=300); qk.add_argument("--table", action="store_true"); qk.set_defaults(fn=cmd_quakes)
+    qk.add_argument("--stale", type=float, default=6)                          # hours the held list may age before the corner says so
     cv = sub.add_parser("coverage"); cv.add_argument("--markdown", action="store_true"); cv.add_argument("--home", default="")   # "lat,lon"
     cv.set_defaults(fn=cmd_coverage)
     ts = sub.add_parser("tsunami"); ts.add_argument("--table", action="store_true"); ts.add_argument("--stale", type=float, default=2)

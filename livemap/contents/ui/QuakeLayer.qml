@@ -111,7 +111,7 @@ Item {
     }
     function refresh() {
         if (helper === "") return;
-        exec.connectSource("python3 '" + helper + "' quakes --feed " + feedName + " --sources " + sources + " # " + Date.now());
+        exec.connectSource("python3 '" + helper + "' quakes --feed " + feedName + " --sources " + sources + " --stale " + (cfg ? cfg.StaleHours : 6) + " # " + Date.now());
     }
     onHelperChanged: refresh()
 

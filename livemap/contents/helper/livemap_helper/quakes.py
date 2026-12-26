@@ -72,12 +72,21 @@ def merge(usgs, emsc):
     return out
 
 
+def cache_for(feed):
+    """One cache per feed: the wallpaper (say M4.5+) and the widget (say M2.5+) each keep their own list, so
+    neither overwrites the other's, and a fallback to "the list from before" is always the same feed's list."""
+    return QUAKES.with_name("quakes-%s.json" % feed.replace("/", "_"))
+
+
 def quakes_cached(feed, sources=QUAKE_USGS | QUAKE_EMSC, max_age=300):
     """(features, problems): the merged list, from the cache while it is younger than max_age seconds."""
     now = time.time()
+    path = cache_for(feed)
     try:
-        c = json.loads(QUAKES.read_text(encoding="utf-8"))
-        if c.get("feed") == feed and c.get("sources") == sources and now - c.get("at", 0) < max_age and c.get("features"):
+        c = json.loads(path.read_text(encoding="utf-8"))
+        if c.get("feed") != feed:
+            c = {}                                                    # never another feed's list, whatever happens below
+        elif c.get("sources") == sources and now - c.get("at", 0) < max_age and c.get("features"):
             return c["features"], c.get("problems", [])
     except (OSError, ValueError):
         c = {}
@@ -98,9 +107,11 @@ def quakes_cached(feed, sources=QUAKE_USGS | QUAKE_EMSC, max_age=300):
             return c["features"], problems
         raise RuntimeError("; ".join(problems) or "no earthquake source answered")
     features = merge(usgs or [f for f in c.get("features", []) if (f.get("properties") or {}).get("source") == "USGS"], emsc)
+    floor = FEED_SPAN.get(feed, (0, 1))[0]
+    features = [f for f in features if ((f.get("properties") or {}).get("mag") or 0) >= floor]   # the feed's floor, whoever answered
     try:
-        QUAKES.parent.mkdir(parents=True, exist_ok=True)
-        write_json(QUAKES, {"feed": feed, "sources": sources, "at": now, "features": features, "problems": problems}, separators=(",", ":"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_json(path, {"feed": feed, "sources": sources, "at": now, "features": features, "problems": problems}, separators=(",", ":"))
     except OSError:
         pass
     return features, problems
@@ -119,7 +130,15 @@ def cmd_quakes(args):
             p, c = f["properties"], f["geometry"]["coordinates"]
             print("  M%.1f %-5s %-40s %7.2f %8.2f  %s" % (p.get("mag") or 0, p.get("source", ""), (p.get("place") or "")[:40], c[1], c[0], _age(time.time() - p["time"] / 1000)))
     else:
-        emit({"features": features, "problems": problems, "note": problems[0] if problems else ""})
+        # the corner line obeys "Complain after": while the list we hold is younger than that, a source that is
+        # merely not answering stays a Status matter (the problems list carries it there)
+        held_for = 0.0
+        try:
+            held_for = (time.time() - json.loads(cache_for(args.feed).read_text(encoding="utf-8")).get("at", 0)) / 3600
+        except (OSError, ValueError):
+            pass
+        quiet = held_for < getattr(args, "stale", 6) and features
+        emit({"features": features, "problems": problems, "note": "" if quiet or not problems else problems[0]})
 
 
 def chk_emsc():

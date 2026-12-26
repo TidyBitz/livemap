@@ -41,6 +41,12 @@ release notes written at the time; their dates are the day the version was hande
   depends on NASA being up. The sources are still asked first, and nothing live is mirrored.
 
 ### Fixed
+- Earthquakes: with USGS down, the map's M4.5+ list borrowed the widget's cached M2.5+ list (one cache file for
+  both), and a hundred small quakes appeared. Each feed keeps its own cache now, another feed's list is never
+  reused, and the merged list is cut at the feed's floor whoever answered.
+- The corner notice no longer reports source problems unless asked ("Source problems" under Notices, off by
+  default); the Status page and the widget's Map controls tab carry them. The first-run lines still show. The
+  earthquake line also obeys "Complain after" now, as the other layers' did.
 - Applying a built-in style switched Day and night (and the city lights, night darkness, dusk band) back to
   their defaults: the built-in was completed with every "Map base" default. The night side is now the user's
   unless a style sets it on purpose (Atlas and Ice do, for their pale oceans).

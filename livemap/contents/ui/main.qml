@@ -879,7 +879,10 @@ WallpaperItem {
         property bool fresh: false
         onTextChanged: { if (text !== "") { fresh = true; hintsGone.restart() } }
         Timer { id: hintsGone; interval: 90 * 1000; onTriggered: hints.fresh = false }
-        visible: opacity > 0 && corner < 4
+        // Off unless asked: a desktop is not a console. The Status page and the widget's Map controls tab carry every
+        // problem; the first-run lines (maps, lights, borders being fetched) still show, since nothing else says them.
+        readonly property bool firstRun: root.setupNote !== "" || root.setupRunning
+        visible: opacity > 0 && corner < 4 && (cfg.ProblemNotices || firstRun)
         opacity: fresh && text !== "" ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 1500 } }
         x: corner === 1 || corner === 3 ? 24 * unit : root.width - width - 24 * unit

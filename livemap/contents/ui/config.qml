@@ -53,6 +53,7 @@ RowLayout {
     property alias cfg_FrameEast: frameEast.value
     property int cfg_MapDim
     property alias cfg_HintCorner: hintCorner.currentIndex
+    property alias cfg_ProblemNotices: problemNotices.checked
     property alias cfg_StaleHours: staleHours.value
     // sun and sky
     property alias cfg_ShowDayNight: dayNight.checked
@@ -1636,7 +1637,8 @@ RowLayout {
             Kirigami.FormData.label: "Notices:"
             model: ["Bottom right corner", "Bottom left corner", "Top right corner", "Top left corner", "Never show on the desktop"]
         }
-        Note { visible: sec1.open; text: "A notice is a small line in that corner, shown for a minute and a half when something new is worth saying - a source gone quiet, imagery being built - and then gone. Nothing stays on the desktop; the Status page has the detail." }
+        Note { visible: sec1.open; text: "A notice is a small line in that corner, shown for a minute and a half when something new is worth saying - the first downloads, imagery being built - and then gone. Nothing stays on the desktop; the Status page has the detail." }
+        WrapCheck { visible: sec1.open; id: problemNotices; Kirigami.FormData.label: "Source problems:"; enabled: hintCorner.currentIndex < 4; text: "Say in that corner too when a source stops answering (off: the Status page and the widget's Map controls tab alone)" }
         Hours { visible: sec1.open; id: staleHours; Kirigami.FormData.label: "Complain after:"; from: 0; to: 168 }
         Note { visible: sec1.open; text: "Every feed keeps its last good data: a failed fetch is retried quietly and the map keeps drawing. A notice appears only when a source has had no successful update for this many hours (0 = at once). The Status section always shows the full detail." }
         QQC2.TextField {
