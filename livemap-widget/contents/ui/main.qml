@@ -545,7 +545,7 @@ PlasmoidItem {
             // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
             readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
             readonly property bool pictureComing: root.previewMode >= 2 && !!it.image && picture === ""
-            width: Kirigami.Units.gridUnit * 22
+            width: Math.round(Kirigami.Units.gridUnit * 22 * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
             height: implicitHeight                     // the dialog takes the item's size, and a layout does not size itself
             spacing: Kirigami.Units.smallSpacing
             RowLayout {

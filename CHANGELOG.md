@@ -49,6 +49,12 @@ release notes written at the time; their dates are the day the version was hande
   last list kept. `feed` and `status` have a network budget (45 s and 90 s): past it every request fails at once
   and the caches answer, so a feed on a half-up network ends in under a minute rather than four.
 
+### Tests
+- Two guards for the QML, which CI cannot run: every setting the wallpaper or the widget reads is declared in its
+  main.xml and every declared one is read somewhere; and no object sets a property twice (QML refuses the whole
+  file) or binds a property to itself (a loop QML drops silently). Both mistakes were made and shipped to a
+  desktop on 26 December; now the build goes red first.
+
 ### Changed
 - Widget: a non-answer in the widget's first minute (the helper's files being replaced by an install, the wallpaper's
   first caches not yet written) shows as "Loading events…" with a spinner and is asked again a few seconds later,
