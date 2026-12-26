@@ -225,7 +225,6 @@ ColumnLayout {
                 onMoved: { sky.radarPlaying = false; sky.radarFrame = Math.round(value); }
             }
             PC3.Label {
-                font.pointSize: sky.pt
                 Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: sky.smallPt
                 text: sky.radarFrames.length === 0 ? ""
                     : (sky.radar.echoes > 0.002 ? "Rain or snow in the box over the last hour." : "Nothing on the radar in the last hour - either dry, or no weather service shares a radar for this area (the oceans, most of Africa and much of Asia have none).")
@@ -324,7 +323,6 @@ ColumnLayout {
                 Repeater {
                     model: [["Forecast", "forecast"], ["Air quality", "air"], ["Kp", "kp"]]
                     PC3.Label {
-                        font.pointSize: sky.pt
                         required property var modelData
                         readonly property var a: (sky.doc.ages || ({}))[modelData[1]] || ({})
                         font.pointSize: sky.smallPt
@@ -385,7 +383,6 @@ ColumnLayout {
                     Repeater {
                         model: [[0, "12 am", "0"], [6, "6 am", "6"], [12, "noon", "12"], [18, "6 pm", "18"], [24, "", "24"]]
                         PC3.Label {
-                            font.pointSize: sky.pt
                             required property var modelData
                             x: modelData[0] === 0 ? 0 : modelData[0] === 24 ? scaleRow.width - width : scaleRow.width * modelData[0] / 24 - width / 2
                             y: 0

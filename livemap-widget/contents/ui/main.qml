@@ -606,7 +606,6 @@ PlasmoidItem {
             PC3.Label { visible: bubbleBody.facts.length === 0; text: "Nothing more is known about this one."; opacity: 0.6; font.pointSize: root.smallPt }
             // when this record last changed here (the feed's own bookkeeping) and when its source was last read
             PC3.Label {
-                font.pointSize: root.pt
                 Layout.fillWidth: true; Layout.topMargin: Kirigami.Units.smallSpacing
                 visible: !bubbleBody.it.pin
                 textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: 0.55; font.pointSize: root.smallPt
@@ -738,7 +737,6 @@ PlasmoidItem {
                                 text: !root.rangeValid && (root.fromText !== "" || root.toText !== "") ? "dates as YYYY-MM-DD, from before to" : "" }
                 }
                 PC3.Label {
-                    font.pointSize: root.pt
                     visible: root.range > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                     text: "Past events from this computer's own record, kept 90 days" + (root.historyFrom > 0 ? ", since " + Qt.formatDate(new Date(root.historyFrom * 1000), "d MMM yyyy") : "") + ". Sorted as chosen above."
                 }
@@ -804,7 +802,6 @@ PlasmoidItem {
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
                                     PC3.Label {
-                                        font.pointSize: root.pt
                                         Layout.preferredWidth: nameW; elide: Text.ElideRight; textFormat: Text.PlainText
                                         text: modelData.name; font.pointSize: root.smallPt
                                         opacity: modelData.active ? 0.95 : 0.6; font.bold: modelData.active && !modelData.long
@@ -828,7 +825,6 @@ PlasmoidItem {
                                         }
                                     }
                                     PC3.Label {
-                                        font.pointSize: root.pt
                                         Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6; horizontalAlignment: Text.AlignRight
                                         text: modelData.active ? (modelData.on_minutes >= 60 ? Math.round(modelData.on_minutes / 60) + " h" : modelData.on_minutes + " m") : "clear"
                                         font.pointSize: root.smallPt; opacity: modelData.active ? 0.8 : 0.45
@@ -847,7 +843,6 @@ PlasmoidItem {
                                 Item { Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 + Kirigami.Units.smallSpacing }
                             }
                             PC3.Label {
-                                font.pointSize: root.pt
                                 visible: (strip.rows || []).length > 14
                                 text: "+" + ((strip.rows || []).length - 14) + " more oblasts in the last " + Math.round(hours) + " h"; opacity: 0.5; font.pointSize: root.smallPt
                             }
@@ -877,7 +872,6 @@ PlasmoidItem {
                                         readonly property string fact: root.kindFact(modelData.kind, modelData.items || [])
                                         text: modelData.hidden ? "off on the map \u00b7 " + modelData.count + " hidden" : modelData.count + (fact ? " \u00b7 " + fact : "") }
                             PC3.Label {                              // when the source was last read; orange when stale or failing
-                                font.pointSize: root.pt
                                 readonly property bool stale: root.kindStale(modelData.kind)
                                 text: root.kindStamp(modelData.kind)
                                 font.pointSize: root.smallPt
@@ -929,7 +923,6 @@ PlasmoidItem {
                                 Layout.preferredWidth: Kirigami.Units.gridUnit * 1.4
                             }
                             PC3.Label {
-                                font.pointSize: root.pt
                                 visible: !root.grouped && root.kindIconUrl(modelData.kind) === ""
                                 text: root.kindIcon[modelData.kind] || "•"
                                 font.pointSize: root.pt * 1.3
@@ -958,7 +951,6 @@ PlasmoidItem {
                                     }
                                 }
                                 PC3.Label {
-                                    font.pointSize: root.pt
                                     Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.7; textFormat: Text.PlainText
                                     font.pointSize: root.smallPt
                                     text: (root.grouped ? "" : (root.kindName[modelData.kind] || "") + " \u00b7 ") + (modelData.pin ? modelData.detail
@@ -994,7 +986,6 @@ PlasmoidItem {
                                         Layout.leftMargin: Kirigami.Units.gridUnit * 0.6
                                         spacing: Kirigami.Units.smallSpacing
                                         PC3.Label {
-                                            font.pointSize: root.pt
                                             text: modelData.head ? (modelData.crossed ? "\u2713" : "\u2192") : (modelData.kind === "refinery" ? "\u25b2" : "\u25a0")
                                             opacity: modelData.head ? 0.8 : 0.55
                                             font.pointSize: root.smallPt
@@ -1002,7 +993,6 @@ PlasmoidItem {
                                             horizontalAlignment: Text.AlignHCenter
                                         }
                                         PC3.Label {
-                                            font.pointSize: root.pt
                                             Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText
                                             text: modelData.text
                                             opacity: modelData.head ? 0.8 : 0.65
@@ -1267,7 +1257,6 @@ PlasmoidItem {
                 // what keeps the map animating: every tick of the pulse clock redraws the whole screen, so when plasmashell is
                 // busy this line says which layer is asking for it
                 PC3.Label {
-                    font.pointSize: root.pt
                     Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: root.smallPt
                     text: root.pulsing.length > 0 ? "Map animating at " + root.mapFps + " fps for: " + root.pulsing.map(function (l) { var c = root.layerChips.find(function (x) { return x.layer === l; }); return c ? c.name.toLowerCase() : l; }).join(", ") + " (Settings > Ageing and pulses sets how long events pulse)"
                                                   : "Map still: nothing is pulsing, it redraws only when something changes"
@@ -1322,7 +1311,6 @@ PlasmoidItem {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 9
                     }
                     PC3.Label {
-                        font.pointSize: root.pt
                         Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.6; font.pointSize: root.smallPt
                         text: !root.mode.full ? "" : root.mode.full_until ? "(load guard overridden, " + Math.max(1, Math.round((root.mode.full_until - root.nowSec) / 60)) + " min left)" : "(load guard overridden)"
                     }
@@ -1450,7 +1438,6 @@ PlasmoidItem {
                     }
                     Heading { text: "Sources"; Layout.topMargin: 0; MouseArea { anchors.fill: parent; onClicked: mapControls.sourcesOpen = !mapControls.sourcesOpen } }
                     PC3.Label {
-                        font.pointSize: root.pt
                         Layout.fillWidth: true; elide: Text.ElideRight; opacity: 0.7; font.pointSize: root.smallPt
                         text: root.statusBusy ? (root.statusAt > 0 ? "Checking again\u2026 (last answers shown)" : "Checking every source\u2026") : root.checks.length === 0 ? "Not checked yet"
                             : (root.checks.filter(function (c) { return c.state === "error" }).length + " problems, "
