@@ -57,6 +57,8 @@ release notes written at the time; their dates are the day the version was hande
   desktop on 26 December; now the build goes red first.
 
 ### Changed
+- Coverage: the launch and reentry hazard zones have a row of their own (Coast Guard, FAA, NGA by region) instead
+  of hiding inside Rocket launches.
 - Maritime labels read "Attack · tanker · 9 d" by default: the area's name is where the pin is. "Full" under
   Maritime labels brings it back. A pair of the same kind side by side folds into one label with the count, as
   a run of three already did.
