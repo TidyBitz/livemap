@@ -55,6 +55,7 @@ KCM.SimpleKCM {
             editable: true
             model: ["2.5_day", "4.5_day", "significant_week"]
         }
+        QQC2.Label { text: "Used with \"All events\". \"On the map\" follows the wallpaper's own earthquake feed, so the list holds the quakes the map draws and no others."; opacity: 0.7; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: Kirigami.Theme.smallFont.pointSize }
         QQC2.ComboBox {
             id: textSize
             Kirigami.FormData.label: "Text size:"

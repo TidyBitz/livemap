@@ -41,6 +41,9 @@ release notes written at the time; their dates are the day the version was hande
   depends on NASA being up. The sources are still asked first, and nothing live is mirrored.
 
 ### Fixed
+- Widget: "On the map" listed M2.5+ earthquakes beside a map drawing M4.5+, because the widget had its own
+  earthquake feed. On the map now follows the wallpaper's feed (the map says which through layers.json); the
+  widget's own feed setting serves "All events".
 - Earthquakes: with USGS down, the map's M4.5+ list borrowed the widget's cached M2.5+ list (one cache file for
   both), and a hundred small quakes appeared. Each feed keeps its own cache now, another feed's list is never
   reused, and the merged list is cut at the feed's floor whoever answered.

@@ -108,7 +108,7 @@ def build_parser():
     sub.add_parser("make-lights").set_defaults(fn=cmd_make_lights)
     pw = sub.add_parser("power"); pw.add_argument("--layers"); pw.add_argument("--units"); pw.add_argument("--fire-focus", dest="fire_focus", type=int)
     pw.add_argument("--flood-level", dest="flood_level", type=int); pw.add_argument("--nws-each", dest="nws_each", type=int)
-    pw.add_argument("--fire-sources", dest="fire_sources", type=int); pw.add_argument("--flood-sources", dest="flood_sources", type=int); pw.add_argument("--quake-sources", dest="quake_sources", type=int)
+    pw.add_argument("--fire-sources", dest="fire_sources", type=int); pw.add_argument("--flood-sources", dest="flood_sources", type=int); pw.add_argument("--quake-sources", dest="quake_sources", type=int); pw.add_argument("--quake-feed", dest="quake_feed", default=None)
     pw.add_argument("--home"); pw.add_argument("--home-name"); pw.add_argument("--passes", type=int)
     pw.add_argument("--saving", type=int); pw.add_argument("--why"); pw.add_argument("--maritime-days", dest="maritime_days", type=int); pw.add_argument("--cloud-level", dest="cloud_level", type=int); pw.add_argument("--running"); pw.add_argument("--pulsing"); pw.add_argument("--fps", type=int)           # what the wallpaper holds back and why, for the widget
     pw.set_defaults(fn=cmd_power)
@@ -126,7 +126,8 @@ def build_parser():
     lv = sub.add_parser("live-url"); lv.add_argument("url"); lv.add_argument("--fresh", action="store_true"); lv.set_defaults(fn=cmd_live_url)
     fe = sub.add_parser("feed"); fe.add_argument("--feed", default="4.5_day"); fe.add_argument("--limit", type=int, default=60)
     fe.add_argument("--since", type=float); fe.add_argument("--until", type=float); fe.set_defaults(fn=cmd_feed)
-    fe.add_argument("--text", type=int, default=2, choices=(0, 1, 2, 3))      # the charts' type size step (large: the bubble shows them at half size)    # epoch seconds: past events from history.json
+    fe.add_argument("--text", type=int, default=2, choices=(0, 1, 2, 3))
+    fe.add_argument("--on-map", dest="on_map", action="store_true")             # the widget's "On the map": the map's quake feed, not --feed      # the charts' type size step (large: the bubble shows them at half size)    # epoch seconds: past events from history.json
     vo = sub.add_parser("volcanoes"); vo.add_argument("--table", action="store_true"); vo.add_argument("--keep", type=float, default=48)
     vo.add_argument("--stale", type=float, default=6)
     vo.set_defaults(fn=cmd_volcanoes)

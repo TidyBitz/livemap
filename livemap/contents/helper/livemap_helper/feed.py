@@ -597,7 +597,10 @@ def cmd_feed(args):
     units = read_units()                            # the wallpaper's Units (distance, speed) choices
     # earthquakes (the merged USGS + EMSC list the layer reads; cached 5 min)
     try:
-        qfeatures, qproblems = quakes_cached(args.feed, read_layers_int("quake_sources", 3))
+        # "On the map": the map's own feed (its magnitude floor), so the widget lists the quakes the map draws and
+        # no others; "All events": the widget's own setting
+        qfeed = (read_layers_str("quake_feed") or args.feed) if getattr(args, "on_map", False) else args.feed
+        qfeatures, qproblems = quakes_cached(qfeed, read_layers_int("quake_sources", 3))
         problems += qproblems
         try:
             qpics = quake_pictures(sorted(((f.get("id"), ((f.get("properties") or {}).get("time") or 0) / 1000) for f in qfeatures), key=lambda x: -x[1]))

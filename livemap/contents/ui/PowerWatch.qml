@@ -30,7 +30,7 @@ Item {
     onLayersChanged: soon.restart()
     onCloudLevelChanged: soon.restart()
     Timer { id: soon; interval: 300; onTriggered: watch.post() }
-    function post() { if (watch.helper !== "") exec.connectSource("python3 '" + watch.helper + "' power --layers '" + watch.layers + "' --cloud-level " + watch.cloudLevel + " --running '" + watch.running + "' --units " + watch.units + " --fire-focus " + watch.fireFocus + " --flood-level " + watch.floodLevel + " --nws-each " + (watch.nwsEach ? 1 : 0) + " --fire-sources " + watch.fireSources + " --flood-sources " + watch.floodSources + " --quake-sources " + watch.quakeSources + (watch.home !== "" ? " --home '" + watch.home.replace(/[^0-9.,-]/g, "") + "' --home-name '" + watch.homeName.replace(/[^\w .,'-]/g, "").replace(/'/g, "") + "'" : "") + " --passes " + watch.passes + " --maritime-days " + watch.maritimeDays + " --pulsing '" + watch.pulsing.replace(/[^a-z,]/g, "") + "' --fps " + watch.fps + " --saving " + watch.saving + " --why '" + watch.savingWhy.replace(/[^\w %:?.,-]/g, "") + "' # " + Date.now()) }
+    function post() { if (watch.helper !== "") exec.connectSource("python3 '" + watch.helper + "' power --layers '" + watch.layers + "' --cloud-level " + watch.cloudLevel + " --running '" + watch.running + "' --units " + watch.units + " --fire-focus " + watch.fireFocus + " --flood-level " + watch.floodLevel + " --nws-each " + (watch.nwsEach ? 1 : 0) + " --fire-sources " + watch.fireSources + " --flood-sources " + watch.floodSources + " --quake-sources " + watch.quakeSources + " --quake-feed " + watch.quakeFeed.replace(/[^a-z0-9_.]/g, "") + (watch.home !== "" ? " --home '" + watch.home.replace(/[^0-9.,-]/g, "") + "' --home-name '" + watch.homeName.replace(/[^\w .,'-]/g, "").replace(/'/g, "") + "'" : "") + " --passes " + watch.passes + " --maritime-days " + watch.maritimeDays + " --pulsing '" + watch.pulsing.replace(/[^a-z,]/g, "") + "' --fps " + watch.fps + " --saving " + watch.saving + " --why '" + watch.savingWhy.replace(/[^\w %:?.,-]/g, "") + "' # " + Date.now()) }
     property string units: "0,0,0,0"              // distance, wind, clock (1 = 12-hour), temperature: the Units choices, for the widget
     property int fireFocus: 1                     // the Wildfire focus, for the widget's feed
     property int floodLevel: 1                    // the flood filter, likewise
@@ -38,6 +38,7 @@ Item {
     property int fireSources: 29                  // the wildfire sources on, likewise
     property int floodSources: 15                 // the official flood warning sources on (1 NWS, 2 MeteoAlarm, 4 ECCC, 8 EA)
     property int quakeSources: 3                  // 1 USGS, 2 EMSC
+    property string quakeFeed: "4.5_day"          // the map's feed, so the widget's "On the map" lists the same quakes
     property string home: ""                      // "lat,lon" of the home place, for the ISS passes
     property string homeName: ""                  // its name as typed on Essentials, for the Sky tab
     property int passes: 0                        // 0 off, 1 visible passes in the widget, 2 every pass

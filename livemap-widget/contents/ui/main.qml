@@ -190,7 +190,7 @@ PlasmoidItem {
     function refreshPast() {
         if (range === 0 || !rangeValid) return;
         pastBusy = true;
-        exec.connectSource(helperShell + "feed --feed " + feedName + " --limit 500 --since " + Math.floor(rangeSince) + " --until " + Math.ceil(rangeUntil) + " # " + Date.now());
+        exec.connectSource(helperShell + "feed --feed " + feedName + (Plasmoid.configuration.FollowMap ? " --on-map" : "") + " --limit 500 --since " + Math.floor(rangeSince) + " --until " + Math.ceil(rangeUntil) + " # " + Date.now());
     }
     onRangeChanged: { pastItems = []; refreshPast(); }
     readonly property real newSeconds: Math.max(1, Plasmoid.configuration.NewMinutes) * 60
@@ -438,7 +438,7 @@ PlasmoidItem {
     function refresh() {
         busy = true;
         askedAt = Date.now();
-        exec.connectSource(helperShell + "feed --feed " + feedName + " # " + Date.now());
+        exec.connectSource(helperShell + "feed --feed " + feedName + (Plasmoid.configuration.FollowMap ? " --on-map" : "") + " # " + Date.now());
     }
     // A spinner is an animation at the screen's frame rate for as long as it turns, and a flag that never clears
     // (a helper run cut short by a wallpaper reload or a plasmashell restart answers nothing) kept one turning for
@@ -700,8 +700,8 @@ PlasmoidItem {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 7.5
                         model: ["On the map", "All events"]
                         currentIndex: Plasmoid.configuration.FollowMap ? 0 : 1
-                        onActivated: function (i) { Plasmoid.configuration.FollowMap = i === 0 }
-                        PC3.ToolTip.text: "On the map: only the kinds the wallpaper has switched on. All events: every kind, whatever the map shows."; PC3.ToolTip.visible: hovered
+                        onActivated: function (i) { Plasmoid.configuration.FollowMap = i === 0; refreshSoon.restart() }
+                        PC3.ToolTip.text: "On the map: only the kinds the wallpaper has switched on, and its earthquake feed (the same quakes it draws). All events: every kind, with the widget's own earthquake feed."; PC3.ToolTip.visible: hovered
                     }
                     FitCombo {
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8

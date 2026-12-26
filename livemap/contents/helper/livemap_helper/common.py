@@ -539,7 +539,10 @@ def wallpaper_alive(within=90):
 
 
 def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=None, fire_sources=None, flood_sources=None, quake_sources=None,
-                 home=None, passes=None, saving=None, why=None, home_name=None, maritime_days=None, pulsing=None, fps=None, cloud_level=None, running=None):
+                 home=None, passes=None, saving=None, why=None, home_name=None, maritime_days=None, pulsing=None, fps=None, cloud_level=None, running=None,
+                 quake_feed=None):
+    if quake_feed is not None:
+        quake_feed = quake_feed if re.match(r"^[a-z0-9_.]{1,24}$", quake_feed) else None
     shown = [l for l in shown.split(",") if l in LAYER_NAMES]
     if pulsing is not None:
         pulsing = [l for l in pulsing.split(",") if l in LAYER_NAMES]
@@ -558,6 +561,7 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
             and (flood_level is None or read_flood_level() == flood_level) and (nws_each is None or read_layers_flag("nws_each") == bool(nws_each)) \
             and (fire_sources is None or read_fire_sources() == int(fire_sources)) and (flood_sources is None or read_layers_int("flood_sources", 15) == int(flood_sources)) \
             and (quake_sources is None or read_layers_int("quake_sources", 3) == int(quake_sources)) \
+            and (quake_feed is None or read_layers_str("quake_feed") == quake_feed) \
             and (home is None or read_layers_str("home") == home) and (passes is None or read_layers_int("passes", 0) == int(passes)) \
             and (saving is None or read_layers_int("saving", 0) == int(saving)) and (why is None or read_layers_str("why") == why) \
             and (home_name is None or read_layers_str("home_name") == home_name) \
@@ -582,6 +586,7 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
                                    "fire_sources": int(fire_sources) if fire_sources is not None else read_fire_sources(),
                                    "flood_sources": int(flood_sources) if flood_sources is not None else read_layers_int("flood_sources", 15),
                                    "quake_sources": int(quake_sources) if quake_sources is not None else read_layers_int("quake_sources", 3),
+                                   "quake_feed": quake_feed if quake_feed is not None else read_layers_str("quake_feed"),   # the map's magnitude floor, for the widget's "On the map"
                                    "home": home if home is not None else read_layers_str("home"),          # "lat,lon" of the home place
                                    "home_name": home_name if home_name is not None else read_layers_str("home_name"),
                                    "passes": int(passes) if passes is not None else read_layers_int("passes", 0),   # 0 off, 1 visible passes, 2 every pass

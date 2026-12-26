@@ -327,6 +327,14 @@ def test_quakes_cache_survives_a_source_outage(no_network, data_dir):
     assert quakes.cache_for("4.5_day") != quakes.cache_for("2.5_day")
 
 
+def test_layers_carry_the_maps_quake_feed(data_dir):
+    from livemap_helper import common
+    common.write_layers("quakes,storms", quake_feed="4.5_day")
+    assert common.read_layers_str("quake_feed") == "4.5_day"
+    common.write_layers("quakes,storms", quake_feed="../evil")          # not a feed name: ignored
+    assert common.read_layers_str("quake_feed") == "4.5_day"
+
+
 def test_geonet_raised_levels_only_and_merge_into_the_report():
     from livemap_helper import volcanoes
     alerts = volcanoes.parse_geonet(json.loads(fixture("geonet_val.json")))

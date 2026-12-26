@@ -131,6 +131,7 @@ WallpaperItem {
             item.fireSources = Qt.binding(function () { return cfg.FireSources });
             item.floodSources = Qt.binding(function () { return (cfg.FloodNws ? 1 : 0) | cfg.FloodWarnSources });
             item.quakeSources = Qt.binding(function () { return cfg.QuakeSources });
+            item.quakeFeed = Qt.binding(function () { return quakeLoader.item ? quakeLoader.item.feedName : "4.5_day" });
             item.home = Qt.binding(function () { return cfg.HomeLat !== "" && cfg.HomeLon !== "" ? cfg.HomeLat + "," + cfg.HomeLon : "" });
             item.homeName = Qt.binding(function () { return cfg.HomeCity || "" });
             item.passes = Qt.binding(function () { return cfg.SatPasses === undefined ? 0 : cfg.SatPasses });
