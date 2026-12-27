@@ -342,7 +342,10 @@ def flood_span(it):
     lats = [p[1] for p in pts]
     extent = max(max(lons) - min(lons), (max(lats) - min(lats)) / 0.6, 0.2)
     return max(FLOOD_SPAN_MIN, min(FLOOD_SPAN_LON, 2.5 * extent))
-FLOOD_TONE = {"red": (255, 59, 59), "orange": (255, 140, 0), "green": (90, 200, 120)}
+# the map's own flood colours: red and orange for the warnings in the alert colours, the map's default flood blue
+# for the watch tier ("green" in the sources' own words - GDACS's seasonal high water, a watch or advisory)
+FLOOD_TONE = {"red": (255, 59, 59), "orange": (255, 140, 0), "green": (74, 163, 255)}   # #4aa3ff: the map's default FloodColor
+FLOOD_WORD = {"red": "severe", "orange": "warning", "green": "watch"}
 RIVER, LAKE = (70, 120, 170), (30, 60, 95)
 ROAD, ROAD_MINOR = (150, 140, 120), (100, 96, 88)                   # warm greys: a highway reads against the blue-grey land without shouting
 RADAR_ALPHA = 0.42
@@ -528,11 +531,12 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
     d.text((16, H - 34), "%d km" % bar_km, fill=INK, font=small)
     x = W - 16
-    entries = [((120, 160, 220), "rain now", "box"), (tone, "flood area", "box")]
-    if near:                                                          # the other floods in view: a dot per level that is there
-        for lvl, word in (("red", "red"), ("orange", "orange"), ("green", "green")):
+    this_level = str(it.get("alert") or "green")
+    entries = [((150, 190, 240), "rain now", "box"), (tone, "%s area" % FLOOD_WORD.get(this_level, "flood"), "box")]
+    if near:                                                          # the other floods in view: a dot per tier that is there
+        for lvl in ("red", "orange", "green"):
             if any(a == lvl for _la, _lo, a in near):
-                entries.append((FLOOD_TONE[lvl], "other %s" % word, "dot"))
+                entries.append((FLOOD_TONE[lvl], "other %s" % FLOOD_WORD[lvl] + ("s" if lvl != "red" else ""), "dot"))
     for colour, word, shape in entries:
         tw = d.textlength(word, font=small)
         x -= tw
