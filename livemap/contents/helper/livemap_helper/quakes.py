@@ -83,6 +83,10 @@ def quakes_cached(feed, sources=QUAKE_USGS | QUAKE_EMSC, max_age=300):
     now = time.time()
     path = cache_for(feed)
     try:
+        QUAKES.unlink()                                                # the one shared file of 0.58 and before
+    except OSError:
+        pass
+    try:
         c = json.loads(path.read_text(encoding="utf-8"))
         if c.get("feed") != feed:
             c = {}                                                    # never another feed's list, whatever happens below

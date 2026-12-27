@@ -920,3 +920,11 @@ def test_ship_pictures_from_commons(no_network, data_dir):
     # the second run asks nothing: the hit is kept for good, the miss for a week
     no_network("Category:IMO", "not json at all")
     assert sorted(feed.ship_pictures([("9634842", "Star Calypso"), ("9555307", "Salsa")])) == ["9401477", "9634842"]
+
+
+def test_the_widgets_source_read_stamp_follows_the_per_feed_caches(data_dir):
+    import time
+    from livemap_helper import feed, quakes
+    now = time.time()
+    quakes.cache_for("4.5_day").write_text("{}")
+    assert feed.data_ages(now).get("quake", 99) < 1

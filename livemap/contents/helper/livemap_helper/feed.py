@@ -927,7 +927,7 @@ def history_mark():
 
 # the cache file(s) behind each kind of event: "as of" for the widget, so an empty list can say whether the
 # source was reached (the kind's newest cache) or never answered (no cache at all)
-KIND_CACHES = {"quake": ["quakes.json"], "storm": ["last-storms.json"], "volcano": ["last-volcanoes.json"], "fire": ["last-fires.json", "hotspots.csv", "last-nifc.json", "last-cwfis.json", "last-effis.json"],
+KIND_CACHES = {"quake": ["quakes-*.json"], "storm": ["last-storms.json"], "volcano": ["last-volcanoes.json"], "fire": ["last-fires.json", "hotspots.csv", "last-nifc.json", "last-cwfis.json", "last-effis.json"],
                "flood": ["last-floods.json", "last-nws-floods.json"], "tsunami": ["last-tsunami.json"], "alert": ["last-air-alerts.json"], "maritime": ["last-maritime.json"],
                "launch": ["launches.json"], "sat": ["tle.json"]}
 
@@ -938,10 +938,11 @@ def data_ages(now):
     for kind, files in KIND_CACHES.items():
         ages = []
         for f in files:
-            try:
-                ages.append((now - (DATA / f).stat().st_mtime) / 60)
-            except OSError:
-                pass
+            for path in (DATA.glob(f) if "*" in f else [DATA / f]):     # one cache per quake feed: the freshest counts
+                try:
+                    ages.append((now - path.stat().st_mtime) / 60)
+                except OSError:
+                    pass
         if ages:
             out[kind] = round(min(ages), 1)
     return out
