@@ -16,6 +16,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
+CHART_V = 3                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -265,7 +266,7 @@ def maritime_chart(it, neighbours, days, text=2):
     others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1)) for n in neighbours
               if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
     k = TEXT_SCALE[max(0, min(3, int(text)))]
-    key = hashlib.sha1(json.dumps([it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("maritime-%s.png" % key)
     if out.exists():
@@ -433,7 +434,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     span_lat = span_lon * 0.6
     near = [(float(n["lat"]), float(n["lon"]), str(n.get("alert") or "green")) for n in neighbours
             if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < span_lat and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < span_lon]
-    key = hashlib.sha1(json.dumps([it.get("id") or it.get("key"), it.get("alert"), len(rings), round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, it.get("id") or it.get("key"), it.get("alert"), len(rings), round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("flood-%s.png" % key)
     note_radar = ""
