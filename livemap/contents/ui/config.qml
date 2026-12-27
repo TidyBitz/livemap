@@ -2381,7 +2381,7 @@ RowLayout {
         }
         Note { visible: sec9f.open; text: "The area GDACS reports as affected (the flooded districts), as a faint fill in the flood's colour under the mark. Fetched with the event's figures for the orange and red floods, a few KB each; with 'All levels' for the green ones too." }
         KQuickControls.ColorButton { visible: sec9f.open; id: floodColor; Kirigami.FormData.label: "Flood colour:"; enabled: floods.checked; showAlphaChannel: false; dialogTitle: "Flood colour" }
-        WrapCheck { visible: sec9f.open; id: floodAlertColors; enabled: floods.checked; text: "Orange and red floods in GDACS's alert colours (green ones keep the flood colour)" }
+        WrapCheck { visible: sec9f.open; id: floodAlertColors; enabled: floods.checked; text: "Orange and red floods in the alert colours (every source; green ones keep the flood colour)" }
         RowLayout {
             visible: sec9f.open
             Kirigami.FormData.label: "Flood labels:"

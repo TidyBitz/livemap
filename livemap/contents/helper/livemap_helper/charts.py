@@ -300,17 +300,28 @@ def maritime_chart(it, neighbours, days, text=2):
         d.ellipse([x - 5, H - 27, x + 5, H - 17], fill=TONE[level])
         x -= 16
     d.text((W - 16, H - 42), "%d other%s in the last %d days" % (len(others), "" if len(others) == 1 else "s", days), fill=INK, font=small, anchor="rm")
-    img.save(out, "PNG")
+    tmp = out.with_name(out.name + ".%d.part" % os.getpid())      # whole or not at all, and the other feed's write cannot collide
+    img.save(tmp, "PNG")
+    os.replace(tmp, out)
     _prune("maritime-")
     return out
 
 
 def _prune(prefix, keep=60):
-    """Keep the folder from growing: the oldest charts of a kind beyond `keep` go, with their side notes."""
-    charts = sorted(PICTURES.glob(prefix + "*.png"), key=lambda p: p.stat().st_mtime)
-    for old in charts[:-keep]:
-        old.unlink(missing_ok=True)
-        old.with_suffix(".json").unlink(missing_ok=True)
+    """Keep the folder from growing: the oldest charts of a kind beyond `keep` go, with their side notes. Two feeds
+    run at once (the list and the past list) and both prune, so a file the other one has just removed is no error."""
+    aged = []
+    for f in PICTURES.glob(prefix + "*.png"):
+        try:
+            aged.append((f.stat().st_mtime, f))
+        except OSError:
+            pass
+    for _t, old in sorted(aged)[:-keep]:
+        try:
+            old.unlink(missing_ok=True)
+            old.with_suffix(".json").unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 # ---- floods ------------------------------------------------------------------------------------------------------
@@ -502,7 +513,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
         x -= 16
     if note_radar:
         d.text((W - 16, H - 42), note_radar.split(" (")[0], fill=INK, font=small, anchor="rm")
-    tmp = out.with_suffix(".part")
+    tmp = out.with_name(out.name + ".%d.part" % os.getpid())
     img.save(tmp, "PNG")
     os.replace(tmp, out)
     try:
