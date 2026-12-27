@@ -92,7 +92,16 @@ def _detail():
     global _DETAIL
     if _DETAIL is not None:
         return _DETAIL
-    out = {"state_lines": [], "state_names": [], "towns": []}
+    out = {"state_lines": [], "state_names": [], "towns": [], "roads": []}
+    try:
+        for feat in json.loads((BORDERS / "ne_10m_roads_major.geojson").read_text(encoding="utf-8")).get("features", []):
+            pr, g = feat.get("properties") or {}, feat.get("geometry") or {}
+            major = pr.get("type") in ("Major Highway", "Beltway") or pr.get("expressway") == 1
+            for part in g.get("coordinates", []) if g.get("type") == "MultiLineString" else []:
+                if len(part) >= 2:
+                    out["roads"].append((major, part))
+    except (OSError, ValueError):
+        pass
     try:
         for feat in json.loads((BORDERS / "ne_50m_admin_1_states_provinces_lines.geojson").read_text(encoding="utf-8")).get("features", []):
             g = feat.get("geometry") or {}
@@ -183,10 +192,15 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         y = xy(g, lon0)[1]
         d.line([(0, y), (W, y)], fill=GRID, width=1)
         g += step
-    if SPAN_LON < 7:                                                  # close in: state lines, so a region reads as a region
-        for line in _detail()["state_lines"]:
-            if any(abs(p[1] - lat0) < SPAN_LAT and abs((p[0] - lon0 + 180) % 360 - 180) < SPAN_LON for p in line[::max(1, len(line) // 30)]):
+    if SPAN_LON < 7:                                                  # close in: state lines and the major roads, so a region reads as a region
+        det = _detail()
+        near = lambda line: any(abs(p[1] - lat0) < SPAN_LAT and abs((p[0] - lon0 + 180) % 360 - 180) < SPAN_LON for p in line[::max(1, len(line) // 30)])   # noqa: E731
+        for line in det["state_lines"]:
+            if near(line):
                 d.line([xy(p[1], p[0]) for p in line], fill=COAST, width=1)
+        for major, line in det["roads"]:
+            if (major or SPAN_LON < 4) and near(line):
+                d.line([xy(p[1], p[0]) for p in line], fill=ROAD if major else ROAD_MINOR, width=2 if major else 1)
     # names: countries at their label points, waters at their centres; the small ones only when the chart has room
     labels = _labels()
     font_c, font_w = _font(round(15 * k)), _font(round(13 * k), italic=True)
@@ -207,7 +221,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
             place(x, y, name.upper(), font_c, INK)
             named.add(name)
     for name, pts in visible.items():                                 # a country mostly off the chart: its name on the part that is on it
-        if name in named or len(pts) < 6:
+        if name in named or len(pts) < 6 or SPAN_LON < 7:               # (not close in: the state names say where this is)
             continue
         cx, cy = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
         place(cx, cy, name.upper(), font_c, INK)
@@ -218,8 +232,10 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
     if SPAN_LON < 7:                                                  # close in: state names and the largest towns in view
         font_s, font_t = _font(round(12 * k)), _font(round(12 * k))
         det = _detail()
-        for lat, lon, name in det["state_names"]:
-            if inside(lat, lon):
+        seen_states = set()
+        for lat, lon, name in sorted(det["state_names"], key=lambda t: (t[0] - lat0) ** 2 + (t[1] - lon0) ** 2):
+            if inside(lat, lon) and name not in seen_states:          # one name per state: the label point nearest the centre
+                seen_states.add(name)
                 x, y = xy(lat, lon)
                 place(x, y, name.upper(), font_s, (170, 182, 200))
         towns = sorted((t for t in det["towns"] if inside(t[0], t[1])), key=lambda t: -t[3])[:10]
@@ -316,6 +332,7 @@ def flood_span(it):
     return max(FLOOD_SPAN_MIN, min(FLOOD_SPAN_LON, 2.5 * extent))
 FLOOD_TONE = {"red": (255, 59, 59), "orange": (255, 140, 0), "green": (90, 200, 120)}
 RIVER, LAKE = (70, 120, 170), (30, 60, 95)
+ROAD, ROAD_MINOR = (150, 140, 120), (100, 96, 88)                   # warm greys: a highway reads against the blue-grey land without shouting
 RADAR_ALPHA = 0.42
 RADAR_ZOOM = 5
 _RIVERS = None
@@ -334,8 +351,9 @@ def _rivers():
     if _RIVERS is not None:
         return _RIVERS
     lines, lakes = [], []
+    rivers = "ne_10m_rivers_lake_centerlines" if (BORDERS / "ne_10m_rivers_lake_centerlines.geojson").exists() else "ne_50m_rivers_lake_centerlines"
     try:
-        for feat in json.loads((BORDERS / "ne_50m_rivers_lake_centerlines.geojson").read_text(encoding="utf-8")).get("features", []):
+        for feat in json.loads((BORDERS / (rivers + ".geojson")).read_text(encoding="utf-8")).get("features", []):
             g = feat.get("geometry") or {}
             parts = g.get("coordinates", []) if g.get("type") == "MultiLineString" else [g.get("coordinates", [])] if g.get("type") == "LineString" else []
             for part in parts:

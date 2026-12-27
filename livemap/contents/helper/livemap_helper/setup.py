@@ -20,11 +20,11 @@ import os
 import sys
 import time
 
-from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, emit, write_json
+from .common import BORDERS, DATA, GEOIP, NE_FILES, PLATES_FILE, ROADS_FILE, emit, write_json
 
 STATE = DATA / "setup.json"
 RETRY = 6 * 3600
-SIZE = {"maps": "about 35 MB", "hires": "about 330 MB, several minutes", "borders": "about 12 MB", "geoip": "about 20 MB",
+SIZE = {"maps": "about 35 MB", "hires": "about 330 MB, several minutes", "borders": "about 26 MB", "geoip": "about 20 MB",
         "infrastructure": "a few MB, but several minutes"}
 LABEL = {"maps": "the seasonal maps and night lights", "hires": "the hi-res seasonal maps", "borders": "the border data", "geoip": "the GeoIP database",
          "infrastructure": "the oil and gas infrastructure"}
@@ -89,7 +89,7 @@ def missing(what):
         from .common import have_hires
         return not have_hires()
     if what == "borders":
-        return not all((BORDERS / (n + ".geojson")).exists() for n in NE_FILES + [PLATES_FILE])
+        return not all((BORDERS / (n + ".geojson")).exists() for n in NE_FILES + [PLATES_FILE, ROADS_FILE])
     if what == "geoip":
         return not geoip_opens()
     if what == "infrastructure":

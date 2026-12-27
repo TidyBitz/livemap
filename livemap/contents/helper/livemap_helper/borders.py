@@ -6,7 +6,7 @@ import sys
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import BORDERS, DATA, NE, NE_FILES, PLATES_FILE, PLATES_URL, _lines, _ring_area, _spans_at, download, \
+from .common import BORDERS, DATA, NE, NE_FILES, PLATES_FILE, PLATES_URL, ROADS_FILE, ROADS_URL, _lines, _ring_area, _spans_at, download, \
     emit
 
 
@@ -424,7 +424,7 @@ def cmd_borders(args):
 
 def cmd_fetch_borders(_args):
     failed = []
-    for name, url in [(n, NE + n + ".geojson") for n in NE_FILES] + [(PLATES_FILE, PLATES_URL)]:
+    for name, url in [(n, NE + n + ".geojson") for n in NE_FILES] + [(PLATES_FILE, PLATES_URL), (ROADS_FILE, ROADS_URL)]:
         try:
             download(url, BORDERS / (name + ".geojson"))
         except Exception as e:

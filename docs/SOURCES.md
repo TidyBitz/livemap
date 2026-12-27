@@ -31,6 +31,10 @@ the original source first and turns to the mirror only when the source refuses o
 `common.py`), so an outage at NASA or at GitHub's raw host does not stall a first start. Live feeds are never
 mirrored. Licences are the sources' own: Natural Earth and NASA public domain, PB2002 ODC Attribution.
 
+One file in the border download comes from the mirror alone: `ne_10m_roads_major.geojson`, the major and
+secondary highways thinned from Natural Earth's 50 MB `ne_10m_roads` by `tools/thin-roads.py` in livemap-data
+(public domain, reproducible from the script). The widget's close-in flood charts draw it, with the 1:10m rivers.
+
 
 ### NASA Blue Marble Next Generation (monthly), Black Marble (night)
 - **What:** twelve monthly 5 400 × 2 700 px true-colour composites (land, snow, ocean colour) and the 2016

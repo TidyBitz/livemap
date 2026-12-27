@@ -53,6 +53,7 @@ NE_FILES = ["ne_110m_coastline", "ne_110m_admin_0_boundary_lines_land", "ne_110m
             "ne_10m_time_zones", "ne_10m_populated_places_simple",    # time zone polygons; cities, capitals, home search
             "ne_10m_admin_1_label_points",                              # state and province names (label points with a rank)
             "ne_110m_rivers_lake_centerlines", "ne_50m_rivers_lake_centerlines",   # major rivers
+            "ne_10m_rivers_lake_centerlines",                           # every named river, for the widget's close-in charts (7 MB)
             "ne_110m_lakes", "ne_50m_lakes", "ne_50m_geography_marine_polys"]       # lakes; oceans, seas, gulfs and bays (names)
 
 
@@ -784,6 +785,12 @@ def looks_like(dest, data):
 # stall a first start. Nothing live (quakes, storms, launches) is mirrored - it would be stale in minutes.
 MIRROR_RAW = "https://raw.githubusercontent.com/TidyBitz/livemap-data/main/"
 MIRROR_RELEASE = "https://github.com/TidyBitz/livemap-data/releases/download/imagery/"
+
+
+# The major roads: Natural Earth's ne_10m_roads is 50 MB; livemap-data keeps the major and secondary highways
+# thinned to 7 MB (tools/thin-roads.py there, reproducible), and that is the file the chart draws.
+ROADS_FILE = "ne_10m_roads_major"
+ROADS_URL = MIRROR_RAW + "derived/ne_10m_roads_major.geojson"
 
 
 def mirror_for(url):

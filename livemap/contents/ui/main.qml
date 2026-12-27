@@ -52,7 +52,7 @@ WallpaperItem {
     ].filter(function (w) { return w !== ""; }).join(",")
     property string setupNote: ""
     readonly property var setupLabel: ({ maps: "the seasonal maps and night lights", hires: "the hi-res seasonal maps", borders: "the border data", geoip: "the GeoIP database", infrastructure: "the oil and gas infrastructure" })
-    readonly property var setupMb: ({ maps: 35, hires: 330, borders: 12, geoip: 20, infrastructure: 3 })
+    readonly property var setupMb: ({ maps: 35, hires: 330, borders: 26, geoip: 20, infrastructure: 3 })
     // the honest promise: maps and borders are a minute or two; the infrastructure sweep of OpenStreetMap is
     // several minutes (it has a time budget and finishes on a later pass), and the map works meanwhile
     function setupHowLong(items) { return items.indexOf("infrastructure") >= 0 ? " - the infrastructure part takes several minutes; the map works meanwhile"

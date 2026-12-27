@@ -60,7 +60,7 @@ one download left to you is the hi-res seasonal set, 330 MB: a tick on Essential
 | Data | Where | Size | What it gives you |
 |---|---|---|---|
 | Seasonal maps and city lights | Map | 35 MB | NASA's 12 monthly Blue Marble images and the Black Marble night picture - the base map and the city lights |
-| Border data | Countries | 12 MB | Coastlines, borders, rivers, country and state names, capitals and cities, time zones, plate boundaries - everything vector |
+| Border data | Countries | 26 MB | Coastlines, borders, rivers, major roads, country and state names, capitals and cities, time zones, plate boundaries - everything vector |
 | Hi-res seasonal maps | Essentials (Sharp regions) | 330 MB | The 21 600 px monthly set; only worth it for a region (the frame on Essentials) or a 5K screen |
 | Oil and gas infrastructure | Oil and gas infrastructure | a few MB, several minutes | Offshore platforms and refineries; off by default. The OpenStreetMap sweep has an eight-minute budget per pass; what it does not reach comes on the next six-hour pass, and the map works meanwhile |
 | GeoIP database | Network activity | 20 MB | Offline geolocation for the Network layer; off by default |
@@ -115,7 +115,7 @@ each wallpaper scales to its own screen, so the same mark can differ in size bet
 | Today's satellite view, relief and bathymetry | NASA GIBS (VIIRS corrected reflectance from NOAA-21, or NOAA-20 when it has the day; Blue Marble shaded relief and bathymetry), WMS, no key | daily / once per frame |
 | Day / night, twilight | computed locally from the sun's position | every 2 min |
 | Clouds | Matt Eason's live-cloud-maps (EUMETSAT); fallback stitched from GOES-East/West, Himawari (NASA GIBS) and Meteosat (EUMETView) | every 3 h |
-| Coastlines, country and state borders, rivers, country and state names, capitals and cities, time zones | Natural Earth 1:110m and 1:50m vectors, admin-1 label points, populated places (downloaded once, about 12 MB) | - |
+| Coastlines, country and state borders, rivers, country and state names, capitals and cities, time zones | Natural Earth 1:110m, 1:50m and 1:10m vectors, admin-1 label points, populated places, the major roads thinned from ne_10m_roads (downloaded once, about 26 MB) | - |
 | Earthquakes | USGS Earthquake Hazards Program; EMSC merged in (the same quake within 120 km and 90 s is one event) | every 5 min |
 | Tectonic plate boundaries | PB2002 plate boundary model (Peter Bird 2003; GeoJSON by Hugo Ahlenius / Nordpil, ODC-By), downloaded with the borders (0.2 MB) | - |
 | Oil and gas infrastructure | BSEE platform structures (US Gulf of Mexico, public domain); OpenStreetMap offshore platforms and refineries via Overpass (ODbL, (c) OpenStreetMap contributors); downloaded on demand | - |
