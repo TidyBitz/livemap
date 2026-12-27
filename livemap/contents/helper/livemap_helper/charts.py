@@ -8,8 +8,11 @@ does not - as a faint dot in its own colour. Cached under pictures/ by incident 
 """
 import hashlib
 import json
+import math
+import os
+import time
 
-from .common import BORDERS, DATA
+from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
@@ -110,32 +113,15 @@ def _land():
 TEXT_SCALE = (0.88, 1.0, 1.18, 1.36)        # the widget's Text size steps (compact, normal, large, larger)
 
 
-def maritime_chart(it, neighbours, days, text=2):
-    """Draw (or reuse) the chart for incident `it` with `neighbours` (the other incidents of the window) as dots.
-    Returns the PNG's path, or None without Pillow or land data."""
-    try:
-        from PIL import Image, ImageDraw
-    except ImportError:
-        return None
-    land = _land()
-    if not land:
-        return None
-    if not placed(it):
-        return None                                                  # a report with no position (some UKMTO advisories) has no chart
-    lat0, lon0 = float(it["lat"]), float(it["lon"])
-    others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1)) for n in neighbours
-              if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
-    k = TEXT_SCALE[max(0, min(3, int(text)))]
-    key = hashlib.sha1(json.dumps([it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
-    PICTURES.mkdir(parents=True, exist_ok=True)
-    out = PICTURES / ("maritime-%s.png" % key)
-    if out.exists():
-        return out
+def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
+    """The chart under every event picture: sea, land, a faint graticule, country and water names.
+    Returns (img, draw, xy) with xy(lat, lon) -> pixel."""
+    from PIL import Image, ImageDraw
+    SPAN_LON, SPAN_LAT = span_lon, span_lat
 
     def xy(lat, lon):
         dlon = (lon - lon0 + 180) % 360 - 180
         return (W / 2 + dlon / SPAN_LON * W, H / 2 - (lat - lat0) / SPAN_LAT * H)
-
     img = Image.new("RGB", (W, H), SEA)
     d = ImageDraw.Draw(img)
     west, east, south, north = lon0 - SPAN_LON / 2 - 1, lon0 + SPAN_LON / 2 + 1, lat0 - SPAN_LAT / 2 - 1, lat0 + SPAN_LAT / 2 + 1
@@ -150,7 +136,6 @@ def maritime_chart(it, neighbours, days, text=2):
             if name and len(inside_pts) >= 4:
                 visible.setdefault(name, []).extend(inside_pts)
     # a graticule every two degrees, faint
-    import math
     for lon in range(int(math.floor(lon0 - SPAN_LON / 2)), int(math.ceil(lon0 + SPAN_LON / 2)) + 1):
         if lon % 2 == 0:
             x = xy(lat0, lon)[0]
@@ -187,6 +172,33 @@ def maritime_chart(it, neighbours, days, text=2):
         if inside(lat, lon):
             x, y = xy(lat, lon)
             place(x, y, name, font_w, WATER_INK)
+    return img, d, xy
+
+
+def maritime_chart(it, neighbours, days, text=2):
+    """Draw (or reuse) the chart for incident `it` with `neighbours` (the other incidents of the window) as dots.
+    Returns the PNG's path, or None without Pillow or land data."""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        return None
+    land = _land()
+    if not land:
+        return None
+    if not placed(it):
+        return None                                                  # a report with no position (some UKMTO advisories) has no chart
+    lat0, lon0 = float(it["lat"]), float(it["lon"])
+    others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1)) for n in neighbours
+              if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
+    k = TEXT_SCALE[max(0, min(3, int(text)))]
+    key = hashlib.sha1(json.dumps([it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    out = PICTURES / ("maritime-%s.png" % key)
+    if out.exists():
+        return out
+
+
+    img, d, xy = _base(lat0, lon0, SPAN_LON, SPAN_LAT, k, land)
     # the week's other incidents: faint dots in the map's colours
     for lat, lon, level in others:
         x, y = xy(lat, lon)
@@ -214,8 +226,184 @@ def maritime_chart(it, neighbours, days, text=2):
         x -= 16
     d.text((W - 16, H - 42), "%d other%s in the last %d days" % (len(others), "" if len(others) == 1 else "s", days), fill=INK, font=small, anchor="rm")
     img.save(out, "PNG")
-    # keep the folder from growing: the oldest maritime charts beyond sixty go
-    charts = sorted(PICTURES.glob("maritime-*.png"), key=lambda p: p.stat().st_mtime)
-    for old in charts[:-60]:
-        old.unlink(missing_ok=True)
+    _prune("maritime-")
     return out
+
+
+def _prune(prefix, keep=60):
+    """Keep the folder from growing: the oldest charts of a kind beyond `keep` go, with their side notes."""
+    charts = sorted(PICTURES.glob(prefix + "*.png"), key=lambda p: p.stat().st_mtime)
+    for old in charts[:-keep]:
+        old.unlink(missing_ok=True)
+        old.with_suffix(".json").unlink(missing_ok=True)
+
+
+# ---- floods ------------------------------------------------------------------------------------------------------
+
+FLOOD_SPAN_LON, FLOOD_SPAN_LAT = 7.0, 4.2                            # half the maritime window: a river basin, not a sea
+FLOOD_TONE = {"red": (255, 59, 59), "orange": (255, 140, 0), "green": (90, 200, 120)}
+RIVER, LAKE = (70, 120, 170), (30, 60, 95)
+RADAR_ALPHA = 0.42
+RADAR_ZOOM = 5
+_RIVERS = None
+
+
+def _rivers():
+    """Natural Earth's rivers and lakes (the border download), as (name, [(lon, lat)...]) lines and lake rings."""
+    global _RIVERS
+    if _RIVERS is not None:
+        return _RIVERS
+    lines, lakes = [], []
+    try:
+        for feat in json.loads((BORDERS / "ne_50m_rivers_lake_centerlines.geojson").read_text(encoding="utf-8")).get("features", []):
+            g = feat.get("geometry") or {}
+            parts = g.get("coordinates", []) if g.get("type") == "MultiLineString" else [g.get("coordinates", [])] if g.get("type") == "LineString" else []
+            for part in parts:
+                if len(part) >= 2:
+                    lines.append((str((feat.get("properties") or {}).get("name") or ""), part))
+    except (OSError, ValueError):
+        pass
+    try:
+        for feat in json.loads((BORDERS / "ne_50m_lakes.geojson").read_text(encoding="utf-8")).get("features", []):
+            g = feat.get("geometry") or {}
+            polys = g.get("coordinates", []) if g.get("type") == "MultiPolygon" else [g.get("coordinates", [])] if g.get("type") == "Polygon" else []
+            for poly in polys:
+                if poly:
+                    lakes.append(poly[0])
+    except (OSError, ValueError):
+        pass
+    _RIVERS = (lines, lakes)
+    return _RIVERS
+
+
+def _radar_layer(lat0, lon0, frame, xy):
+    """RainViewer's composite for the chart's window, as an RGBA layer in the chart's own projection (the tiles are
+    Mercator; each chart row is resampled from the tile row it falls on). Returns (layer, echoes) or (None, 0)."""
+    from PIL import Image
+    import io
+    from . import radar
+    when, path = frame
+    index = radar.read_index()
+    host = str(index.get("host") or "https://tilecache.rainviewer.com")
+    z, n = RADAR_ZOOM, 2 ** RADAR_ZOOM
+    xw, yn = radar.tile_of(lat0 + FLOOD_SPAN_LAT / 2, lon0 - FLOOD_SPAN_LON / 2, z)
+    xe, ys = radar.tile_of(lat0 - FLOOD_SPAN_LAT / 2, lon0 + FLOOD_SPAN_LON / 2, z)
+    tx0, tx1, ty0, ty1 = int(math.floor(xw)), int(math.floor(xe)), max(0, int(math.floor(yn))), min(n - 1, int(math.floor(ys)))
+    cols = list(range(tx0, tx1 + 1))
+    if len(cols) * (ty1 - ty0 + 1) > 12:
+        return None, 0                                                # a window at a pole would want too many tiles
+    mosaic = Image.new("RGBA", (len(cols) * radar.TILE_SIZE, (ty1 - ty0 + 1) * radar.TILE_SIZE), (0, 0, 0, 0))
+    from concurrent.futures import ThreadPoolExecutor
+    wanted = [(cx, ty) for ty in range(ty0, ty1 + 1) for cx in cols]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        bodies = list(pool.map(lambda w: radar.fetch_tile(host, path, z, w[0] % n, w[1]), wanted))
+    for (cx, ty), body in zip(wanted, bodies):
+        mosaic.paste(Image.open(io.BytesIO(body)).convert("RGBA"), ((cx - tx0) * radar.TILE_SIZE, (ty - ty0) * radar.TILE_SIZE))
+    echoes = sum(1 for a in mosaic.getchannel("A").getdata() if a > 0) / float(mosaic.width * mosaic.height)
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for r in range(H):
+        lat = lat0 + (H / 2 - r) / H * FLOOD_SPAN_LAT
+        _x, ty = radar.tile_of(lat, lon0, z)
+        py = int((ty - ty0) * radar.TILE_SIZE)
+        if not 0 <= py < mosaic.height:
+            continue
+        px_w = (radar.tile_of(lat, lon0 - FLOOD_SPAN_LON / 2, z)[0] - tx0) * radar.TILE_SIZE
+        px_e = (radar.tile_of(lat, lon0 + FLOOD_SPAN_LON / 2, z)[0] - tx0) * radar.TILE_SIZE
+        row = mosaic.crop((int(px_w), py, max(int(px_w) + 1, int(px_e)), py + 1)).resize((W, 1), Image.BILINEAR)
+        layer.paste(row, (0, r))
+    a = layer.getchannel("A").point(lambda v: int(v * RADAR_ALPHA))
+    layer.putalpha(a)
+    return layer, echoes
+
+
+def flood_chart(it, neighbours, radar_frame=None, text=2):
+    """The flood's affected area over the coast, rivers and lakes, with the latest rain radar where RainViewer
+    has one. `radar_frame` is (time, path) from radar.frames_of, or None. Returns (png path, note) or (None, "")."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None, ""
+    land = _land()
+    if not land or not placed(it):
+        return None, ""
+    lat0, lon0 = float(it["lat"]), float(it["lon"])
+    k = TEXT_SCALE[max(0, min(3, int(text)))]
+    rings = [r for r in (it.get("area") or []) if len(r) >= 3]
+    near = [(float(n["lat"]), float(n["lon"]), str(n.get("alert") or "green")) for n in neighbours
+            if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < FLOOD_SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < FLOOD_SPAN_LON]
+    key = hashlib.sha1(json.dumps([it.get("id") or it.get("key"), it.get("alert"), len(rings), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    out = PICTURES / ("flood-%s.png" % key)
+    note_radar = ""
+    if out.exists():
+        try:
+            note_radar = json.loads(out.with_suffix(".json").read_text(encoding="utf-8")).get("note", "")
+        except (OSError, ValueError):
+            pass
+        return out, note_radar
+    img, d, xy = _base(lat0, lon0, FLOOD_SPAN_LON, FLOOD_SPAN_LAT, k, land)
+    lines, lakes = _rivers()
+    inside = lambda lon, lat: abs(lat - lat0) < FLOOD_SPAN_LAT and abs((lon - lon0 + 180) % 360 - 180) < FLOOD_SPAN_LON   # noqa: E731
+    for ring in lakes:
+        if any(inside(p[0], p[1]) for p in ring[::max(1, len(ring) // 50)]):
+            pts = [xy(p[1], p[0]) for p in ring]
+            if len(pts) >= 3:
+                d.polygon(pts, fill=LAKE, outline=RIVER)
+    for _name, part in lines:
+        if any(inside(p[0], p[1]) for p in part[::max(1, len(part) // 50)]):
+            d.line([xy(p[1], p[0]) for p in part], fill=RIVER, width=1)
+    # the flood's area: filled in its alert colour, outlined; the rivers show through
+    tone = FLOOD_TONE.get(str(it.get("alert") or "green"), FLOOD_TONE["green"])
+    if rings:
+        fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        fd = ImageDraw.Draw(fill_layer)
+        for ring in rings:
+            pts = [xy(p[1], p[0]) for p in ring]
+            if len(pts) >= 3:
+                fd.polygon(pts, fill=tone + (70,), outline=tone + (230,))
+        img.paste(fill_layer, (0, 0), fill_layer)
+        d = ImageDraw.Draw(img)
+    # rain now
+    echoes = 0.0
+    if radar_frame:
+        try:
+            layer, echoes = _radar_layer(lat0, lon0, radar_frame, xy)
+            if layer is not None:
+                img.paste(layer, (0, 0), layer)
+                d = ImageDraw.Draw(img)
+                note_radar = "Radar: RainViewer, %s UTC%s" % (time.strftime("%H:%M", time.gmtime(radar_frame[0])), "" if echoes > 0.002 else " (no echoes in view: dry, or no radar shared here)")
+        except Exception as e:                                       # a tile that failed is a chart without radar, not no chart
+            note_radar = "radar not drawn (%s)" % str(e)[:60]
+    # the other floods in view, as small marks; this one: a ring and a pin
+    for lat, lon, alert in near:
+        x, y = xy(lat, lon)
+        t = FLOOD_TONE.get(alert, FLOOD_TONE["green"])
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=tuple(int(c * 0.55 + s * 0.45) for c, s in zip(t, SEA)), outline=t)
+    x, y = xy(lat0, lon0)
+    d.ellipse([x - 16, y - 16, x + 16, y + 16], outline=tone, width=2)
+    d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=tone, outline=(255, 255, 255))
+    # the scale bar and the key
+    small = _font(round(12 * k))
+    nm100 = 100 / 60.0 / FLOOD_SPAN_LON * W * math.cos(math.radians(lat0))
+    km100 = nm100 / 1.852
+    d.line([(16, H - 18), (16 + km100, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "100 km", fill=INK, font=small)
+    x = W - 16
+    for colour, word in (((120, 160, 220), "rain now"), (tone, "flood area")):
+        tw = d.textlength(word, font=small)
+        x -= tw
+        d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
+        x -= 14
+        d.rectangle([x - 6, H - 27, x + 4, H - 17], fill=colour)
+        x -= 16
+    if note_radar:
+        d.text((W - 16, H - 42), note_radar.split(" (")[0], fill=INK, font=small, anchor="rm")
+    tmp = out.with_suffix(".part")
+    img.save(tmp, "PNG")
+    os.replace(tmp, out)
+    try:
+        write_json(out.with_suffix(".json"), {"note": note_radar})
+    except OSError:
+        pass
+    _prune("flood-")
+    return out, note_radar

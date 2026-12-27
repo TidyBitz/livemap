@@ -1,5 +1,6 @@
 """The Events widget's list: every layer's events, history, the newest-first bookkeeping."""
 import json
+import math
 import re
 import time
 import urllib.error
@@ -9,6 +10,7 @@ import urllib.request
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .alerts import alert_history, fetch_air_alerts, ua_regions
+from .charts import placed
 from .common import DATA, EVENTS, PKG, HISTORY, read_layers_str, HISTORY_DAYS, VERSION, _age, area_text, emit, last_good, \
     on_battery, read_fire_focus, read_fire_sources, read_flood_level, read_layers, read_layers_flag, read_layers_int, read_units, \
     wind_text, dist_text, speed_text, fetch_json, UA, read_layers_list, write_json
@@ -475,6 +477,29 @@ def storm_image(it):
     return satellite_snapshot(it.get("lat"), it.get("lon"))      # GDACS: the satellite's view of where it is
 
 
+def flood_picture(it, all_floods, now):
+    """The flood's locator chart with the latest radar frame, as the bubble's picture fields, or {} when it cannot be drawn.
+    The radar index is asked at most every five minutes (radar.read_index caches it); a chart is reused until the
+    frame changes, so a flood costs a handful of small tiles every ten minutes while it is listed."""
+    try:
+        from .charts import flood_chart
+        from .radar import frames_of, read_index
+        frame = None
+        try:
+            past, _cast = frames_of(read_index(now), count=1)
+            frame = past[0] if past else None
+        except Exception:
+            frame = None                                          # no radar: the chart without it
+        path, note = flood_chart(it, all_floods, frame)
+    except Exception as e:
+        return {"picture_note": "no chart: %s" % str(e)[:80]}
+    if not path:
+        return {}
+    where = "the affected area" if it.get("area") else "the place"
+    return {"image": "file://" + str(path), "picture_url": "",
+            "picture_note": "%s over the coast and rivers%s" % (where[0].upper() + where[1:], " \u00b7 " + note if note else " \u00b7 no radar frame")}
+
+
 def nearby_words(nearby, days):
     """The chart's dots as one line: '12 in 7 days · 7 attacks, 3 boardings, 2 suspicious · tanker ×5, bulk carrier ×3'.
     The sources name the vessel's type more often than the vessel, so the types are counted where given."""
@@ -618,6 +643,7 @@ def cmd_feed(args):
     except Exception as e:
         problems.append("quakes: %s" % e)
     # remembered events: storms, volcanoes, fires (first seen / changed)
+    flood_items = []                                           # (widget item, source record) of every flood, for the pictures
     try:
         mem = json.loads(EVENTS.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -663,6 +689,8 @@ def cmd_feed(args):
             elif kind == "flood":
                 ex = {"by": "GDACS", "people": people_text(it["people"]) if it.get("people") else ""}
             ev.update(facts_for(kind, it, ex))
+            if kind == "flood":
+                flood_items.append((ev, it))
             items.append(ev)
     # named fire incidents (NIFC, CWFIS, EFFIS: the sources the wallpaper has on; cached half an hour)
     try:
@@ -728,13 +756,33 @@ def cmd_feed(args):
         for a in nws or []:
             if ["green", "orange", "red"].index(a["alert"]) < flood_level:
                 continue
+            flood_items.append((None, a))
             items.append({"kind": "flood", "when": a.get("onset") or now, "title": "%s \u00b7 %s" % (a["event"], a["name"]),
                           "detail": "%s%s%s" % ({"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS"), "" if a.get("count") or a.get("source") not in (None, "nws") else " " + a["office"],
                                                  " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(a["until"])) if a.get("until") else ""),
                           "url": a["url"], "lat": a["lat"], "lon": a["lon"], "level": 3 if a["alert"] == "red" else 2 if a["alert"] == "orange" else 1, "key": a["id"],
                           **facts_for("flood", a, {"by": {"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS" + (" " + a["office"] if a.get("office") else ""))})})
+            flood_items[-1] = (items[-1], a)
     except Exception as e:
         problems.append("nws floods: %s" % e)
+    # every flood's picture: its area over the coast and rivers, the rain now; drawn after both lists so the
+    # neighbours are known (the other floods in view are marked)
+    try:
+        all_floods = [src for _ev, src in flood_items]
+        for ev, src in flood_items:
+            if ev is None or ev.get("image"):
+                continue
+            ev.update(flood_picture(src, all_floods, now))
+            if placed(src):
+                lat0, lon0 = float(src["lat"]), float(src["lon"])
+                within = [n for n in all_floods if n is not src and placed(n)
+                          and 111 * ((float(n["lat"]) - lat0) ** 2 + (((float(n["lon"]) - lon0 + 180) % 360 - 180) * math.cos(math.radians(lat0))) ** 2) ** 0.5 < 500]
+                if within:
+                    worst = max(within, key=lambda n: ["green", "orange", "red"].index(str(n.get("alert") or "green")))
+                    ev.setdefault("facts", []).append(["Nearby", "%d other flood%s within 500 km%s" % (len(within), "" if len(within) == 1 else "s",
+                                                                   " \u00b7 worst %s" % worst.get("alert") if len(within) > 1 or worst.get("alert") != src.get("alert") else "")])
+    except Exception as e:
+        problems.append("flood charts: %s" % e)
     # tsunami bulletins (the wallpaper's cache; fetched when it is more than 5 minutes old)
     try:
         ts, _h, _e = tsunami_cached(5)
@@ -759,7 +807,7 @@ def cmd_feed(args):
             ships = ship_pictures([(it.get("imo"), it.get("vessel")) for it in shown if it.get("imo")])
         except Exception as e:                                 # noqa: BLE001
             ships, _ = {}, problems.append("ship pictures: %s" % e)
-        from .charts import maritime_chart, placed
+        from .charts import maritime_chart
         for it in shown:
             what = it["type"] + (" \u00b7 vessel taken" if it.get("pirate_control") else "")
             photo = ships.get(re.sub(r"\D", "", str(it.get("imo") or "")))

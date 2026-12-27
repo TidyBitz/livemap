@@ -44,6 +44,12 @@ release notes written at the time; their dates are the day the version was hande
   Guard · live 23:41–00:01 UTC", "Airspace  TFR · FAA · …" - and its row says "3 hazard areas live" while a
   window is open. Nothing is fetched for it; the map's own cache serves.
 
+- Flood bubbles get a picture: the flood's affected area (GDACS's extent, the warning polygons) filled in its
+  alert colour over the coast, rivers and lakes, with RainViewer's latest radar frame laid over it where a
+  national service shares one ("Radar: RainViewer, HH:MM UTC" on the chart), the other floods in view marked,
+  and a "Nearby" row counting floods within 500 km. Drawn by the helper at feed time, cached until the radar
+  frame changes.
+
 ### Fixed
 - Widget: "On the map" listed M2.5+ earthquakes beside a map drawing M4.5+, because the widget had its own
   earthquake feed. On the map now follows the wallpaper's feed (the map says which through layers.json); the

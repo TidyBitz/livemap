@@ -80,3 +80,30 @@ def test_old_charts_are_pruned(land):
     for i in range(65):
         charts.maritime_chart(dict(it, id="p%d" % i), [], 7)
     assert len(list(charts.PICTURES.glob("maritime-*.png"))) <= 61
+
+
+def test_flood_chart_draws_the_area_and_lists_the_neighbour(land, monkeypatch):
+    area = [[(55.0, 25.5), (56.5, 25.4), (57.0, 26.2), (55.5, 26.4), (55.0, 25.5)]]
+    it = {"id": "gdacs:FL1", "lat": 25.9, "lon": 56.0, "alert": "red", "area": area}
+    nb = {"id": "gdacs:FL2", "lat": 26.8, "lon": 57.5, "alert": "green", "area": []}
+    path, note = charts.flood_chart(it, [it, nb], None)             # no radar frame: a chart all the same
+    assert path and path.exists() and note == ""
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    px = im.getpixel((charts.W // 2, charts.H // 2 - 30))             # inside the area, above the pin: red-tinted land
+    assert px[0] > px[2] + 20                                         # the fill is a 70/255 wash over sea or land
+    again, _ = charts.flood_chart(it, [it, nb], None)
+    assert again == path                                              # cached
+    moved, _ = charts.flood_chart(it, [it, nb], (1700000000, "/v2/radar/x"))
+    assert moved != path                                              # a radar frame is part of the key
+
+
+def test_flood_chart_survives_a_failing_radar(land, monkeypatch):
+    from livemap_helper import radar
+    monkeypatch.setattr(radar, "read_index", lambda now=None: {"host": "https://x", "radar": {"past": []}})
+    def boom(*a, **k):
+        raise RuntimeError("tile 5/1/1: HTTP 503")
+    monkeypatch.setattr(radar, "fetch_tile", boom)
+    it = {"id": "gdacs:FL9", "lat": 25.9, "lon": 56.0, "alert": "orange", "area": []}
+    path, note = charts.flood_chart(it, [it], (1700000000, "/v2/radar/x"))
+    assert path and "radar not drawn" in note
