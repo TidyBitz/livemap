@@ -104,6 +104,9 @@ def test_a_notice_for_a_slipped_launch_is_marked():
     assert hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-21", 1000)], launches)[0]["slipped"] is False
     # folded twins: one of them is on time, so the boxes are live
     assert hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-19 / G15-21", 1000)], launches)[0]["slipped"] is False
+    # a rocket that has flown: the notice's backup days are moot, and the map keeps the box only through the flight's window
+    flown = hazards.mark_slipped([_zone("9", "SPACEX STARLINK G15-21", 1000)], [{"name": "Starlink Group 15-21", "mission": "", "net": 2000, "status": "Success"}])[0]
+    assert flown["flown_at"] == 2000
     # a mission the list does not know is left alone
     assert "slipped" not in hazards.mark_slipped([_zone("9", "NROL-99", 1000)], launches)[0]
 

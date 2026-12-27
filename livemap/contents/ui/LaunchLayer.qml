@@ -44,11 +44,12 @@ Item {
     property var zones: []
     property string zonesNote: ""
     readonly property real zoneLead: 3600                              // seconds before a window a box appears
-    function zoneWindow(area) {                                        // the window nearest to now: [start, end] or null
+    function zoneWindow(area, zone) {                                  // the window nearest to now: [start, end] or null
         var best = null;
         for (var i = 0; i < area.windows.length; i++) {
             var w = area.windows[i];
             if (w[1] < now - 1800) continue;                           // over, half an hour ago
+            if (zone && zone.flown_at && w[0] > zone.flown_at + 3600) continue;   // a backup day's window for a rocket that has flown
             if (!best || w[0] < best[0]) best = w;
         }
         return best;
@@ -57,7 +58,7 @@ Item {
         var out = [];
         zones.forEach(function (z) {
             z.areas.forEach(function (a) {
-                var w = zoneWindow(a);
+                var w = zoneWindow(a, z);
                 if (!w || w[0] - now > zoneLead) return;
                 var live = now >= w[0] && now <= w[1];
                 var who = (z.sources || []).map(function (s) { return { uscg: "Coast Guard", faa: "FAA", nga: "NGA" }[s.source] || s.source; }).join(" + ");

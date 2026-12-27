@@ -72,7 +72,7 @@ def same_event(z, y):
     return False
 
 
-SHAPE = 3                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
+SHAPE = 4                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
 PREFER = ("uscg", "nga", "faa")                                     # whose words win when two sources name one event
 
 
@@ -193,6 +193,11 @@ def mark_slipped(zones, launches, pad_h=12):
         windows = [w for a in z["areas"] for w in a["windows"]]
         nets = [L.get("net") or 0 for L in known]
         z["slipped"] = not any(w[0] - pad_h * 3600 <= net <= w[1] + pad_h * 3600 for w in windows for net in nets)
+        # once the rocket has flown, the notice's later windows (the backup days) are moot: the map keeps the box
+        # only through the window the flight used
+        flown = [L.get("net") for L in known if L.get("status") in ("Success", "Failure", "Partial Failure")]
+        if flown:
+            z["flown_at"] = max(flown)
     return zones
 
 
