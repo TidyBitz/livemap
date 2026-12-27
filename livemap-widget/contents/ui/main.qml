@@ -814,16 +814,19 @@ PlasmoidItem {
                             for (var i = 0; i < (strip.rows || []).length; i++) if (spanOf(strip.rows[i], t)) under.push(strip.rows[i].name);
                             return { t: t, under: under };
                         }
+                        // One line. Over a row it is that oblast's story at the moment - the bars already show who else
+                        // is under alert; between rows, the moment's count alone.
                         readonly property string readout: {
                             if (!atMoment) return "";
-                            var head = clockOf(atMoment.t) + " \u00b7 " + (atMoment.under.length === 0 ? "no oblast under alert" : atMoment.under.length + " under alert: " + atMoment.under.slice(0, 5).join(", ") + (atMoment.under.length > 5 ? " +" + (atMoment.under.length - 5) : ""));
+                            var t = clockOf(atMoment.t);
                             var row = hoverRow >= 0 ? (strip.rows || []).slice(0, 14)[hoverRow] : null;
-                            if (!row) return head;
+                            if (!row) return t + " \u00b7 " + (atMoment.under.length === 0 ? "no oblast under alert" : atMoment.under.length + " under alert");
                             var sp = spanOf(row, atMoment.t);
-                            if (!sp) return head + "\n" + row.name + ": clear at this moment";
-                            var endText = sp[1] === null || sp[1] === undefined ? "still on" : "cleared " + clockOf(sp[1]);
-                            var mins = Math.round(((sp[1] === null || sp[1] === undefined ? now : sp[1]) - sp[0]) / 60);
-                            return head + "\n" + row.name + ": alert since " + clockOf(sp[0]) + " \u00b7 " + endText + " \u00b7 " + (mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+                            if (!sp) return t + " \u00b7 " + row.name + ": clear";
+                            var on = sp[1] === null || sp[1] === undefined;
+                            var mins = Math.round(((on ? now : sp[1]) - sp[0]) / 60);
+                            var len = mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min";
+                            return t + " \u00b7 " + row.name + ": alert " + clockOf(sp[0]) + "\u2013" + (on ? "now" : clockOf(sp[1])) + " (" + len + ")";
                         }
                         MouseArea {
                             anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton
