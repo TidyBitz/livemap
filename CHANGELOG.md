@@ -58,6 +58,10 @@ release notes written at the time; their dates are the day the version was hande
   row, its span at that moment: "Kirovohrad: alert since 13:10 · still on · 1 h 22 min". With the pointer away the
   line is the strip's summary: how many under alert now, how many alerts in the six hours.
 
+- Air raid bubbles get a picture too: the oblast filled in the alert red, the oblasts under alert at the same
+  moment shaded, the rest outlined, every oblast named, "6 of 27 oblasts under alert" in the corner. One chart
+  per oblast per wave of alerts, from the polygons the package ships.
+
 ### Fixed
 - Widget: "On the map" listed M2.5+ earthquakes beside a map drawing M4.5+, because the widget had its own
   earthquake feed. On the map now follows the wallpaper's feed (the map says which through layers.json); the

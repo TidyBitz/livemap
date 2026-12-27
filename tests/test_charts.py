@@ -125,3 +125,18 @@ def test_a_country_centred_warning_gets_a_note_not_a_chart(land):
     assert not charts.flood_chart_cached(it)
     charts.flood_chart(it, [it], None)
     assert charts.flood_chart_cached(it)
+
+
+def test_alert_chart_fills_the_oblast_and_counts_the_others(land):
+    import json
+    import pathlib
+    regions = json.load(open(pathlib.Path(__file__).resolve().parents[1] / "livemap/contents/data/ukraine-regions.json"))["regions"]
+    alerts = {"UA-05": {"status": "A"}, "UA-32": {"status": "A"}}
+    r = next(x for x in regions if x["code"] == "UA-05")
+    path = charts.alert_chart(r, regions, alerts, now=1700000000)
+    assert path and path.exists()
+    from PIL import Image
+    px = Image.open(path).convert("RGB").getpixel((charts.W // 2, charts.H // 2 + 10))
+    assert px[0] > px[2] + 40                                         # this oblast: filled red
+    assert charts.alert_chart(r, regions, alerts, now=1700000000) == path   # cached by the set under alert
+    assert charts.alert_chart(r, regions, {"UA-05": {"status": "A"}}, now=1700000000) != path

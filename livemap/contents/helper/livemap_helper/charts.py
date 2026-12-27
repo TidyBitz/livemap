@@ -158,7 +158,7 @@ def _land():
 TEXT_SCALE = (0.88, 1.0, 1.18, 1.36)        # the widget's Text size steps (compact, normal, large, larger)
 
 
-def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
+def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True, detail=True):
     """The chart under every event picture: sea, land, a faint graticule, country and water names.
     Returns (img, draw, xy) with xy(lat, lon) -> pixel."""
     from PIL import Image, ImageDraw
@@ -193,7 +193,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         y = xy(g, lon0)[1]
         d.line([(0, y), (W, y)], fill=GRID, width=1)
         g += step
-    if SPAN_LON < 10:                                                  # close in: state lines and the major roads, so a region reads as a region
+    if SPAN_LON < 10 and detail:                                       # close in: state lines and the major roads, so a region reads as a region
         det = _detail()
         near = lambda line: any(abs(p[1] - lat0) < SPAN_LAT and abs((p[0] - lon0 + 180) % 360 - 180) < SPAN_LON for p in line[::max(1, len(line) // 30)])   # noqa: E731
         for line in det["state_lines"]:
@@ -230,7 +230,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         if inside(lat, lon):
             x, y = xy(lat, lon)
             place(x, y, name, font_w, WATER_INK)
-    if SPAN_LON < 10:                                                  # close in: state names and the largest towns in view
+    if SPAN_LON < 10 and detail:                                       # close in: state names and the largest towns in view
         font_s, font_t = _font(round(12 * k)), _font(round(12 * k))
         det = _detail()
         seen_states = set()
@@ -582,3 +582,87 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     _note_cached(it, out)
     _prune("flood-")
     return out, note_radar
+
+
+# ---- air raid alerts --------------------------------------------------------------------------------------------
+
+ALERT_ON, ALERT_CLEAR = (200, 64, 58), (96, 104, 118)
+UA_SPAN_LON = 7.0
+
+
+def alert_chart(region, regions, alerts, since=None, now=None, text=2):
+    """The oblast under alert, filled, with every oblast around it drawn and the ones under alert at this moment
+    shaded too - so the bubble shows whether this is one oblast or half the country. `region` and `regions` are
+    ua_regions() records (code, name, lat, lon, rings, flat); `alerts` is {code: {status, since, ...}}."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    land = _land()
+    if not land or not placed(region):
+        return None
+    now = now or time.time()
+    lat0, lon0 = float(region["lat"]), float(region["lon"])
+    k = TEXT_SCALE[max(0, min(3, int(text)))]
+    on = sorted(c for c, a in (alerts or {}).items() if a.get("status") in ("A", "P"))
+    key = hashlib.sha1(json.dumps([CHART_V, "alert", region["code"], on, k], sort_keys=True).encode()).hexdigest()[:12]
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    out = PICTURES / ("alert-%s.png" % key)
+    if out.exists():
+        return out
+    span_lon = UA_SPAN_LON
+    span_lat = span_lon * 0.6
+    img, d, xy = _base(lat0, lon0, span_lon, span_lat, k, land, detail=False)   # the oblasts are the detail here
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    for r in regions:
+        rings = [pairs(x) for x in (r.get("rings") or [])]
+        is_this = r["code"] == region["code"]
+        under = r["code"] in on
+        for ring in rings:
+            pts = [xy(p[1], p[0]) for p in ring]
+            if len(pts) < 3:
+                continue
+            if is_this:
+                ld.polygon(pts, fill=ALERT_ON + (110,), outline=ALERT_ON + (255,))
+            elif under:
+                ld.polygon(pts, fill=ALERT_ON + (45,), outline=ALERT_ON + (140,))
+            else:
+                ld.polygon(pts, fill=(0, 0, 0, 0), outline=ALERT_CLEAR + (160,))
+    img.paste(layer, (0, 0), layer)
+    d = ImageDraw.Draw(img)
+    # every oblast's name, small, at its centre; this one's bolder
+    font_r = _font(round(11 * k)); font_b = _font(round(12 * k))
+    boxes = []
+    for r in sorted(regions, key=lambda r: r["code"] != region["code"]):
+        if not placed(r):
+            continue
+        x, y = xy(float(r["lat"]), float(r["lon"]))
+        if not (6 < x < W - 6 and 6 < y < H - 56):
+            continue
+        f = font_b if r["code"] == region["code"] else font_r
+        box = d.textbbox((x, y), r["name"], font=f, anchor="mm")
+        if any(not (box[2] < b[0] or b[2] < box[0] or box[3] < b[1] or b[3] < box[1]) for b in boxes):
+            continue
+        d.text((x, y), r["name"], font=f, fill=INK if r["code"] in on or r["code"] == region["code"] else (150, 158, 172), anchor="mm", stroke_width=2, stroke_fill=SEA)
+        boxes.append(box)
+    # the key
+    small = _font(round(12 * k))
+    bar = 100 / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
+    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "100 km", fill=INK, font=small)
+    x = W - 16
+    mix = lambda c, a: tuple(int(cc * a + sc * (1 - a)) for cc, sc in zip(c, SEA))   # noqa: E731
+    for fill, outline, word in ((SEA, ALERT_CLEAR, "clear"), (mix(ALERT_ON, 0.4), ALERT_ON, "under alert now"), (mix(ALERT_ON, 0.9), ALERT_ON, "this oblast")):
+        tw = d.textlength(word, font=small)
+        x -= tw
+        d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
+        x -= 14
+        d.rectangle([x - 6, H - 27, x + 4, H - 17], fill=fill, outline=outline)
+        x -= 16
+    d.text((W - 16, H - 42), "%d of %d oblasts under alert" % (len(on), len(regions)), fill=INK, font=small, anchor="rm")
+    tmp = out.with_name(out.name + ".%d.part" % os.getpid())
+    img.save(tmp, "PNG")
+    os.replace(tmp, out)
+    _prune("alert-", keep=30)
+    return out

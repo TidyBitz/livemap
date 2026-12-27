@@ -836,6 +836,12 @@ PlasmoidItem {
                             }
                             onExited: { parent.hoverFrac = -1; parent.hoverRow = -1 }
                         }
+                        Rectangle {                                       // the row under the pointer, lightly lit (outside the layout, so it takes no cell)
+                            visible: parent.hoverRow >= 0 && stripCol.children.length > 0
+                            readonly property real rowH: stripCol.children.length > 0 ? stripCol.children[0].height + stripCol.spacing : 0
+                            x: stripCol.x - 2; y: stripCol.y + parent.hoverRow * rowH - 1; width: stripCol.width + 4; height: Math.max(0, rowH - stripCol.spacing + 2); radius: 2
+                            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12)
+                        }
                         Rectangle {                                       // the cursor: a thin line at the moment, over every row
                             visible: parent.hoverFrac >= 0
                             x: parent.trackLeft + parent.hoverFrac * (parent.trackRight - parent.trackLeft); y: stripCol.y
@@ -854,7 +860,6 @@ PlasmoidItem {
                                     required property int index
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
-                                    Rectangle { z: -1; anchors.fill: parent; anchors.margins: -1; radius: 2; visible: index === hoverRow; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12) }
                                     PC3.Label {
                                         Layout.preferredWidth: nameW; elide: Text.ElideRight; textFormat: Text.PlainText
                                         text: modelData.name; font.pointSize: root.smallPt
@@ -898,7 +903,7 @@ PlasmoidItem {
                                 Item { Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 + Kirigami.Units.smallSpacing }
                             }
                             PC3.Label {                                             // the readout, or the strip's own summary when the pointer is away
-                                Layout.fillWidth: true
+                                Layout.fillWidth: true; Layout.preferredWidth: 1    // (a wrapping label must not widen the column with its full text)
                                 readonly property int underNow: (strip.rows || []).filter(function (r) { return r.active }).length
                                 readonly property int alerts6h: (strip.rows || []).reduce(function (n, r) { return n + (r.spans || []).length }, 0)
                                 text: readout !== "" ? readout

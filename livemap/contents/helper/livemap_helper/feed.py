@@ -477,6 +477,21 @@ def storm_image(it):
     return satellite_snapshot(it.get("lat"), it.get("lon"))      # GDACS: the satellite's view of where it is
 
 
+def alert_picture(region, regions, alerts, now, memo):
+    """The oblast chart for an air raid item: drawn once per (oblast, set of oblasts under alert), so a wave of
+    alerts costs one chart per oblast listed and nothing more."""
+    try:
+        from .charts import alert_chart
+        if region["code"] not in memo:
+            memo[region["code"]] = alert_chart(region, regions, alerts, now=now)
+        path = memo[region["code"]]
+    except Exception as e:
+        return {"picture_note": "no chart: %s" % str(e)[:80]}
+    if not path:
+        return {}
+    return {"image": "file://" + str(path), "picture_url": "", "picture_note": "The oblast under alert, and the others under alert at the same moment"}
+
+
 def flood_picture(it, all_floods, now):
     """The flood's locator chart with the latest radar frame, as the bubble's picture fields, or {} when it cannot be drawn.
     The radar index is asked at most every five minutes (radar.read_index caches it); a chart is reused until the
@@ -736,7 +751,9 @@ def cmd_feed(args):
             pass
         if aa is None:
             aa, _h, _e = last_good("air-alerts", lambda: fetch_air_alerts(""))
-        names = {r["code"]: r for r in ua_regions()}
+        regions_all = ua_regions()
+        names = {r["code"]: r for r in regions_all}
+        alert_pictures = {}
         for code, a in ((aa or {}).get("alerts") or {}).items():
             r = names.get(code)
             if not r or a.get("status") == "N":
@@ -751,7 +768,7 @@ def cmd_feed(args):
                           "detail": ("alerts.in.ua" if (aa or {}).get("source") != "mirror" else "mirror, oblast level") + (" \u00b7 " + ", ".join(a["places"]) if a.get("places") else "") + ("" if a.get("since") else " \u00b7 on since before the first look"),
                           "nonew": not a.get("since"), "url": "https://alerts.in.ua/en",
                           "lat": r["lat"], "lon": r["lon"], "level": 3 if severe else 2, "key": "alert:%s:%d" % (code, int(a.get("since") or now)),
-                          **facts_for("alert", a, {"region": r["name"]})})
+                          **facts_for("alert", a, {"region": r["name"]}), **alert_picture(r, regions_all, (aa or {}).get("alerts") or {}, now, alert_pictures)})
     except Exception as e:
         problems.append("air alerts: %s" % e)
     # NWS flood alerts (the wallpaper's cache; fetched when it is more than 10 minutes old)
