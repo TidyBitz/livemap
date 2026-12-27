@@ -481,6 +481,8 @@ def flood_picture(it, all_floods, now):
     """The flood's locator chart with the latest radar frame, as the bubble's picture fields, or {} when it cannot be drawn.
     The radar index is asked at most every five minutes (radar.read_index caches it); a chart is reused until the
     frame changes, so a flood costs a handful of small tiles every ten minutes while it is listed."""
+    if it.get("approx"):
+        return {"picture_note": "No chart: none of the warning's areas could be placed (sea areas, or names the map does not know), so its mark sits at the country's centre"}
     try:
         from .charts import flood_chart
         from .radar import frames_of, read_index
@@ -773,9 +775,16 @@ def cmd_feed(args):
     # neighbours are known (the other floods in view are marked)
     try:
         all_floods = [src for _ev, src in flood_items]
-        for ev, src in flood_items:
+        from .charts import flood_chart_cached
+        drawn = 0
+        order = sorted(flood_items, key=lambda t: (-(t[0] or {}).get("level", 0), -((t[0] or {}).get("when") or 0)))   # the worst, then the newest
+        for ev, src in order:
             if ev is None or ev.get("image"):
                 continue
+            if not flood_chart_cached(src) and drawn >= 8:
+                continue                                           # eight new charts a run (each a handful of radar tiles); the rest next time
+            if not flood_chart_cached(src):
+                drawn += 1
             pic = flood_picture(src, all_floods, now)
             if pic.get("chart_problem"):
                 if pic["chart_problem"] not in problems:

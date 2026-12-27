@@ -115,3 +115,13 @@ def test_flood_chart_survives_a_failing_radar(land, monkeypatch):
     it = {"id": "gdacs:FL9", "lat": 25.9, "lon": 56.0, "alert": "orange", "area": []}
     path, note = charts.flood_chart(it, [it], (1700000000, "/v2/radar/x"))
     assert path and "radar not drawn" in note
+
+
+def test_a_country_centred_warning_gets_a_note_not_a_chart(land):
+    from livemap_helper.feed import flood_picture
+    out = flood_picture({"id": "ma:de:1", "lat": 51.2, "lon": 10.4, "alert": "green", "area": [], "approx": True}, [], 0)
+    assert "image" not in out and "country's centre" in out["picture_note"]
+    it = {"id": "nws:x", "lat": 25.9, "lon": 56.0, "alert": "green", "area": []}
+    assert not charts.flood_chart_cached(it)
+    charts.flood_chart(it, [it], None)
+    assert charts.flood_chart_cached(it)

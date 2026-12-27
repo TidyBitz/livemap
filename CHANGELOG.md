@@ -49,7 +49,9 @@ release notes written at the time; their dates are the day the version was hande
   national service shares one ("Radar: RainViewer, HH:MM UTC" on the chart), the other floods in view marked,
   and a "Nearby" row counting floods within 500 km. The window fits the area - a county's river reach at about
   130 km across, a basin at 600 - and close in the chart adds state lines and names and the largest towns.
-  Drawn by the helper at feed time, cached until the radar frame changes.
+  The key names every mark on the chart. Drawn by the helper at feed time, eight new ones a run, cached until the
+  radar frame changes. A MeteoAlarm warning whose areas could not be placed (sea areas) says so instead of a chart
+  centred on the country.
 
 ### Fixed
 - Widget: "On the map" listed M2.5+ earthquakes beside a map drawing M4.5+, because the widget had its own

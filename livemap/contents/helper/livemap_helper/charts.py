@@ -428,6 +428,30 @@ def _radar_layer(lat0, lon0, frame, xy, span_lon=FLOOD_SPAN_LON, span_lat=FLOOD_
     return layer, echoes
 
 
+def flood_chart_cached(it):
+    """Whether some chart for this flood is already on disk (any frame): the feed draws a few new ones per run."""
+    key = str(it.get("id") or it.get("key") or "")
+    try:
+        marks = json.loads((PICTURES / "flood-index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        marks = {}
+    return key in marks and (PICTURES / marks[key]).exists()
+
+
+def _note_cached(it, out):
+    try:
+        marks = json.loads((PICTURES / "flood-index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        marks = {}
+    marks[str(it.get("id") or it.get("key") or "")] = out.name
+    if len(marks) > 200:
+        marks = dict(list(marks.items())[-200:])
+    try:
+        write_json(PICTURES / "flood-index.json", marks)
+    except OSError:
+        pass
+
+
 def flood_chart(it, neighbours, radar_frame=None, text=2):
     """The flood's affected area over the coast, rivers and lakes, with the latest rain radar where RainViewer
     has one. `radar_frame` is (time, path) from radar.frames_of, or None. Returns (png path, note) or (None, "")."""
@@ -487,7 +511,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
                 d = ImageDraw.Draw(img)
                 note_radar = "Radar: RainViewer, %s UTC%s" % (time.strftime("%H:%M", time.gmtime(radar_frame[0])), "" if echoes > 0.002 else " (no echoes in view: dry, or no radar shared here)")
         except Exception as e:                                       # a tile that failed is a chart without radar, not no chart
-            note_radar = "radar not drawn (%s)" % str(e)[:60]
+            note_radar = "radar not drawn this time" + (" (the feed ran out of time; the next refresh)" if "budget" in str(e) else " (%s)" % str(e)[:50])
     # the other floods in view, as small marks; this one: a ring and a pin
     for lat, lon, alert in near:
         x, y = xy(lat, lon)
@@ -504,12 +528,20 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
     d.text((16, H - 34), "%d km" % bar_km, fill=INK, font=small)
     x = W - 16
-    for colour, word in (((120, 160, 220), "rain now"), (tone, "flood area")):
+    entries = [((120, 160, 220), "rain now", "box"), (tone, "flood area", "box")]
+    if near:                                                          # the other floods in view: a dot per level that is there
+        for lvl, word in (("red", "red"), ("orange", "orange"), ("green", "green")):
+            if any(a == lvl for _la, _lo, a in near):
+                entries.append((FLOOD_TONE[lvl], "other %s" % word, "dot"))
+    for colour, word, shape in entries:
         tw = d.textlength(word, font=small)
         x -= tw
         d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
         x -= 14
-        d.rectangle([x - 6, H - 27, x + 4, H - 17], fill=colour)
+        if shape == "box":
+            d.rectangle([x - 6, H - 27, x + 4, H - 17], fill=colour)
+        else:
+            d.ellipse([x - 6, H - 27, x + 4, H - 17], fill=tuple(int(c * 0.55 + sc * 0.45) for c, sc in zip(colour, SEA)), outline=colour)
         x -= 16
     if note_radar:
         d.text((W - 16, H - 42), note_radar.split(" (")[0], fill=INK, font=small, anchor="rm")
@@ -520,5 +552,6 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
         write_json(out.with_suffix(".json"), {"note": note_radar})
     except OSError:
         pass
+    _note_cached(it, out)
     _prune("flood-")
     return out, note_radar

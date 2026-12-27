@@ -118,10 +118,11 @@ def parse_meteoalarm(body, slug):
             at = place_region(iso, a)
             if at:
                 lats.append(at[0]); lons.append(at[1]); rings += at[2][:3]
+        approx = False
         if not lats:
             if clat is None:
                 continue
-            lats, lons = [clat], [clon]
+            lats, lons, approx = [clat], [clon], True              # none of the areas could be placed (sea areas, say): the country's centre
         kind = {"7": "Coastal Flood Warning", "10": "Heavy Rain Warning", "12": "Flood Warning", "13": "Rain and Flood Warning"}[atype]
         aid = alert.get("identifier") or w.get("uuid") or ""
         out.append({"id": "ma:" + re.sub(r"[^A-Za-z0-9]+", "-", aid).strip("-").lower(), "source": "meteoalarm", "event": kind,
@@ -129,7 +130,7 @@ def parse_meteoalarm(body, slug):
                     "office": cname, "lat": round(sum(lats) / len(lats), 3), "lon": round(sum(lons) / len(lons), 3),
                     "alert": METEOALARM_LEVELS[alevel], "severity": info.get("severity", ""), "since": "", "days": None, "hours": 0,
                     "onset": onset, "until": until, "headline": str(info.get("headline") or info.get("event") or "")[:160],
-                    "url": str(info.get("web") or "https://www.meteoalarm.org/"), "people": [], "area": rings[:24]})
+                    "url": str(info.get("web") or "https://www.meteoalarm.org/"), "people": [], "area": rings[:24], "approx": approx})
     return out
 
 
