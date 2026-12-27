@@ -22,6 +22,7 @@ Item {
     readonly property bool labelPlate: cfg ? cfg.TfrLabelPlate : true
     readonly property color labelColor: cfg && !cfg.TfrTextFollows ? cfg.TfrTextColor : ink
     readonly property string types: cfg ? cfg.TfrTypes : "security,vip,hazard,airshow,drone,special"   // the kinds shown
+    readonly property int standing: cfg ? cfg.TfrStanding : 0            // 0 all, 1 not the standing ones (over 30 days), 2 only issued this week
     readonly property real lead: 3600                                     // a box appears an hour before its window
     readonly property string hint: note
     property string note: ""
@@ -62,6 +63,8 @@ Item {
         for (var i = 0; i < zones.length; i++) {
             var z = zones[i];
             if (on.indexOf(typeKey(z)) < 0) continue;
+            if (standing === 1 && (z.last - z.first) > 30 * 86400) continue;
+            if (standing === 2 && (z.issued || 0) < now - 7 * 86400) continue;
             for (var j = 0; j < (z.areas || []).length; j++) {
                 var a = z.areas[j], w = zoneWindow(a);
                 if (!w || w[0] - now > lead) continue;

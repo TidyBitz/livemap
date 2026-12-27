@@ -17,6 +17,10 @@ release notes written at the time; their dates are the day the version was hande
   NOTAMs need the FAA's registered key, so they are not here. A ceiling given as a flight level reads "FL200 (20,000 ft)"; a bubble whose chart
   is not drawn yet says so (six are drawn per refresh); Natural Earth's aggregation label points ("GUM-00 (GUAM
   AGGREGATION)") are not state names.
+  Floods → Marks: a mark at every flood, only where no area is drawn, or none - the shaded areas and labels alone.
+  Flight restrictions → Standing ones: show every restriction, hide the standing ones (in force over 30 days:
+  Washington's ring, Camp David, the parks), or only those issued in the past week; the widget's "On the map" view
+  follows it. The NOTAM's text is a long row in the bubble, whole, not cut at 160 characters.
 - Widget: a small bundled picture (the satellite drawings are 384 px wide) is shown at its own size, centred,
   instead of being stretched to the bubble's width - at the larger text sizes the bubble had grown past the
   drawings, which came out soft; photographs and charts still fill the width.

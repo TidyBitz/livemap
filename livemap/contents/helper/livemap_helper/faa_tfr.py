@@ -88,7 +88,7 @@ def parse_detail(xml_text, notam_id, description="", tfr_type=""):
                 "name": clean(place)[:60], "areas": areas, "first": int(start), "last": int(end), "issued": int(issued),
                 "region": place.split(",")[0][:40], "state": place.split(",")[1].strip()[:2] if "," in place else "",
                 "lat": round(sum(p[0] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3), "lon": round(sum(p[1] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3),
-                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(text)[:400]}
+                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(text, 1200)}
     kind = "reentry" if re.search(r"re-?entry|landing|recovery", (description + " " + text), re.I) and not re.search(r"launch", description + " " + text, re.I) else "launch"
     place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
     return {"id": "faa:" + notam_id, "kind": kind, "mission": clean(place)[:60] or "Launch", "areas": areas,

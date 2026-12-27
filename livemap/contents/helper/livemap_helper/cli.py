@@ -109,7 +109,7 @@ def build_parser():
     sub.add_parser("make-lights").set_defaults(fn=cmd_make_lights)
     pw = sub.add_parser("power"); pw.add_argument("--layers"); pw.add_argument("--units"); pw.add_argument("--fire-focus", dest="fire_focus", type=int)
     pw.add_argument("--flood-level", dest="flood_level", type=int); pw.add_argument("--nws-each", dest="nws_each", type=int)
-    pw.add_argument("--fire-sources", dest="fire_sources", type=int); pw.add_argument("--flood-sources", dest="flood_sources", type=int); pw.add_argument("--quake-sources", dest="quake_sources", type=int); pw.add_argument("--quake-feed", dest="quake_feed", default=None)
+    pw.add_argument("--fire-sources", dest="fire_sources", type=int); pw.add_argument("--flood-sources", dest="flood_sources", type=int); pw.add_argument("--quake-sources", dest="quake_sources", type=int); pw.add_argument("--quake-feed", dest="quake_feed", default=None); pw.add_argument("--tfr-standing", dest="tfr_standing", type=int)
     pw.add_argument("--home"); pw.add_argument("--home-name"); pw.add_argument("--passes", type=int)
     pw.add_argument("--saving", type=int); pw.add_argument("--why"); pw.add_argument("--maritime-days", dest="maritime_days", type=int); pw.add_argument("--cloud-level", dest="cloud_level", type=int); pw.add_argument("--running"); pw.add_argument("--pulsing"); pw.add_argument("--fps", type=int)           # what the wallpaper holds back and why, for the widget
     pw.set_defaults(fn=cmd_power)

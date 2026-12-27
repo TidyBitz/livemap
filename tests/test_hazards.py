@@ -43,6 +43,8 @@ def test_faa_detail_of_another_type_is_a_flight_restriction():
     fl = FAA_XML.replace("SPACE OPERATIONS", "SECURITY").replace("<valDistVerUpper>18000</valDistVerUpper><uomDistVerUpper>FT</uomDistVerUpper>",
                                                                 "<valDistVerUpper>200</valDistVerUpper><uomDistVerUpper>FL</uomDistVerUpper>")
     assert faa_tfr.parse_detail(fl, "6/1", "Andersen AFB, GU", "SECURITY")["areas"][0]["altitude"] == "surface to FL200 (20,000 ft)"
+    longer = FAA_XML.replace("SPACE OPERATIONS", "SECURITY").replace("AREA DEFINED AS ...", "AREA DEFINED AS " + "X " * 300)
+    assert len(faa_tfr.parse_detail(longer, "6/1", "Salt Lake City, UT", "SECURITY")["text"]) > 400     # the notice is kept whole, not cut at 160
     # the same document with the space-operations type is still a launch zone, not a restriction
     assert faa_tfr.parse_detail(FAA_XML, "6/5945", "Vandenberg SFB, CA", "SPACE OPERATIONS")["kind"] == "launch"
 
@@ -54,6 +56,9 @@ def test_flight_restriction_facts_and_chart_span():
     facts = dict((r[0], r[1]) for r in facts_for("tfr", z, None)["facts"])
     assert facts["Type"] == "Security" and facts["Place"] == "Washington, DC" and facts["Altitude"] == "Surface to 18000 ft"
     assert facts["NOTAM"] == "FDC 6/5945 \u00b7 FAA" and "Areas" not in facts            # one area: no Areas row
+    from livemap_helper.common import clean
+    long = clean({"facts": [["Notice", "X" * 900]]})["facts"][0][1]
+    assert len(long) == 900                                                              # the notice is a long row: not cut at 160
     assert 0.6 <= tfr_span(z) <= 7.0 and tfr_span({"areas": [], "lon": 0}) == 1.6
 
 

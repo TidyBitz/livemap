@@ -542,7 +542,9 @@ def wallpaper_alive(within=90):
 
 def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=None, fire_sources=None, flood_sources=None, quake_sources=None,
                  home=None, passes=None, saving=None, why=None, home_name=None, maritime_days=None, pulsing=None, fps=None, cloud_level=None, running=None,
-                 quake_feed=None):
+                 quake_feed=None, tfr_standing=None):
+    if tfr_standing is not None:
+        tfr_standing = max(0, min(2, int(tfr_standing)))
     if quake_feed is not None:
         quake_feed = quake_feed if re.match(r"^[a-z0-9_.]{1,24}$", quake_feed) else None
     shown = [l for l in shown.split(",") if l in LAYER_NAMES]
@@ -564,6 +566,7 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
             and (fire_sources is None or read_fire_sources() == int(fire_sources)) and (flood_sources is None or read_layers_int("flood_sources", 15) == int(flood_sources)) \
             and (quake_sources is None or read_layers_int("quake_sources", 3) == int(quake_sources)) \
             and (quake_feed is None or read_layers_str("quake_feed") == quake_feed) \
+            and (tfr_standing is None or read_layers_int("tfr_standing", 0) == tfr_standing) \
             and (home is None or read_layers_str("home") == home) and (passes is None or read_layers_int("passes", 0) == int(passes)) \
             and (saving is None or read_layers_int("saving", 0) == int(saving)) and (why is None or read_layers_str("why") == why) \
             and (home_name is None or read_layers_str("home_name") == home_name) \
@@ -589,6 +592,7 @@ def write_layers(shown, units=None, fire_focus=None, flood_level=None, nws_each=
                                    "flood_sources": int(flood_sources) if flood_sources is not None else read_layers_int("flood_sources", 15),
                                    "quake_sources": int(quake_sources) if quake_sources is not None else read_layers_int("quake_sources", 3),
                                    "quake_feed": quake_feed if quake_feed is not None else read_layers_str("quake_feed"),   # the map's magnitude floor, for the widget's "On the map"
+                                   "tfr_standing": tfr_standing if tfr_standing is not None else read_layers_int("tfr_standing", 0),   # the map's flight-restriction filter, likewise
                                    "home": home if home is not None else read_layers_str("home"),          # "lat,lon" of the home place
                                    "home_name": home_name if home_name is not None else read_layers_str("home_name"),
                                    "passes": int(passes) if passes is not None else read_layers_int("passes", 0),   # 0 off, 1 visible passes, 2 every pass
@@ -728,7 +732,7 @@ def safe_xml(text):
     return text
 
 
-LONG_FACTS = ("Report",)                 # fact rows that carry a whole narrative (a UKMTO report): paragraphs, up to LONG_LEN
+LONG_FACTS = ("Report", "Notice")                 # fact rows that carry a whole narrative (a UKMTO report, a NOTAM): paragraphs, up to LONG_LEN
 
 
 LONG_LEN = 1200

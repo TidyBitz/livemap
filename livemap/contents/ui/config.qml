@@ -347,6 +347,7 @@ RowLayout {
     property alias cfg_FloodAlertColors: floodAlertColors.checked
     property alias cfg_FloodMinLevel: floodMinLevel.currentIndex
     property alias cfg_FloodArea: floodArea.checked
+    property alias cfg_FloodMarks: floodMarks.currentIndex
     property alias cfg_FloodAreaOpacity: floodAreaOpacity.value
     property alias cfg_FloodNws: floodNws.checked
     property alias cfg_FloodNwsEach: floodNwsEach.checked
@@ -405,6 +406,7 @@ RowLayout {
     property int cfg_TfrOpacity
     property alias cfg_TfrColor: tfrColor.color
     property string cfg_TfrTypes
+    property alias cfg_TfrStanding: tfrStanding.currentIndex
     property alias cfg_TfrLabels: tfrLabels.currentIndex
     property alias cfg_TfrLabelSize: tfrLabelSize.value
     property alias cfg_TfrLabelPlate: tfrPlate.checked
@@ -2395,6 +2397,7 @@ RowLayout {
             Pct { id: floodAreaOpacity; enabled: floodArea.checked; from: 5; to: 80; label: "Fill opacity" }
         }
         Note { visible: sec9f.open; text: "The area GDACS reports as affected (the flooded districts), as a faint fill in the flood's colour under the mark. Fetched with the event's figures for the orange and red floods, a few KB each; with 'All levels' for the green ones too." }
+        QQC2.ComboBox { visible: sec9f.open; id: floodMarks; Kirigami.FormData.label: "Marks:"; enabled: floods.checked; model: ["At every flood", "Only where no area is drawn", "None - the areas and labels alone"] }
         KQuickControls.ColorButton { visible: sec9f.open; id: floodColor; Kirigami.FormData.label: "Flood colour:"; enabled: floods.checked; showAlphaChannel: false; dialogTitle: "Flood colour" }
         WrapCheck { visible: sec9f.open; id: floodAlertColors; enabled: floods.checked; text: "Orange and red floods in the alert colours (every source; green ones keep the flood colour)" }
         RowLayout {
@@ -2762,7 +2765,7 @@ RowLayout {
         // #################################################################### Network and connectivity
 
         // =============================================================== Flight restrictions
-        SectionHeader { id: sec11f; title: "Flight restrictions"; group: "Civil, space and network"; sourceNames: ["Flight restrictions (FAA TFRs)"]; twin: tfrOn; summary: tfrOn.checked ? tfrTypeWords() + " \u00b7 labels: " + tfrLabels.currentText.split(" ")[0].toLowerCase() : "Off" }
+        SectionHeader { id: sec11f; title: "Flight restrictions"; group: "Civil, space and network"; sourceNames: ["Flight restrictions (FAA TFRs)"]; twin: tfrOn; summary: tfrOn.checked ? tfrTypeWords() + (tfrStanding.currentIndex === 1 ? " \u00b7 no standing ones" : tfrStanding.currentIndex === 2 ? " \u00b7 this week's" : "") + " \u00b7 labels: " + tfrLabels.currentText.split(" ")[0].toLowerCase() : "Off" }
         Source { visible: sec11f.open; names: ["Flight restrictions (FAA TFRs)"] }
         QQC2.CheckBox { visible: sec11f.open; id: tfrOn; Kirigami.FormData.label: "Show:"; text: "Temporary flight restrictions (FAA, US airspace)" }
         Note { visible: sec11f.open; text: "The FAA's TFRs of every kind but space operations (those are the launch hazard zones): security closures, VIP movements, hazards such as wildfire airspace, air shows and sports events, drone bans over gatherings. Each is a box drawn from an hour before its window (dashed) to its close (solid), with the altitude band in its full label and in the widget's bubble. Read hourly from tfr.faa.gov, no key, the same list the launch zones use. US airspace only: Guam, Puerto Rico and the Virgin Islands included, nothing elsewhere." }
@@ -2791,6 +2794,8 @@ RowLayout {
                 QQC2.CheckBox { required property var modelData; text: modelData[1]; checked: parent.tfrHas(modelData[0]); onToggled: parent.tfrSet(modelData[0], checked) }
             }
         }
+        QQC2.ComboBox { visible: sec11f.open; id: tfrStanding; Kirigami.FormData.label: "Standing ones:"; enabled: tfrOn.checked; model: ["Show every restriction", "Hide the standing ones (in force over 30 days)", "Only those issued in the past week"] }
+        Note { visible: sec11f.open; text: "Washington's ring, Camp David, Disney's parks and a few bases are restricted all year; hide them to see only what is new. The widget's 'On the map' view follows this; 'All events' lists everything." }
         RowLayout {
             visible: sec11f.open
             Kirigami.FormData.label: "Colour:"

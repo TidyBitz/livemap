@@ -650,7 +650,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 _at("From", it.get("first")),
                 _at("Until", it.get("last")),
                 ["NOTAM", "FDC %s \u00b7 FAA" % it["notam"] if it.get("notam") else ""],
-                ["Text", it.get("text") or ""]]
+                ["Notice", it.get("text") or ""]]                    # the NOTAM as the FAA wrote it, whole (a LONG_FACTS row)
     return {"facts": [row for row in rows if row[1]], "image": image}
 
 
@@ -938,9 +938,14 @@ def cmd_feed(args):
         except (OSError, ValueError):
             tfrs = []
         budget = [6]                                               # six new charts a run; the rest next time
+        standing = read_layers_int("tfr_standing", 0) if getattr(args, "on_map", False) else 0   # "On the map" follows the map's filter
         for z in sorted(tfrs, key=lambda z: -(z.get("issued") or 0)):
             if not (z.get("last") or 0) >= now - 3600 or (z.get("first") or 0) > now + 7 * 86400:
                 continue                                           # over for an hour, or more than a week off
+            if standing == 1 and (z.get("last") or 0) - (z.get("first") or 0) > 30 * 86400:
+                continue                                           # the map hides the standing ones
+            if standing == 2 and (z.get("issued") or 0) < now - 7 * 86400:
+                continue                                           # the map shows only this week's
             live = (z.get("first") or 0) <= now <= (z.get("last") or 0)
             pic = ""
             try:

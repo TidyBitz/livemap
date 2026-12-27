@@ -31,6 +31,8 @@ Item {
     readonly property int minLevel: cfg ? cfg.FloodMinLevel : 1            // 0 all, 1 orange and red, 2 red only
     function levelOf(fl) { return fl.alert === "red" ? 2 : fl.alert === "orange" ? 1 : 0 }
     readonly property bool showArea: cfg ? cfg.FloodArea : true
+    readonly property int marks: cfg ? cfg.FloodMarks : 0                 // 0 every flood, 1 only floods with no area drawn, 2 none
+    function marked(f) { return marks === 0 || (marks === 1 && !(showArea && f.area && f.area.length > 0)) }
     readonly property real areaOpacity: (cfg ? cfg.FloodAreaOpacity : 25) / 100
     readonly property int labelMode: cfg ? cfg.FloodLabels : 1             // 0 none, 1 orange and red, 2 all, 3 red only
     readonly property bool nwsEach: cfg ? cfg.FloodNwsEach : false         // every NWS alert on its own, not one per office and type
@@ -172,7 +174,7 @@ Item {
     }
 
     Repeater {
-        model: overlay.shown
+        model: overlay.marks === 0 ? overlay.shown : overlay.shown.filter(overlay.marked)
         Item {
             id: flood
             required property var modelData
