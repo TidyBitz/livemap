@@ -792,7 +792,56 @@ PlasmoidItem {
                         readonly property real hours: strip.hours || 6
                         readonly property real now: strip.now || root.nowSec
                         readonly property real nameW: Kirigami.Units.gridUnit * 6.5
+                        readonly property real tailW: Kirigami.Units.gridUnit * 2.6
                         implicitHeight: stripCol.implicitHeight + Kirigami.Units.smallSpacing * 2
+                        // The pointer over the strip: a time (the fraction across the track column) and a row. The readout
+                        // under the axis says what that moment looked like - how many oblasts were under alert and which -
+                        // and, over a row, that oblast's span at the moment: since when, or when it cleared.
+                        property real hoverFrac: -1
+                        property int hoverRow: -1
+                        readonly property real trackLeft: Kirigami.Units.gridUnit * 1.4 + nameW + Kirigami.Units.smallSpacing
+                        readonly property real trackRight: width - Kirigami.Units.smallSpacing - tailW - Kirigami.Units.smallSpacing
+                        readonly property real hoverTime: now - hours * 3600 * (1 - hoverFrac)
+                        function clockOf(t) { var d = new Date(t * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+                        function spanOf(row, t) {                         // the span of `row` that covers t, or null
+                            var sp = row.spans || [];
+                            for (var i = 0; i < sp.length; i++) if (sp[i][0] <= t && (sp[i][1] === null || sp[i][1] === undefined || t <= sp[i][1])) return sp[i];
+                            return null;
+                        }
+                        readonly property var atMoment: {
+                            if (hoverFrac < 0) return null;
+                            var t = hoverTime, under = [];
+                            for (var i = 0; i < (strip.rows || []).length; i++) if (spanOf(strip.rows[i], t)) under.push(strip.rows[i].name);
+                            return { t: t, under: under };
+                        }
+                        readonly property string readout: {
+                            if (!atMoment) return "";
+                            var head = clockOf(atMoment.t) + " \u00b7 " + (atMoment.under.length === 0 ? "no oblast under alert" : atMoment.under.length + " under alert: " + atMoment.under.slice(0, 5).join(", ") + (atMoment.under.length > 5 ? " +" + (atMoment.under.length - 5) : ""));
+                            var row = hoverRow >= 0 ? (strip.rows || []).slice(0, 14)[hoverRow] : null;
+                            if (!row) return head;
+                            var sp = spanOf(row, atMoment.t);
+                            if (!sp) return head + "\n" + row.name + ": clear at this moment";
+                            var endText = sp[1] === null || sp[1] === undefined ? "still on" : "cleared " + clockOf(sp[1]);
+                            var mins = Math.round(((sp[1] === null || sp[1] === undefined ? now : sp[1]) - sp[0]) / 60);
+                            return head + "\n" + row.name + ": alert since " + clockOf(sp[0]) + " \u00b7 " + endText + " \u00b7 " + (mins >= 60 ? Math.floor(mins / 60) + " h " + (mins % 60) + " min" : mins + " min");
+                        }
+                        MouseArea {
+                            anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton
+                            onPositionChanged: function (m) {
+                                var f = (m.x - parent.trackLeft) / Math.max(1, parent.trackRight - parent.trackLeft);
+                                parent.hoverFrac = f >= 0 && f <= 1 ? f : -1;
+                                var rowH = stripCol.children.length > 1 ? stripCol.children[0].height + stripCol.spacing : 0;    // the rows are alike
+                                var i = rowH > 0 ? Math.floor((m.y - stripCol.y) / rowH) : -1;
+                                parent.hoverRow = i >= 0 && i < Math.min(14, (parent.strip.rows || []).length) ? i : -1;
+                            }
+                            onExited: { parent.hoverFrac = -1; parent.hoverRow = -1 }
+                        }
+                        Rectangle {                                       // the cursor: a thin line at the moment, over every row
+                            visible: parent.hoverFrac >= 0
+                            x: parent.trackLeft + parent.hoverFrac * (parent.trackRight - parent.trackLeft); y: stripCol.y
+                            width: 1; height: axisRow.y
+                            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.55)
+                        }
                         ColumnLayout {
                             id: stripCol
                             anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: Kirigami.Units.gridUnit * 1.4; rightMargin: Kirigami.Units.smallSpacing; topMargin: Kirigami.Units.smallSpacing }
@@ -802,8 +851,10 @@ PlasmoidItem {
                                 RowLayout {
                                     id: stripLine
                                     required property var modelData
+                                    required property int index
                                     Layout.fillWidth: true
                                     spacing: Kirigami.Units.smallSpacing
+                                    Rectangle { z: -1; anchors.fill: parent; anchors.margins: -1; radius: 2; visible: index === hoverRow; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12) }
                                     PC3.Label {
                                         Layout.preferredWidth: nameW; elide: Text.ElideRight; textFormat: Text.PlainText
                                         text: modelData.name; font.pointSize: root.smallPt
@@ -835,6 +886,7 @@ PlasmoidItem {
                                 }
                             }
                             RowLayout {                                             // the axis
+                                id: axisRow
                                 Layout.fillWidth: true
                                 spacing: 0
                                 Item { Layout.preferredWidth: nameW + Kirigami.Units.smallSpacing }
@@ -845,9 +897,14 @@ PlasmoidItem {
                                 PC3.Label { text: "now"; font.pointSize: root.smallPt * 0.9; opacity: 0.4 }
                                 Item { Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 + Kirigami.Units.smallSpacing }
                             }
-                            PC3.Label {
-                                visible: (strip.rows || []).length > 14
-                                text: "+" + ((strip.rows || []).length - 14) + " more oblasts in the last " + Math.round(hours) + " h"; opacity: 0.5; font.pointSize: root.smallPt
+                            PC3.Label {                                             // the readout, or the strip's own summary when the pointer is away
+                                Layout.fillWidth: true
+                                readonly property int underNow: (strip.rows || []).filter(function (r) { return r.active }).length
+                                readonly property int alerts6h: (strip.rows || []).reduce(function (n, r) { return n + (r.spans || []).length }, 0)
+                                text: readout !== "" ? readout
+                                      : underNow + " under alert now \u00b7 " + alerts6h + " alert" + (alerts6h === 1 ? "" : "s") + " in " + Math.round(hours) + " h"
+                                        + ((strip.rows || []).length > 14 ? " \u00b7 +" + ((strip.rows || []).length - 14) + " more oblasts" : "") + " \u00b7 hover for a moment"
+                                opacity: readout !== "" ? 0.9 : 0.5; font.pointSize: root.smallPt; wrapMode: Text.Wrap; textFormat: Text.PlainText
                             }
                         }
                     }

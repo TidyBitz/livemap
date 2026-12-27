@@ -53,6 +53,11 @@ release notes written at the time; their dates are the day the version was hande
   radar frame changes. A MeteoAlarm warning whose areas could not be placed (sea areas) says so instead of a chart
   centred on the country.
 
+- Widget: the air raid strip answers the pointer. A cursor line follows it across every row, and the line under
+  the axis says what that moment looked like - "14:32 · 7 under alert: Kyiv city, Odesa, …" - and, over an oblast's
+  row, its span at that moment: "Kirovohrad: alert since 13:10 · still on · 1 h 22 min". With the pointer away the
+  line is the strip's summary: how many under alert now, how many alerts in the six hours.
+
 ### Fixed
 - Widget: "On the map" listed M2.5+ earthquakes beside a map drawing M4.5+, because the widget had its own
   earthquake feed. On the map now follows the wallpaper's feed (the map says which through layers.json); the
