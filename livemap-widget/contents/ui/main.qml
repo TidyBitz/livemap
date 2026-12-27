@@ -905,6 +905,21 @@ PlasmoidItem {
                                 PC3.Label { text: "now"; font.pointSize: root.smallPt * 0.9; opacity: 0.4 }
                                 Item { Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6 + Kirigami.Units.smallSpacing }
                             }
+                            RowLayout {                                             // the legend: four swatches, what the colours mean
+                                Layout.fillWidth: true
+                                spacing: Kirigami.Units.smallSpacing
+                                Repeater {
+                                    model: [{ c: "#ff3b30", o: true, t: "raised or renewed in 15 min" }, { c: "#c8403a", o: false, t: "on, raised within " + Math.round(hours) + " h" },
+                                            { c: "#9a6a2a", o: false, t: "on for over 6 h" }, { c: Qt.rgba(0.78, 0.25, 0.23, 0.45), o: false, t: "cleared" }]
+                                    RowLayout {
+                                        required property var modelData
+                                        spacing: 3
+                                        Rectangle { width: 14; height: 7; radius: 2; color: modelData.c; border.width: modelData.o ? 1 : 0; border.color: Qt.rgba(1, 0.4, 0.35, 0.9) }
+                                        PC3.Label { text: modelData.t; font.pointSize: root.smallPt * 0.9; opacity: 0.55 }
+                                    }
+                                }
+                                Item { Layout.fillWidth: true }
+                            }
                             PC3.Label {                                             // the readout, or the strip's own summary when the pointer is away
                                 Layout.fillWidth: true; Layout.preferredWidth: 1    // (a wrapping label must not widen the column with its full text)
                                 readonly property int underNow: (strip.rows || []).filter(function (r) { return r.active }).length
