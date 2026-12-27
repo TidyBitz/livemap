@@ -14,7 +14,9 @@ release notes written at the time; their dates are the day the version was hande
   same FAA list the launch zones already read; US airspace only. The widget lists them under Flight restrictions
   with a chart of the restricted airspace over the roads, towns and airports around it (airports by code, from
   Natural Earth's airports file, now part of the border download) and the altitude band in the facts. General
-  NOTAMs need the FAA's registered key, so they are not here.
+  NOTAMs need the FAA's registered key, so they are not here. A ceiling given as a flight level reads "FL200 (20,000 ft)"; a bubble whose chart
+  is not drawn yet says so (six are drawn per refresh); Natural Earth's aggregation label points ("GUM-00 (GUAM
+  AGGREGATION)") are not state names.
 - Widget: a small bundled picture (the satellite drawings are 384 px wide) is shown at its own size, centred,
   instead of being stretched to the bubble's width - at the larger text sizes the bubble had grown past the
   drawings, which came out soft; photographs and charts still fill the width.

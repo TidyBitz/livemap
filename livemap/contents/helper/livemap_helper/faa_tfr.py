@@ -23,6 +23,17 @@ TYPE_WORDS = {"SECURITY": "Security", "VIP": "VIP movement", "HAZARDS": "Hazard"
 TFRS = DATA / "tfr-zones.json"
 
 
+def _alt_words(value, uom):
+    """An altitude as the FAA gives it, in plain words: "17999 ft", or a flight level as "FL200 (20,000 ft)"."""
+    v, u = str(value or "").strip(), str(uom or "").strip().upper()
+    if u == "FL":
+        try:
+            return "FL%03d (%s ft)" % (int(float(v)), format(int(float(v)) * 100, ","))
+        except ValueError:
+            return "FL" + v
+    return ("%s %s" % (v, u.lower())).strip()
+
+
 def _coord(text):
     m = re.match(r"\s*(\d+(?:\.\d+)?)\s*([NSEW])\s*$", text or "")
     if not m:
@@ -63,8 +74,8 @@ def parse_detail(xml_text, notam_id, description="", tfr_type=""):
             uom = grp.findtext(".//uomDistVerUpper") or ""
             lower = grp.findtext(".//valDistVerLower") or ""
             code_l = (grp.findtext(".//codeDistVerLower") or "").upper()
-            floor_words = "surface" if (not lower or lower in ("0", "0.0") or code_l == "SFC") else "%s %s" % (lower, (grp.findtext(".//uomDistVerLower") or uom).lower())
-            ceiling = ("%s %s" % (upper, uom.lower())).strip() if upper else ""
+            floor_words = "surface" if (not lower or lower in ("0", "0.0") or code_l == "SFC") else _alt_words(lower, grp.findtext(".//uomDistVerLower") or uom)
+            ceiling = _alt_words(upper, uom) if upper else ""
             areas.append({"label": chr(65 + i), "name": ("to %s" % ceiling) if ceiling else "", "ring": ring, "windows": [[int(start), int(end)]],
                           "altitude": ("%s to %s" % (floor_words, ceiling)) if ceiling else ""})
     if not areas:

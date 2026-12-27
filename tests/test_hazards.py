@@ -40,6 +40,9 @@ def test_faa_detail_of_another_type_is_a_flight_restriction():
     assert z["name"] == "Washington, DC" and z["region"] == "Washington" and z["state"] == "DC" and z["notam"] == "6/5945"
     assert z["areas"][0]["altitude"] == "surface to 18000 ft" and z["url"].endswith("detail_6_5945")
     assert z["first"] == 1798421400 and z["last"] == 1798440300 and z["lat"] == round((32.1 + 34.6 + 34.3) / 3, 3)
+    fl = FAA_XML.replace("SPACE OPERATIONS", "SECURITY").replace("<valDistVerUpper>18000</valDistVerUpper><uomDistVerUpper>FT</uomDistVerUpper>",
+                                                                "<valDistVerUpper>200</valDistVerUpper><uomDistVerUpper>FL</uomDistVerUpper>")
+    assert faa_tfr.parse_detail(fl, "6/1", "Andersen AFB, GU", "SECURITY")["areas"][0]["altitude"] == "surface to FL200 (20,000 ft)"
     # the same document with the space-operations type is still a launch zone, not a restriction
     assert faa_tfr.parse_detail(FAA_XML, "6/5945", "Vandenberg SFB, CA", "SPACE OPERATIONS")["kind"] == "launch"
 

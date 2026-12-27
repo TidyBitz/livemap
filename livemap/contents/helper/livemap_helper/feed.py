@@ -957,7 +957,8 @@ def cmd_feed(args):
                           "url": z.get("url") or "https://tfr.faa.gov/", "lat": z.get("lat"), "lon": z.get("lon"),
                           "level": 2 if live and z.get("raw_type") in ("SECURITY", "VIP", "HAZARDS") else 1, "future": not live,
                           "key": "tfr:%s" % (z.get("notam") or z.get("id")), **facts_for("tfr", z, None), "image": pic,
-                          "picture_note": "The restricted airspace over the roads, towns and airports around it" if pic else ""})
+                          "picture_note": "The restricted airspace over the roads, towns and airports around it" if pic
+                                          else "Chart on its way: the helper draws six per refresh"})
     except Exception as e:
         problems.append("flight restrictions: %s" % e)
     # satellites

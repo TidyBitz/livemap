@@ -10,13 +10,14 @@ import hashlib
 import json
 import math
 import os
+import re
 import time
 
 from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 7                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 8                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -113,7 +114,7 @@ def _detail():
     try:
         for feat in json.loads((BORDERS / "ne_10m_admin_1_label_points.geojson").read_text(encoding="utf-8")).get("features", []):
             pr, g = feat.get("properties") or {}, feat.get("geometry") or {}
-            if g.get("type") == "Point" and pr.get("name"):
+            if g.get("type") == "Point" and pr.get("name") and "(" not in pr["name"] and not re.match(r"^[A-Z]{2,3}-\d", pr["name"]):   # not "GUM-00 (GUAM AGGREGATION)"
                 out["state_names"].append((float(g["coordinates"][1]), float(g["coordinates"][0]), str(pr["name"])))
     except (OSError, ValueError):
         pass
