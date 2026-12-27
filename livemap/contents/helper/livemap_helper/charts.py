@@ -248,6 +248,13 @@ RADAR_ZOOM = 5
 _RIVERS = None
 
 
+def pairs(ring):
+    """A ring as [(lon, lat), ...] whether it came flat ([lon, lat, lon, lat, ...], the wallpaper's format) or as pairs."""
+    if ring and not isinstance(ring[0], (list, tuple)):
+        return [(float(ring[i]), float(ring[i + 1])) for i in range(0, len(ring) - 1, 2)]
+    return [(float(p[0]), float(p[1])) for p in ring]
+
+
 def _rivers():
     """Natural Earth's rivers and lakes (the border download), as (name, [(lon, lat)...]) lines and lake rings."""
     global _RIVERS
@@ -328,7 +335,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
         return None, ""
     lat0, lon0 = float(it["lat"]), float(it["lon"])
     k = TEXT_SCALE[max(0, min(3, int(text)))]
-    rings = [r for r in (it.get("area") or []) if len(r) >= 3]
+    rings = [r for r in (pairs(r) for r in (it.get("area") or [])) if len(r) >= 3]
     near = [(float(n["lat"]), float(n["lon"]), str(n.get("alert") or "green")) for n in neighbours
             if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < FLOOD_SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < FLOOD_SPAN_LON]
     key = hashlib.sha1(json.dumps([it.get("id") or it.get("key"), it.get("alert"), len(rings), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]

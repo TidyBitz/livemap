@@ -98,6 +98,14 @@ def test_flood_chart_draws_the_area_and_lists_the_neighbour(land, monkeypatch):
     assert moved != path                                              # a radar frame is part of the key
 
 
+def test_flood_chart_takes_the_wallpapers_flat_rings(land):
+    flat = [[55.0, 25.5, 56.5, 25.4, 57.0, 26.2, 55.5, 26.4, 55.0, 25.5]]         # floods.py stores rings flat
+    it = {"id": "nws:1", "lat": 25.9, "lon": 56.0, "alert": "orange", "area": flat}
+    path, _ = charts.flood_chart(it, [it], None)
+    assert path and path.exists()
+    assert charts.pairs(flat[0]) == charts.pairs([(55.0, 25.5), (56.5, 25.4), (57.0, 26.2), (55.5, 26.4), (55.0, 25.5)])
+
+
 def test_flood_chart_survives_a_failing_radar(land, monkeypatch):
     from livemap_helper import radar
     monkeypatch.setattr(radar, "read_index", lambda now=None: {"host": "https://x", "radar": {"past": []}})

@@ -492,7 +492,7 @@ def flood_picture(it, all_floods, now):
             frame = None                                          # no radar: the chart without it
         path, note = flood_chart(it, all_floods, frame)
     except Exception as e:
-        return {"picture_note": "no chart: %s" % str(e)[:80]}
+        return {"chart_problem": "flood chart: %s" % str(e)[:80]}   # collected into the feed's problems by the caller
     if not path:
         return {}
     where = "the affected area" if it.get("area") else "the place"
@@ -772,7 +772,12 @@ def cmd_feed(args):
         for ev, src in flood_items:
             if ev is None or ev.get("image"):
                 continue
-            ev.update(flood_picture(src, all_floods, now))
+            pic = flood_picture(src, all_floods, now)
+            if pic.get("chart_problem"):
+                if pic["chart_problem"] not in problems:
+                    problems.append(pic["chart_problem"])
+                pic = {}
+            ev.update(pic)
             if placed(src):
                 lat0, lon0 = float(src["lat"]), float(src["lon"])
                 within = [n for n in all_floods if n is not src and placed(n)
