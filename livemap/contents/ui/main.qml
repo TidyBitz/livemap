@@ -761,6 +761,7 @@ WallpaperItem {
                 item.cfg = root.cfg;
                 item.fps = Qt.binding(function () { return root.fps }); item.clock = Qt.binding(function () { return root.clock });
                 item.slow = Qt.binding(function () { return root.saving === 1 });
+                item.focusKey = Qt.binding(function () { return focusLoader.item ? focusLoader.item.focusKey : "" });
                 item.helper = String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "");
             }
             onStatusChanged: if (status === Loader.Error) console.warn("livemap: flight restrictions layer failed to load")
@@ -821,6 +822,7 @@ WallpaperItem {
 
         // -- the event the widget's list points at, ringed over everything (FocusLayer.qml, focus.ini) ----
         Loader {
+            id: focusLoader
             anchors.fill: parent
             z: 3
             active: cfg.FocusFromWidget !== false

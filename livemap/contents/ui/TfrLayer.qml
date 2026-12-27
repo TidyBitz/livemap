@@ -23,6 +23,7 @@ Item {
     readonly property color labelColor: cfg && !cfg.TfrTextFollows ? cfg.TfrTextColor : ink
     readonly property string types: cfg ? cfg.TfrTypes : "security,vip,hazard,airshow,drone,special"   // the kinds shown
     readonly property int standing: cfg ? cfg.TfrStanding : 0            // 0 all, 1 not the standing ones (over 30 days), 2 only issued this week
+    property string focusKey: ""                                          // the widget's hovered event: its boxes are drawn even before their hour
     readonly property real lead: 3600                                     // a box appears an hour before its window
     readonly property string hint: note
     property string note: ""
@@ -62,12 +63,15 @@ Item {
         var out = [], on = types.split(",");
         for (var i = 0; i < zones.length; i++) {
             var z = zones[i];
-            if (on.indexOf(typeKey(z)) < 0) continue;
-            if (standing === 1 && (z.last - z.first) > 30 * 86400) continue;
-            if (standing === 2 && (z.issued || 0) < now - 7 * 86400) continue;
+            var focused = focusKey !== "" && focusKey === "tfr:" + z.notam;
+            if (!focused) {
+                if (on.indexOf(typeKey(z)) < 0) continue;
+                if (standing === 1 && (z.last - z.first) > 30 * 86400) continue;
+                if (standing === 2 && (z.issued || 0) < now - 7 * 86400) continue;
+            }
             for (var j = 0; j < (z.areas || []).length; j++) {
                 var a = z.areas[j], w = zoneWindow(a);
-                if (!w || w[0] - now > lead) continue;
+                if (!w || (w[0] - now > lead && !focused)) continue;
                 var live = w[0] <= now && now <= w[1];
                 var brief = z.type + " \u00b7 " + (z.region || z.name) + " \u00b7 " + (live ? "until " + Geo.clockText(w[1]) : "in " + Geo.spanText((w[0] - now) / 3600));
                 var full = z.type + " \u00b7 " + z.name + (a.altitude ? " \u00b7 " + a.altitude : "") + " \u00b7 " + (live ? "in force until " + Geo.clockText(w[1]) : "from " + Geo.clockText(w[0])) + " \u00b7 FDC " + z.notam;

@@ -32,6 +32,7 @@ Item {
 
     property var target: ({})                     // the file's content (not "focus": that is Item's own, final)
     readonly property bool open: !!target.open && (Date.now() / 1000 - (target.at || 0)) < 120
+    readonly property string focusKey: showing ? String(target.key || "") : ""   // the hovered event's key, for a layer that can show more of it (a restriction's boxes before their hour)
     readonly property bool showing: open && target.lat !== undefined && target.lat !== null && target.lon !== undefined && target.lon !== null
     readonly property string key: showing ? String(target.key || "") + ":" + target.lat + "," + target.lon : ""
     readonly property real px: (Number(target.lon) + 180) * sx
