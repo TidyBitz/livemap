@@ -147,7 +147,7 @@ WallpaperItem {
     readonly property string shownLayers: [cfg.ShowDayNight ? "daynight" : "", cfg.ShowClouds ? "clouds" : "", cfg.ShowBorders ? "countries" : "", cfg.ShowRivers ? "rivers" : "",
                                            cfg.ShowTimeZones ? "zones" : "", cfg.ShowPlates ? "plates" : "", cfg.ShowInfra ? "infra" : "",
                                            cfg.ShowQuakes ? "quakes" : "", cfg.ShowVolcanoes ? "volcanoes" : "", cfg.ShowStorms ? "storms" : "",
-                                           cfg.ShowFires ? "fires" : "", cfg.ShowFloods ? "floods" : "", cfg.ShowTsunami ? "tsunami" : "", cfg.ShowAirAlerts ? "alerts" : "", cfg.ShowMaritime ? "maritime" : "", cfg.ShowLaunches ? "launches" : "", cfg.ShowSats ? "sats" : "",
+                                           cfg.ShowFires ? "fires" : "", cfg.ShowFloods ? "floods" : "", cfg.ShowTsunami ? "tsunami" : "", cfg.ShowAirAlerts ? "alerts" : "", cfg.ShowMaritime ? "maritime" : "", cfg.ShowLaunches ? "launches" : "", cfg.ShowTfr ? "tfr" : "", cfg.ShowSats ? "sats" : "",
                                            cfg.ShowNetwork ? "network" : ""].filter(function (l) { return l !== ""; }).join(",")
     readonly property int guardLevel: powerLoader.item ? powerLoader.item.guardLevel : 0
     readonly property var mode: powerLoader.item ? powerLoader.item.mode : ({})
@@ -751,6 +751,20 @@ WallpaperItem {
             onStatusChanged: if (status === Loader.Error) console.warn("livemap: tsunami layer failed to load")
         }
         Loader {
+            id: tfrLoader
+            opacity: cfg.TfrOpacity / 100
+            anchors.fill: parent
+            active: cfg.ShowTfr && root.saving < 2 && !root.hidden("tfr")
+            source: "TfrLayer.qml"
+            onLoaded: {
+                item.cfg = root.cfg;
+                item.fps = Qt.binding(function () { return root.fps }); item.clock = Qt.binding(function () { return root.clock });
+                item.slow = Qt.binding(function () { return root.saving === 1 });
+                item.helper = String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "");
+            }
+            onStatusChanged: if (status === Loader.Error) console.warn("livemap: flight restrictions layer failed to load")
+        }
+        Loader {
             id: maritimeLoader
             opacity: cfg.MaritimeLayerOpacity / 100
             anchors.fill: parent
@@ -837,6 +851,7 @@ WallpaperItem {
             shifts: satLoader.item ? satLoader.item.labelShifts : ({})
             launchSpecs: launchLoader.item ? launchLoader.item.labelSpecs : []
             zoneSpecs: launchLoader.item ? launchLoader.item.zoneSpecs : []
+            tfrSpecs: tfrLoader.item ? tfrLoader.item.labelSpecs : []
             quakeSpecs: quakeLoader.item ? quakeLoader.item.labelSpecs : []
             volcanoSpecs: volcanoLoader.item ? volcanoLoader.item.labelSpecs : []
             infraSpecs: infraLoader.item ? infraLoader.item.labelSpecs : []
@@ -866,6 +881,7 @@ WallpaperItem {
             maritimeLoader.item && maritimeLoader.item.hint !== "" ? maritimeLoader.item.hint : "",
             satLoader.item && satLoader.item.hint !== "" ? satLoader.item.hint : "",
             launchLoader.item && launchLoader.item.hint !== "" ? launchLoader.item.hint : "",
+            tfrLoader.item && tfrLoader.item.hint !== "" ? tfrLoader.item.hint : "",
             volcanoLoader.item && volcanoLoader.item.hint !== "" ? volcanoLoader.item.hint : "",
             quakeLoader.item && quakeLoader.item.hint !== "" ? quakeLoader.item.hint : "",
             netLoader.item && netLoader.item.hint !== "" ? "Network: " + netLoader.item.hint : "",

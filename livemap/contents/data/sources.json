@@ -119,6 +119,10 @@
       "name": "Launch & reentry hazard zones"
     },
     {
+      "id": "tfr",
+      "name": "Flight restrictions"
+    },
+    {
       "id": "sat",
       "name": "Satellites"
     },
@@ -619,6 +623,23 @@
       "attribution": "Federal Aviation Administration",
       "url": "https://tfr.faa.gov/",
       "status": "Hazard zones, FAA flight restrictions"
+    },
+    {
+      "id": "faa-tfr-all",
+      "name": "FAA, temporary flight restrictions (security, VIP, hazards, air shows, drone bans)",
+      "hazard": "tfr",
+      "regions": [
+        "na"
+      ],
+      "gives": "every TFR in force or ahead but the space operations, as polygons with UTC start and end, the altitude band, the NOTAM text",
+      "lead": "days",
+      "cadence": "hourly",
+      "official": true,
+      "licence": "US government work, public domain",
+      "attribution": "Federal Aviation Administration",
+      "url": "https://tfr.faa.gov/",
+      "status": "Flight restrictions (FAA TFRs)",
+      "notes": "US airspace only (the FAA's list; Guam, Puerto Rico and the Virgin Islands included). Same list and detail documents as the launch hazard zones, so the two layers share one download."
     },
     {
       "id": "nga-navwarn",

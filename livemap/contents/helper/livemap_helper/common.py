@@ -54,6 +54,7 @@ NE_FILES = ["ne_110m_coastline", "ne_110m_admin_0_boundary_lines_land", "ne_110m
             "ne_10m_admin_1_label_points",                              # state and province names (label points with a rank)
             "ne_110m_rivers_lake_centerlines", "ne_50m_rivers_lake_centerlines",   # major rivers
             "ne_10m_rivers_lake_centerlines",                           # every named river, for the widget's close-in charts (7 MB)
+            "ne_10m_airports",                                          # airports with their codes, for the flight restriction charts (1.2 MB)
             "ne_110m_lakes", "ne_50m_lakes", "ne_50m_geography_marine_polys"]       # lakes; oceans, seas, gulfs and bays (names)
 
 
@@ -443,7 +444,7 @@ MODE = DATA / "mode.json"          # written by the companion widget: {"pause": 
 LAYERS = DATA / "layers.json"
 
 
-LAYER_NAMES = ("quakes", "volcanoes", "storms", "fires", "floods", "tsunami", "alerts", "maritime", "launches", "sats", "network",
+LAYER_NAMES = ("quakes", "volcanoes", "storms", "fires", "floods", "tsunami", "alerts", "maritime", "launches", "tfr", "sats", "network",
                "daynight", "clouds", "countries", "rivers", "zones", "plates", "infra")   # the map's own layers, for the widget's chips
 
 

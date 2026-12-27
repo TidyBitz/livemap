@@ -134,6 +134,7 @@ each wallpaper scales to its own screen, so the same mark can differ in size bet
 | Rain radar | RainViewer's composite of the national weather radars (no key, attribution), nine tiles per frame composed by the helper | every 10 min while the pop-up is open |
 | Live tab | each YouTube channel's /live page, read by the helper for the broadcast on now | every 10 min |
 | Launches | The Space Devs, Launch Library 2; hazard zones from the US Coast Guard's notices (off by default) | hourly |
+| Flight restrictions (off by default) | the FAA's temporary flight restrictions of every kind but space operations: security, VIP, hazards, air shows, drone bans; US airspace only, no key | hourly |
 | Network (off by default) | this machine's sockets, DB-IP Lite geolocation, all local | every 10 s |
 
 How the project is kept alive - the daily probe, the fix routine, where every parser lives - is in [docs/MAINTAINING.md](MAINTAINING.md). What covers where, and how fast, is in [docs/COVERAGE.md](COVERAGE.md) (also on the Status page, with a

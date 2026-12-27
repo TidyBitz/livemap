@@ -584,6 +584,139 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     return out, note_radar
 
 
+# ---- flight restrictions --------------------------------------------------------------------------------------
+
+TFR_TONE = (199, 125, 255)                                          # #c77dff: the layer's default colour
+AIRPORT = (255, 220, 120)
+_AIRPORTS = None
+
+
+def _airports():
+    """Natural Earth's airports (ne_10m_airports, the border download): [(lat, lon, code, name, rank)], rank 2 the biggest."""
+    global _AIRPORTS
+    if _AIRPORTS is not None:
+        return _AIRPORTS
+    out = []
+    try:
+        for feat in json.loads((BORDERS / "ne_10m_airports.geojson").read_text(encoding="utf-8")).get("features", []):
+            g, pr = feat.get("geometry") or {}, feat.get("properties") or {}
+            if g.get("type") != "Point" or not pr.get("iata_code"):
+                continue
+            lon, lat = g["coordinates"][:2]
+            out.append((float(lat), float(lon), str(pr["iata_code"]), str(pr.get("name") or ""), int(pr.get("scalerank") or 9)))
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    _AIRPORTS = out
+    return out
+
+
+def tfr_span(it):
+    """The chart's width in degrees: two and a half times the restriction's extent, between 0.6° (a stadium's
+    3-mile ring still shows as a ring) and 7° (a wildfire's airspace or a state-wide closure)."""
+    pts = [p for a in (it.get("areas") or []) for p in (a.get("ring") or [])]
+    if not pts:
+        return 1.6
+    lon0 = float(it["lon"])
+    lons = [((p[1] - lon0 + 180) % 360 - 180) for p in pts]
+    lats = [p[0] for p in pts]
+    extent = max(max(lons) - min(lons), (max(lats) - min(lats)) / 0.6, 0.1)
+    return max(0.6, min(7.0, 2.5 * extent))
+
+
+def tfr_chart(it, now=None, text=2, budget=None):
+    """The restriction's airspace over the roads, towns and airports around it: every area's polygon in the layer's
+    colour (full while in force, fainter before), the airports in view marked by their codes. Returns the png path
+    or None. Cached until the record, its state or the drawing changes; `budget` is a one-item list of how many new
+    charts this run may still draw (a cached one is free), so the feed never spends its whole time here."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    land = _land()
+    if not land or not placed(it):
+        return None
+    now = now or time.time()
+    lat0, lon0 = float(it["lat"]), float(it["lon"])
+    k = TEXT_SCALE[max(0, min(3, int(text)))]
+    areas = [a for a in (it.get("areas") or []) if len(a.get("ring") or []) >= 3]
+    live = any(w[0] <= now <= w[1] for a in areas for w in (a.get("windows") or []))
+    span_lon = tfr_span(it)
+    span_lat = span_lon * 0.6
+    key = hashlib.sha1(json.dumps([CHART_V, it.get("id"), it.get("first"), it.get("last"), [a["ring"] for a in areas], live, k], sort_keys=True).encode()).hexdigest()[:12]
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    out = PICTURES / ("tfr-%s.png" % key)
+    if out.exists():
+        return out
+    if budget is not None:
+        if budget[0] <= 0:
+            return None
+        budget[0] -= 1
+    img, d, xy = _base(lat0, lon0, span_lon, span_lat, k, land)
+    lines, lakes = _rivers()
+    inside = lambda lon, lat: abs(lat - lat0) < span_lat and abs((lon - lon0 + 180) % 360 - 180) < span_lon   # noqa: E731
+    for ring in lakes:
+        if any(inside(p[0], p[1]) for p in ring[::max(1, len(ring) // 50)]):
+            pts = [xy(p[1], p[0]) for p in ring]
+            if len(pts) >= 3:
+                d.polygon(pts, fill=LAKE, outline=RIVER)
+    for _name, part in lines:
+        if any(inside(p[0], p[1]) for p in part[::max(1, len(part) // 50)]):
+            d.line([xy(p[1], p[0]) for p in part], fill=RIVER, width=1)
+    # the airports in view: a small diamond and the code (the busiest first when they crowd)
+    small = _font(round(12 * k))
+    tiny = _font(round(10 * k))
+    taken = []
+    for lat, lon, code, _name, rank in sorted(_airports(), key=lambda a: a[4]):
+        if not inside(lon, lat):
+            continue
+        x, y = xy(lat, lon)
+        if any(abs(x - tx) < 34 * k and abs(y - ty) < 14 * k for tx, ty in taken):
+            continue
+        taken.append((x, y))
+        d.polygon([(x, y - 5), (x + 5, y), (x, y + 5), (x - 5, y)], fill=AIRPORT, outline=(40, 30, 10))
+        d.text((x + 7, y), code, fill=AIRPORT, font=tiny, anchor="lm")
+        if len(taken) >= 40:
+            break
+    # the restricted airspace: filled and outlined, the label letter when there is more than one area
+    fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fill_layer)
+    for a in areas:
+        pts = [xy(p[0], p[1]) for p in a["ring"]]
+        fd.polygon(pts, fill=TFR_TONE + (70 if live else 40,), outline=TFR_TONE + (240 if live else 150,))
+    img.paste(fill_layer, (0, 0), fill_layer)
+    d = ImageDraw.Draw(img)
+    if len(areas) > 1:
+        for a in areas:
+            cx = sum(xy(p[0], p[1])[0] for p in a["ring"]) / len(a["ring"])
+            cy = sum(xy(p[0], p[1])[1] for p in a["ring"]) / len(a["ring"])
+            d.text((cx, cy), a.get("label") or "", fill=INK, font=small, anchor="mm")
+    # the scale bar and the key
+    bar_km = 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20 if span_lon >= 1 else 10
+    bar = bar_km / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
+    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "%d km" % bar_km, fill=INK, font=small)
+    x = W - 16
+    entries = [(AIRPORT, "airports", "diamond"), (TFR_TONE, "restricted airspace" + ("" if live else " (not yet in force)"), "box")]
+    for colour, word, shape in entries:
+        tw = d.textlength(word, font=small)
+        x -= tw
+        d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
+        x -= 14
+        if shape == "box":
+            d.rectangle([x - 6, H - 27, x + 4, H - 17], fill=colour)
+        else:
+            d.polygon([(x - 1, H - 27), (x + 4, H - 22), (x - 1, H - 17), (x - 6, H - 22)], fill=colour)
+        x -= 16
+    alt = next((a.get("altitude") for a in areas if a.get("altitude")), "")
+    if alt:
+        d.text((W - 16, H - 42), alt[0].upper() + alt[1:], fill=INK, font=small, anchor="rm")
+    tmp = out.with_name(out.name + ".%d.part" % os.getpid())
+    img.save(tmp, "PNG")
+    os.replace(tmp, out)
+    _prune("tfr-")
+    return out
+
+
 # ---- air raid alerts --------------------------------------------------------------------------------------------
 
 ALERT_ON, ALERT_CLEAR = (200, 64, 58), (96, 104, 118)

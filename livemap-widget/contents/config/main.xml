@@ -15,6 +15,7 @@
     <entry name="ShowAlerts" type="Bool"><default>true</default></entry>
     <entry name="ShowMaritime" type="Bool"><default>true</default></entry>
     <entry name="ShowLaunches" type="Bool"><default>true</default></entry>
+    <entry name="ShowTfr" type="Bool"><default>true</default></entry>
     <entry name="ShowSats" type="Bool"><default>true</default></entry>
     <entry name="FollowMap" type="Bool"><default>true</default></entry>
     <entry name="Grouped" type="Bool"><default>true</default></entry>

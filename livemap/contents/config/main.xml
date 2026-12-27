@@ -196,6 +196,21 @@
     <entry name="LaunchZoneLabelSpacing" type="Int"><default>100</default></entry>
     <entry name="LaunchZoneLabelOpacity" type="Int"><default>100</default></entry>
     <entry name="LaunchZoneLabelHalo" type="Int"><default>100</default></entry>
+    <!-- Flight restrictions: the FAA's TFRs of every kind but space operations (those are the launch zones) -->
+    <entry name="ShowTfr" type="Bool"><default>false</default></entry>
+    <entry name="TfrOpacity" type="Int"><default>100</default></entry>
+    <entry name="TfrColor" type="Color"><default>#c77dff</default></entry>
+    <entry name="TfrTypes" type="String"><default>security,vip,hazard,airshow,drone,special</default></entry>   <!-- the kinds shown, comma-separated -->
+    <entry name="TfrLabels" type="Int"><default>1</default></entry>        <!-- 0 none, 1 short, 2 full -->
+    <entry name="TfrLabelSize" type="Int"><default>7</default></entry>
+    <entry name="TfrLabelPlate" type="Bool"><default>true</default></entry>
+    <entry name="TfrTextFollows" type="Bool"><default>true</default></entry>
+    <entry name="TfrTextColor" type="Color"><default>#ffffff</default></entry>
+    <entry name="TfrLabelBold" type="Bool"><default>false</default></entry>
+    <entry name="TfrLabelCaps" type="Bool"><default>false</default></entry>
+    <entry name="TfrLabelSpacing" type="Int"><default>100</default></entry>
+    <entry name="TfrLabelOpacity" type="Int"><default>100</default></entry>
+    <entry name="TfrLabelHalo" type="Int"><default>100</default></entry>
     <entry name="LaunchPictureSize" type="Int"><default>18</default></entry>
     <entry name="NameHalo" type="Int"><default>100</default></entry>
     <entry name="NameBold" type="Bool"><default>false</default></entry>

@@ -637,6 +637,20 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Outcome" if it.get("past") else "Status", it.get("status_name") or it.get("status") or ""],
                 ["Webcast", "live now" if it.get("webcast_live") else ""]]
         image = it.get("image") or ""
+    elif kind == "tfr":
+        areas = it.get("areas") or []
+        alts = []
+        for a in areas:
+            if a.get("altitude") and a["altitude"] not in alts:
+                alts.append(a["altitude"])
+        rows = [["Type", it.get("type") or ""],
+                ["Place", ", ".join(x for x in (it.get("region"), it.get("state")) if x)],
+                ["Altitude", "; ".join(a[0].upper() + a[1:] for a in alts)],
+                ["Areas", "%d (%s)" % (len(areas), ", ".join(a.get("label") or "?" for a in areas)) if len(areas) > 1 else ""],
+                _at("From", it.get("first")),
+                _at("Until", it.get("last")),
+                ["NOTAM", "FDC %s \u00b7 FAA" % it["notam"] if it.get("notam") else ""],
+                ["Text", it.get("text") or ""]]
     return {"facts": [row for row in rows if row[1]], "image": image}
 
 
@@ -915,6 +929,37 @@ def cmd_feed(args):
                               "key": "launch:%s" % L["id"], **facts_for("launch", L, {"zones": zone_rows})})
     except Exception as e:
         problems.append("launches: %s" % e)
+    # flight restrictions (the wallpaper's hourly FAA list; nothing fetched here, charts drawn a few per run)
+    try:
+        from .charts import tfr_chart
+        from .faa_tfr import TFRS
+        try:
+            tfrs = json.loads(TFRS.read_text(encoding="utf-8")).get("zones", [])
+        except (OSError, ValueError):
+            tfrs = []
+        budget = [6]                                               # six new charts a run; the rest next time
+        for z in sorted(tfrs, key=lambda z: -(z.get("issued") or 0)):
+            if not (z.get("last") or 0) >= now - 3600 or (z.get("first") or 0) > now + 7 * 86400:
+                continue                                           # over for an hour, or more than a week off
+            live = (z.get("first") or 0) <= now <= (z.get("last") or 0)
+            pic = ""
+            try:
+                path = tfr_chart(z, now, budget=budget)
+                if path:
+                    pic = "file://" + str(path)
+            except Exception as e:
+                msg = "tfr chart: %s" % str(e)[:80]
+                if msg not in problems:
+                    problems.append(msg)
+            items.append({"kind": "tfr", "when": z.get("issued") or z.get("first") or now,
+                          "title": "%s \u00b7 %s" % (z.get("type") or "Flight restriction", z.get("name") or z.get("region") or ""),
+                          "detail": ("in force \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(z.get("first") or now))) + "until %s \u00b7 FAA" % time.strftime("%a %H:%M", time.localtime(z.get("last") or now)),
+                          "url": z.get("url") or "https://tfr.faa.gov/", "lat": z.get("lat"), "lon": z.get("lon"),
+                          "level": 2 if live and z.get("raw_type") in ("SECURITY", "VIP", "HAZARDS") else 1, "future": not live,
+                          "key": "tfr:%s" % (z.get("notam") or z.get("id")), **facts_for("tfr", z, None), "image": pic,
+                          "picture_note": "The restricted airspace over the roads, towns and airports around it" if pic else ""})
+    except Exception as e:
+        problems.append("flight restrictions: %s" % e)
     # satellites
     try:
         try:
@@ -1017,7 +1062,7 @@ def history_mark():
 # source was reached (the kind's newest cache) or never answered (no cache at all)
 KIND_CACHES = {"quake": ["quakes-*.json"], "storm": ["last-storms.json"], "volcano": ["last-volcanoes.json"], "fire": ["last-fires.json", "hotspots.csv", "last-nifc.json", "last-cwfis.json", "last-effis.json"],
                "flood": ["last-floods.json", "last-nws-floods.json"], "tsunami": ["last-tsunami.json"], "alert": ["last-air-alerts.json"], "maritime": ["last-maritime.json"],
-               "launch": ["launches.json"], "sat": ["tle.json"]}
+               "launch": ["launches.json"], "tfr": ["tfr-zones.json"], "sat": ["tle.json"]}
 
 
 def data_ages(now):

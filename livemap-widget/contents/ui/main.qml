@@ -60,9 +60,9 @@ PlasmoidItem {
     property real lastSeen: 0                     // newest event time the user has looked at
     readonly property string feedName: Plasmoid.configuration.QuakeFeed || "4.5_day"
 
-    readonly property var kindIcon: ({ quake: "◎", storm: "☁", volcano: "△", fire: "♦", flood: "≋", tsunami: "〰", alert: "⚠", maritime: "⚓", launch: "↑", sat: "◆" })   // text fallbacks
+    readonly property var kindIcon: ({ quake: "◎", storm: "☁", volcano: "△", fire: "♦", flood: "≋", tsunami: "〰", alert: "⚠", maritime: "⚓", launch: "↑", tfr: "▲", sat: "◆" })   // text fallbacks
     function kindIconUrl(kind) { return kind === "fire" || kind === "sat" || kind === "maritime" ? Qt.resolvedUrl("../icons/" + kind + ".svg") : "" }   // icons/<kind>.svg, drawn as a mask; the rest keep their glyph
-    readonly property var kindName: ({ quake: "Earthquake", storm: "Storm", volcano: "Volcano", fire: "Wildfire", flood: "Flood", tsunami: "Tsunami", alert: "Air raid alert", maritime: "Maritime incident", launch: "Launch", sat: "Satellite" })
+    readonly property var kindName: ({ quake: "Earthquake", storm: "Storm", volcano: "Volcano", fire: "Wildfire", flood: "Flood", tsunami: "Tsunami", alert: "Air raid alert", maritime: "Maritime incident", launch: "Launch", tfr: "Flight restriction", sat: "Satellite" })
     // the Map controls chips: each live layer with the Status names of its sources (the same the wallpaper uses)
     readonly property var layerChips: [
         // the map's own layers first, then the live ones; `key` is the wallpaper setting a click writes (helper: widget --set)
@@ -82,6 +82,7 @@ PlasmoidItem {
         { layer: "maritime", key: "ShowMaritime", name: "Maritime incidents", sources: ["Maritime incidents (UKMTO)", "Maritime incidents (MDAT-GoG)", "Maritime incidents (ReCAAP)"] },
         { layer: "sats", key: "ShowSats", name: "Satellites", sources: ["Satellite elements (CelesTrak)"] },
         { layer: "launches", key: "ShowLaunches", name: "Launches", sources: ["Launches (The Space Devs)"] },
+        { layer: "tfr", key: "ShowTfr", name: "Flight restrictions", sources: ["Flight restrictions (FAA TFRs)"] },
         { layer: "network", key: "ShowNetwork", name: "Network", sources: ["Connections (ss)", "GeoIP database (DB-IP)"] } ]
     function layerHealth(layer) {                 // "", ok, warn or error: the worst of the layer's sources in the last status check
         var chip = layerChips.find(function (c) { return c.layer === layer; });
@@ -96,7 +97,7 @@ PlasmoidItem {
         if (bad > 0) return ok > 0 ? "warn" : "error";
         return warn > 0 ? "warn" : "ok";
     }
-    readonly property var layerOf: ({ quake: "quakes", storm: "storms", volcano: "volcanoes", fire: "fires", flood: "floods", tsunami: "tsunami", alert: "alerts", maritime: "maritime", launch: "launches", sat: "sats" })
+    readonly property var layerOf: ({ quake: "quakes", storm: "storms", volcano: "volcanoes", fire: "fires", flood: "floods", tsunami: "tsunami", alert: "alerts", maritime: "maritime", launch: "launches", tfr: "tfr", sat: "sats" })
     property int cloudLevel: -1                   // the wallpaper's cloud opacity setting (-1: not known yet)
     // a chip or the cloud slider writes the wallpaper's own setting (helper: widget --set); until the wallpaper has
     // reported the change back (a second or two) the chip shows what was asked, so a click answers at once
@@ -133,7 +134,7 @@ PlasmoidItem {
     function wanted(kind) {
         var c = Plasmoid.configuration;
         var own = kind === "quake" ? c.ShowQuakes : kind === "volcano" ? c.ShowVolcanoes : kind === "storm" ? c.ShowStorms
-                : kind === "fire" ? c.ShowFires : kind === "flood" ? c.ShowFloods : kind === "tsunami" ? c.ShowTsunami : kind === "alert" ? c.ShowAlerts : kind === "maritime" ? c.ShowMaritime : kind === "launch" ? c.ShowLaunches : kind === "sat" ? c.ShowSats : true;
+                : kind === "fire" ? c.ShowFires : kind === "flood" ? c.ShowFloods : kind === "tsunami" ? c.ShowTsunami : kind === "alert" ? c.ShowAlerts : kind === "maritime" ? c.ShowMaritime : kind === "launch" ? c.ShowLaunches : kind === "tfr" ? c.ShowTfr : kind === "sat" ? c.ShowSats : true;
         if (!own) return false;
         if (c.FollowMap && layers !== null && layerOf[kind]) return layers.indexOf(layerOf[kind]) >= 0;   // only what the map shows
         return true;
@@ -242,9 +243,9 @@ PlasmoidItem {
     })()
     // ---- groups: one collapsible block per kind, with a count and the one fact that matters ----------------
     readonly property bool grouped: Plasmoid.configuration.Grouped
-    readonly property var kindPlural: ({ tsunami: "Tsunami bulletins", alert: "Air raid alerts", maritime: "Maritime incidents", launch: "Launches", storm: "Storms", flood: "Floods", volcano: "Volcanoes", quake: "Earthquakes", fire: "Wildfires", sat: "Satellites" })
+    readonly property var kindPlural: ({ tsunami: "Tsunami bulletins", alert: "Air raid alerts", maritime: "Maritime incidents", launch: "Launches", tfr: "Flight restrictions", storm: "Storms", flood: "Floods", volcano: "Volcanoes", quake: "Earthquakes", fire: "Wildfires", sat: "Satellites" })
     property var closed: ({})                     // kinds folded away, by the user; the header stays
-    readonly property var kindList: ["tsunami", "alert", "maritime", "launch", "storm", "flood", "volcano", "quake", "fire", "sat"]
+    readonly property var kindList: ["tsunami", "alert", "maritime", "launch", "tfr", "storm", "flood", "volcano", "quake", "fire", "sat"]
     function toggleKind(k) { var c = Object.assign({}, closed); if (c[k]) delete c[k]; else c[k] = true; closed = c; }
     readonly property bool anyOpen: rows.some(function (r) { return r.head && r.open; })
     function toggleAll() {
@@ -257,12 +258,12 @@ PlasmoidItem {
         var src = range > 0 ? pastItems : items, out = {};
         for (var i = 0; i < src.length; i++) {
             var k = src[i].kind, c = Plasmoid.configuration;
-            var own = k === "quake" ? c.ShowQuakes : k === "volcano" ? c.ShowVolcanoes : k === "storm" ? c.ShowStorms : k === "fire" ? c.ShowFires : k === "flood" ? c.ShowFloods : k === "tsunami" ? c.ShowTsunami : k === "alert" ? c.ShowAlerts : k === "maritime" ? c.ShowMaritime : k === "launch" ? c.ShowLaunches : k === "sat" ? c.ShowSats : true;
+            var own = k === "quake" ? c.ShowQuakes : k === "volcano" ? c.ShowVolcanoes : k === "storm" ? c.ShowStorms : k === "fire" ? c.ShowFires : k === "flood" ? c.ShowFloods : k === "tsunami" ? c.ShowTsunami : k === "alert" ? c.ShowAlerts : k === "maritime" ? c.ShowMaritime : k === "launch" ? c.ShowLaunches : k === "tfr" ? c.ShowTfr : k === "sat" ? c.ShowSats : true;
             if (own && !wanted(k)) out[k] = (out[k] || 0) + 1;
         }
         return Object.keys(out).map(function (k) { return { kind: k, count: out[k] }; });
     })()
-    readonly property var problemWords: ({ quake: "quakes", storm: "storms", volcano: "volcano", fire: "fire", flood: "flood", tsunami: "tsunami", alert: "air alerts", maritime: "maritime", launch: "launch", sat: "sat" })
+    readonly property var problemWords: ({ quake: "quakes", storm: "storms", volcano: "volcano", fire: "fire", flood: "flood", tsunami: "tsunami", alert: "air alerts", maritime: "maritime", launch: "launch", tfr: "flight restrictions", sat: "sat" })
     function emptyFact(k) {
         var w = problemWords[k] || k, p = problems.find(function (t) { return String(t).toLowerCase().indexOf(w) === 0; });
         return p ? "source not answering" : (k === "flood" ? "none at the map's level" : "none right now");
@@ -272,11 +273,12 @@ PlasmoidItem {
     function kindProblem(k) { var w = problemWords[k] || k; return !!problems.find(function (t) { return String(t).toLowerCase().indexOf(w) === 0; }); }
     function kindStamp(k) { var m = ages[k]; return m === undefined ? "no data" : m < 1.5 ? "just now" : m < 90 ? Math.round(m) + " min ago" : (m / 60).toFixed(m < 600 ? 1 : 0) + " h ago"; }
     // what counts as stale depends on how often the source is read: orbits once a day, launches hourly, the rest minutes
-    readonly property var staleAfter: ({ sat: 36 * 60, launch: 3 * 60 })
+    readonly property var staleAfter: ({ sat: 36 * 60, launch: 3 * 60, tfr: 3 * 60 })
     function kindStale(k) { var m = ages[k]; return m === undefined || m > (staleAfter[k] || 60) || kindProblem(k); }
     function kindFact(k, list) {
         if (list.length === 0) return emptyFact(k);
         if (k === "launch") { var next = list.filter(function (it) { return it.future && it.when > nowSec; }).sort(function (a, b) { return a.when - b.when; })[0]; return next ? "next " + ago(next.when) : ""; }
+        if (k === "tfr") { var inForce = list.filter(function (it) { return !it.future; }).length; return inForce ? inForce + " in force" : "none in force yet"; }
         if (k === "quake") { var top = 0; for (var i = 0; i < list.length; i++) { var m = parseFloat(String(list[i].title).replace(/^M/, "")); if (m > top) top = m; } return top > 0 ? "strongest M" + top.toFixed(1) : ""; }
         if (k === "storm") { var live = list.filter(function (it) { return !/no longer tracked/.test(it.title); }).length; return live + " active"; }
         if (k === "fire") { var big = list.filter(function (it) { return (it.level || 0) >= 3; }).length, hot = list.filter(function (it) { return /^Fire hotspots/.test(it.title); }).length; return [big ? big + " over 10k ha" : "", hot ? hot + " hotspot clusters" : ""].filter(function (t) { return t !== ""; }).join(" · "); }
@@ -561,10 +563,15 @@ PlasmoidItem {
             Image {
                 id: picture
                 visible: bubbleBody.picture !== "" && status !== Image.Error
+                // A small bitmap (the package's satellite drawings are 384 px wide) is shown at its own size, centred,
+                // rather than stretched to a bubble that the Text size setting may have made wider than it; photographs
+                // and the helper's charts (720 px) fill the width as before.
+                readonly property bool small: status === Image.Ready && implicitWidth > 0 && implicitWidth < width * 0.85 && implicitWidth <= 400
                 Layout.fillWidth: true
-                Layout.preferredHeight: status === Image.Ready ? Math.round(width * implicitHeight / Math.max(1, implicitWidth)) : Kirigami.Units.gridUnit * 4
+                Layout.preferredHeight: status === Image.Ready ? (small ? implicitHeight : Math.round(width * implicitHeight / Math.max(1, implicitWidth))) : Kirigami.Units.gridUnit * 4
                 source: bubbleBody.picture
-                fillMode: Image.PreserveAspectFit
+                fillMode: small ? Image.Pad : Image.PreserveAspectFit
+                horizontalAlignment: Image.AlignHCenter; verticalAlignment: Image.AlignVCenter
                 asynchronous: true
                 cache: true
                 sourceSize.width: Kirigami.Units.gridUnit * 44

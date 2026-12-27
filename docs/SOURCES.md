@@ -480,6 +480,20 @@ the `FloodWarnSources` mask (2 MeteoAlarm, 4 Environment Canada, 8 Environment A
 - **Processing:** details read once and cached by NOTAM id (300 kept); one area per `TFRAreaGroup`; the place from
   the description stands as the name until the Coast Guard's notice for the same event is merged in.
 
+### Flight restrictions - FAA, temporary flight restrictions of every other kind
+- **What:** the same list and detail documents as above, every type but SPACE OPERATIONS: SECURITY (the Washington
+  and Camp David closures, stadium rings), VIP (presidential movements), HAZARDS (wildfire airspace, chemical
+  releases), AIR SHOWS/SPORTS, UAS PUBLIC GATHERING (drone bans), SPECIAL, and whatever else the list carries
+  (DISASTER, EMERGENCY). Public domain, no key. US airspace only, including Guam, Puerto Rico and the Virgin Islands.
+- **Format:** as above; the floor in `valDistVerLower` (`codeDistVerLower` SFC for the surface), the ceiling in
+  `valDistVerUpper` with `uomDistVerUpper`, so each area carries "surface to 17999 ft".
+- **Processing:** `tfrs` reads the list hourly and at most 40 new details per run, sharing the launch zones' detail
+  cache; a record per NOTAM with the type's plain words (`TYPE_WORDS`), the place and state from the description,
+  the centre of the first area, and the FAA's detail page as its link. General NOTAMs (base closures, military
+  airspace) are behind the FAA's NOTAM API, which needs a registered key, so they are not here.
+- **Chart:** the widget draws each one over the roads, towns and airports around it (`ne_10m_airports`, Natural
+  Earth: 893 airports with IATA codes, the busiest kept when they crowd), six new charts per feed run.
+
 ### Launch and reentry hazard zones - NGA, navigational warnings
 - **What:** NAVAREA IV (western North Atlantic) and XII (eastern Pacific) plus HYDROLANT and HYDROPAC: the open
   oceans, where a Starship splashdown or a non-US launch's drop zones show up. `msi.nga.mil/api/publications/

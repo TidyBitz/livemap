@@ -55,6 +55,7 @@ from .net import cmd_forget, cmd_net, cmd_where
 from .power import cmd_mode, cmd_power
 from .space import cmd_launches, cmd_sats
 from .spaceops import cmd_spaceops
+from .faa_tfr import cmd_tfrs
 from .hazards import cmd_hazards
 from .passes import cmd_passes
 from .status import cmd_status
@@ -177,6 +178,7 @@ def build_parser():
     sa.add_argument("--behind", type=int, default=15); sa.set_defaults(fn=cmd_sats)
     la = sub.add_parser("launches"); la.add_argument("--table", action="store_true"); la.add_argument("--stale", type=float, default=6)
     so = sub.add_parser("spaceops", help="launch and reentry hazard zones from the US Coast Guard's notices"); so.add_argument("--max-age", type=float, default=1)
+    tf = sub.add_parser("tfrs", help="FAA temporary flight restrictions (every kind but space operations), cached an hour"); tf.add_argument("--max-age", dest="max_age", type=float, default=1.0); tf.set_defaults(fn=cmd_tfrs)
     hz = sub.add_parser("hazards", help="launch and reentry hazard zones from every source, merged"); hz.add_argument("--max-age", type=float, default=1)
     la.set_defaults(fn=cmd_launches)
     so.set_defaults(fn=cmd_spaceops)
@@ -209,7 +211,7 @@ def build_parser():
 # poll. A daemon thread ends the process with a word on stdout when the time is up; it fires even while the main
 # thread is stuck inside C, which a signal handler would not. Long commands get long deadlines.
 WATCHDOG = {"setup": 3600, "fetch-maps": 3600, "fetch-borders": 1800, "fetch-infrastructure": 1800, "fetch-geoip": 900,
-            "fetch-frame": 900, "clouds": 600, "radar": 300, "styles": 300, "feed": 240, "status": 120, "coverage": 120, "spaceops": 240, "hazards": 300}
+            "fetch-frame": 900, "clouds": 600, "radar": 300, "styles": 300, "feed": 240, "status": 120, "coverage": 120, "spaceops": 240, "hazards": 300, "tfrs": 300}
 WATCHDOG_DEFAULT = 120
 
 

@@ -32,6 +32,7 @@ KCM.SimpleKCM {
     property alias cfg_ShowAlerts: showAlerts.checked
     property alias cfg_ShowMaritime: showMaritime.checked
     property alias cfg_ShowLaunches: showLaunches.checked
+    property alias cfg_ShowTfr: showTfr.checked
     property alias cfg_ShowSats: showSats.checked
     property alias cfg_NewMinutes: newMinutes.value
     property int cfg_IdleOpacity
@@ -86,6 +87,7 @@ KCM.SimpleKCM {
         QQC2.CheckBox { id: showAlerts; text: "Air raid alerts" }
         QQC2.CheckBox { id: showMaritime; text: "Maritime incidents" }
         QQC2.CheckBox { id: showLaunches; text: "Launches" }
+        QQC2.CheckBox { id: showTfr; text: "Flight restrictions" }
         QQC2.CheckBox { id: showSats; text: "Satellites" }
         QQC2.SpinBox {
             id: newMinutes

@@ -401,6 +401,20 @@ RowLayout {
     property alias cfg_SatTextFollows: satFollows.checked
     property alias cfg_SatTextColor: satTextColor.color
     property alias cfg_ShowLaunches: launches.checked
+    property alias cfg_ShowTfr: tfrOn.checked
+    property int cfg_TfrOpacity
+    property alias cfg_TfrColor: tfrColor.color
+    property string cfg_TfrTypes
+    property alias cfg_TfrLabels: tfrLabels.currentIndex
+    property alias cfg_TfrLabelSize: tfrLabelSize.value
+    property alias cfg_TfrLabelPlate: tfrPlate.checked
+    property alias cfg_TfrTextFollows: tfrFollows.checked
+    property alias cfg_TfrTextColor: tfrTextColor.color
+    property alias cfg_TfrLabelBold: tfrStyle.bold
+    property alias cfg_TfrLabelCaps: tfrStyle.caps
+    property alias cfg_TfrLabelSpacing: tfrStyle.letterSpacing
+    property alias cfg_TfrLabelOpacity: tfrStyle.textOpacity
+    property alias cfg_TfrLabelHalo: tfrStyle.halo
     property alias cfg_LaunchWindow: launchWindow.currentIndex
     property alias cfg_LaunchColor: launchColor.color
     property alias cfg_LaunchMarkerStyle: launchMarkerStyle.currentIndex
@@ -552,7 +566,8 @@ RowLayout {
     // the sidebar's order: by group, and inside a group as listed here (sections are completed in no fixed order)
     readonly property var sideOrder: ["Essentials", "Map", "Day and night", "Clouds", "Countries", "Rivers, lakes and seas", "Time zones", "Tectonic plates",
         "Oil and gas infrastructure", "Earthquakes", "Volcanoes", "Storms", "Wildfires", "Floods", "Tsunami bulletins", "Air raid alerts (Ukraine)", "Maritime incidents",
-        "Satellites", "Launches", "Network activity", "Units", "Markers and labels", "Ageing and pulses", "Performance and power", "Status", "Coverage"]
+        "Satellites", "Launches", "Flight restrictions", "Network activity", "Units", "Markers and labels", "Ageing and pulses", "Performance and power", "Status", "Coverage"]
+    function tfrTypeWords() { var l = (cfg_TfrTypes || "").split(",").filter(function (x) { return x !== "" }); return l.length === 6 ? "every kind" : l.length === 0 ? "no kind" : l.length + " of 6 kinds"; }
     function sideRank(s) { var g = groupOrder.indexOf(s.group), i = sideOrder.indexOf(s.title); return (g < 0 ? 99 : g) * 100 + (i < 0 ? 99 : i); }
     readonly property var sideList: sections.slice().sort(function (a, b) { return form.sideRank(a) - form.sideRank(b); })
     property string page: "Essentials"
@@ -981,7 +996,7 @@ RowLayout {
         + "(knewstuff-dialog6 plasmoids.knsrc >/dev/null 2>&1 &); else echo missing; fi'"
     readonly property string widgetHelper: String(Qt.resolvedUrl("../helper/livemap-helper.py")).replace(/^file:\/\//, "")
     readonly property var widgetHidden: (widgetMode.hide || []).map(function (l) {
-        return ({ quakes: "Earthquakes", volcanoes: "Volcanoes", storms: "Storms", fires: "Wildfires", floods: "Floods", tsunami: "Tsunami bulletins", alerts: "Air raid alerts", maritime: "Maritime incidents", sats: "Satellites", launches: "Launches", network: "Network activity" })[l] || l; })
+        return ({ quakes: "Earthquakes", volcanoes: "Volcanoes", storms: "Storms", fires: "Wildfires", floods: "Floods", tsunami: "Tsunami bulletins", alerts: "Air raid alerts", maritime: "Maritime incidents", sats: "Satellites", launches: "Launches", tfr: "Flight restrictions", network: "Network activity" })[l] || l; })
     Exec {
         id: modeExec
         onNewData: (source, data) => { disconnectSource(source); try { form.widgetMode = JSON.parse(data.stdout) || ({}); } catch (e) {} }
@@ -2745,6 +2760,60 @@ RowLayout {
         Note { visible: sec11.open && launchZones.checked; text: "Short reads \"STARLINK G15-21 \u00b7 B \u00b7 until 23:42\"; Full adds \"launch hazard area\", \"hazard live\" and who published the notice. Two notices for one set of boxes (a launch that slipped and the one that took its slot) are drawn once, named for both; a notice whose mission the launch list puts on another day stays faint and dashed." }
 
         // #################################################################### Network and connectivity
+
+        // =============================================================== Flight restrictions
+        SectionHeader { id: sec11f; title: "Flight restrictions"; group: "Civil, space and network"; sourceNames: ["Flight restrictions (FAA TFRs)"]; twin: tfrOn; summary: tfrOn.checked ? tfrTypeWords() + " \u00b7 labels: " + tfrLabels.currentText.split(" ")[0].toLowerCase() : "Off" }
+        Source { visible: sec11f.open; names: ["Flight restrictions (FAA TFRs)"] }
+        QQC2.CheckBox { visible: sec11f.open; id: tfrOn; Kirigami.FormData.label: "Show:"; text: "Temporary flight restrictions (FAA, US airspace)" }
+        Note { visible: sec11f.open; text: "The FAA's TFRs of every kind but space operations (those are the launch hazard zones): security closures, VIP movements, hazards such as wildfire airspace, air shows and sports events, drone bans over gatherings. Each is a box drawn from an hour before its window (dashed) to its close (solid), with the altitude band in its full label and in the widget's bubble. Read hourly from tfr.faa.gov, no key, the same list the launch zones use. US airspace only: Guam, Puerto Rico and the Virgin Islands included, nothing elsewhere." }
+        Amount {
+            visible: sec11f.open
+            Kirigami.FormData.label: "Layer opacity:"
+            enabled: tfrOn.checked
+            from: 10; to: 100
+            value: form.cfg_TfrOpacity
+            onValueChanged: form.cfg_TfrOpacity = value
+        }
+        Flow {
+            visible: sec11f.open
+            Kirigami.FormData.label: "Kinds:"
+            enabled: tfrOn.checked
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            function tfrHas(k) { return (form.cfg_TfrTypes || "").split(",").indexOf(k) >= 0 }
+            function tfrSet(k, on) {
+                var l = (form.cfg_TfrTypes || "").split(",").filter(function (x) { return x !== "" && x !== k });
+                if (on) l.push(k);
+                form.cfg_TfrTypes = l.join(",");
+            }
+            Repeater {
+                model: [["security", "Security"], ["vip", "VIP movements"], ["hazard", "Hazards"], ["airshow", "Air shows and sports"], ["drone", "Drone bans"], ["special", "Special"]]
+                QQC2.CheckBox { required property var modelData; text: modelData[1]; checked: parent.tfrHas(modelData[0]); onToggled: parent.tfrSet(modelData[0], checked) }
+            }
+        }
+        RowLayout {
+            visible: sec11f.open
+            Kirigami.FormData.label: "Colour:"
+            enabled: tfrOn.checked
+            KQuickControls.ColorButton { id: tfrColor; showAlphaChannel: false; dialogTitle: "Flight restriction colour" }
+        }
+        RowLayout {
+            visible: sec11f.open
+            Kirigami.FormData.label: "Labels:"
+            enabled: tfrOn.checked
+            QQC2.ComboBox { id: tfrLabels; model: ["None - the boxes alone", "Short - kind, place, time", "Full - with the altitude band and the NOTAM"] }
+            Px { id: tfrLabelSize; from: 4; to: 24; enabled: tfrLabels.currentIndex > 0 }
+        }
+        RowLayout {
+            visible: sec11f.open
+            Kirigami.FormData.label: "Label text:"
+            enabled: tfrOn.checked && tfrLabels.currentIndex > 0
+            QQC2.CheckBox { id: tfrPlate; text: "Plate" }
+            QQC2.CheckBox { id: tfrFollows; text: "Text follows the colour" }
+            KQuickControls.ColorButton { id: tfrTextColor; enabled: !tfrFollows.checked; showAlphaChannel: false; dialogTitle: "Flight restriction label colour" }
+        }
+        LabelStyle { visible: sec11f.open; id: tfrStyle; label: "Label style:"; enabled: tfrOn.checked && tfrLabels.currentIndex > 0; plated: tfrPlate.checked }
+        Note { visible: sec11f.open; text: "Short reads \"Security \u00b7 Washington \u00b7 until 23:00\". The widget lists them under Flight restrictions with a chart of the box over the roads, towns and airports around it, and the altitude band in its facts. Base closures and military airspace are NOTAMs, not TFRs, and the FAA's NOTAM feed needs a registered key, so they are not here." }
 
         // ======================================================== Network activity
         SectionHeader { id: sec12; title: "Network activity"; group: "Civil, space and network"; sourceNames: ["Connections (ss)", "GeoIP database (DB-IP)"]; twin: network; summary: network.checked ? "Arcs from " + homeLat.text + ", " + homeLon.text + " · every " + netInterval.value + " s · nothing leaves this machine" : "Off · nothing leaves this machine" }

@@ -6,6 +6,18 @@ release notes written at the time; their dates are the day the version was hande
 ## 0.59 - unreleased
 
 ### Added
+- Flight restrictions (Civil, space and network → Flight restrictions, off by default): the FAA's temporary flight
+  restrictions of every kind but space operations - security closures, VIP movements, hazards such as wildfire
+  airspace, air shows and sports events, drone bans over gatherings - as boxes in their own colour, dashed from an
+  hour before the window and solid while in force, with short or full labels ("Security · Washington · until
+  23:00"; full adds the altitude band and the NOTAM number). Kinds can be ticked on and off. Keyless, hourly, the
+  same FAA list the launch zones already read; US airspace only. The widget lists them under Flight restrictions
+  with a chart of the restricted airspace over the roads, towns and airports around it (airports by code, from
+  Natural Earth's airports file, now part of the border download) and the altitude band in the facts. General
+  NOTAMs need the FAA's registered key, so they are not here.
+- Widget: a small bundled picture (the satellite drawings are 384 px wide) is shown at its own size, centred,
+  instead of being stretched to the bubble's width - at the larger text sizes the bubble had grown past the
+  drawings, which came out soft; photographs and charts still fill the width.
 - Launch and reentry hazard zones (Launches → Hazard zones, off by default): the US Coast Guard's broadcast notices
   for the Cape, the Gulf and Vandenberg give every launch, booster landing and capsule reentry as boxes of corner
   coordinates with Zulu windows. The wallpaper draws a box only from an hour before its window (dashed) until the

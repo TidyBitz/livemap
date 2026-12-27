@@ -10,13 +10,17 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-from .common import DATA, _http, clean, fetch_json, safe_xml, write_json
+from .common import emit, DATA, _http, clean, fetch_json, safe_xml, write_json
 from .hazards import adapter
 
 LIST = "https://tfr.faa.gov/tfrapi/exportTfrList"
 DETAIL = "https://tfr.faa.gov/download/detail_%s.xml"
 CACHE = DATA / "faa-tfr-details.json"                               # detail XML text by NOTAM id: a NOTAM never changes
 SPACE = "SPACE OPERATIONS"
+# the other kinds the list carries, in plain words (the FAA's own type names in capitals)
+TYPE_WORDS = {"SECURITY": "Security", "VIP": "VIP movement", "HAZARDS": "Hazard", "AIR SHOWS/SPORTS": "Air show or sports event",
+              "UAS PUBLIC GATHERING": "Drone ban over a gathering", "SPECIAL": "Special", "DISASTER": "Disaster", "EMERGENCY": "Emergency"}
+TFRS = DATA / "tfr-zones.json"
 
 
 def _coord(text):
@@ -35,7 +39,7 @@ def _epoch(text):
         return None
 
 
-def parse_detail(xml_text, notam_id, description=""):
+def parse_detail(xml_text, notam_id, description="", tfr_type=""):
     """One detail document -> a zone (areas: one per TFRAreaGroup with a polygon), or None."""
     root = ET.fromstring(safe_xml(xml_text))
     not_ = root.find(".//Not")
@@ -57,11 +61,23 @@ def parse_detail(xml_text, notam_id, description=""):
                 ring.pop()
             upper = grp.findtext(".//valDistVerUpper") or ""
             uom = grp.findtext(".//uomDistVerUpper") or ""
-            areas.append({"label": chr(65 + i), "name": ("to %s %s" % (upper, uom.lower())).strip() if upper else "", "ring": ring, "windows": [[int(start), int(end)]]})
+            lower = grp.findtext(".//valDistVerLower") or ""
+            code_l = (grp.findtext(".//codeDistVerLower") or "").upper()
+            floor_words = "surface" if (not lower or lower in ("0", "0.0") or code_l == "SFC") else "%s %s" % (lower, (grp.findtext(".//uomDistVerLower") or uom).lower())
+            ceiling = ("%s %s" % (upper, uom.lower())).strip() if upper else ""
+            areas.append({"label": chr(65 + i), "name": ("to %s" % ceiling) if ceiling else "", "ring": ring, "windows": [[int(start), int(end)]],
+                          "altitude": ("%s to %s" % (floor_words, ceiling)) if ceiling else ""})
     if not areas:
         return None
     text = " ".join((not_.findtext(".//txtDescrUSNS") or "").split())
     issued = _epoch(not_.findtext("dateIssued") or "") or time.time()
+    if tfr_type and tfr_type.upper() != SPACE:                       # a flight restriction of any other kind: its own record
+        place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
+        return {"id": "tfr:" + notam_id, "kind": "tfr", "type": TYPE_WORDS.get(tfr_type.upper(), tfr_type.title()), "raw_type": tfr_type.upper(),
+                "name": clean(place)[:60], "areas": areas, "first": int(start), "last": int(end), "issued": int(issued),
+                "region": place.split(",")[0][:40], "state": place.split(",")[1].strip()[:2] if "," in place else "",
+                "lat": round(sum(p[0] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3), "lon": round(sum(p[1] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3),
+                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(text)[:400]}
     kind = "reentry" if re.search(r"re-?entry|landing|recovery", (description + " " + text), re.I) and not re.search(r"launch", description + " " + text, re.I) else "launch"
     place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
     return {"id": "faa:" + notam_id, "kind": kind, "mission": clean(place)[:60] or "Launch", "areas": areas,
@@ -103,6 +119,80 @@ def fetch_faa():
         cache = dict(list(cache.items())[-300:])
     write_json(CACHE, cache)
     return zones
+
+
+def fetch_tfrs():
+    """Every TFR in force or ahead that is not a space operation: security, VIP, hazards, air shows, drone bans,
+    special. The same list and the same per-NOTAM detail cache the launch zones use, so a run costs the list
+    (one request) plus one detail per NOTAM not seen before."""
+    try:
+        cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
+    except (OSError, ValueError):
+        cache = {}
+    rows = fetch_json(LIST, timeout=15, what="FAA TFR list")
+    if not isinstance(rows, list):
+        raise ValueError("the TFR list was not a list")
+    out, fresh = [], 0
+    for row in rows:
+        if not isinstance(row, dict) or str(row.get("type", "")).upper() == SPACE:
+            continue
+        nid = str(row.get("notam_id", "")).strip()
+        if not re.fullmatch(r"\d+/\d+", nid):
+            continue
+        key = nid.replace("/", "_")
+        text = cache.get(key)
+        if text is None:
+            if fresh >= 40:
+                continue                                              # the rest next run: a first run must not take minutes
+            status, _h, body, _t = _http(DETAIL % key, timeout=15)
+            text = body.decode("utf-8", "replace")
+            cache[key] = text
+            fresh += 1
+        try:
+            zone = parse_detail(text, nid, str(row.get("description", "")), str(row.get("type", "")))
+        except (ET.ParseError, ValueError):
+            zone = None
+        if zone and zone.get("kind") == "tfr":
+            out.append(zone)
+    if len(cache) > 300:
+        cache = dict(list(cache.items())[-300:])
+    write_json(CACHE, cache)
+    return out
+
+
+def cmd_tfrs(args):
+    """`tfrs [--max-age H]`: the flight restrictions, cached an hour; the last good list when the FAA does not answer."""
+    from .common import last_good
+    max_age = getattr(args, "max_age", 1.0)
+    try:
+        if TFRS.exists() and time.time() - TFRS.stat().st_mtime < max_age * 3600:
+            emit(json.loads(TFRS.read_text(encoding="utf-8")))
+            return
+    except (OSError, ValueError):
+        pass
+    zones, held, err = last_good("tfrs", fetch_tfrs)
+    body = {"zones": zones or [], "problems": [err] if err else [], "held": held, "at": int(time.time()),
+            "types": sorted({z["type"] for z in (zones or [])})}
+    if zones is not None:
+        write_json(TFRS, body)
+    emit(body)
+
+
+def chk_tfrs():
+    try:
+        body = json.loads(TFRS.read_text(encoding="utf-8")) if TFRS.exists() else {}
+        zones = body.get("zones", [])
+        now = time.time()
+        live = sum(1 for z in zones if any(w[0] <= now <= w[1] for a in z["areas"] for w in a["windows"]))
+        if not zones:
+            return "warn", "no list yet - it is read when the layer is on"
+        age = (now - body.get("at", 0)) / 60
+        kinds = {}
+        for z in zones:
+            kinds[z["type"]] = kinds.get(z["type"], 0) + 1
+        return ("ok" if age < 180 else "warn"), "%d restrictions, %d in force now (%s) - read %d min ago" % (len(zones), live, ", ".join("%d %s" % (n, k.lower()) for k, n in sorted(kinds.items(), key=lambda kv: -kv[1])[:4]), age)
+    except Exception as e:                                              # noqa: BLE001
+        return "error", str(e)[:120]
 
 
 def chk_faa():

@@ -34,6 +34,26 @@ def test_faa_detail_becomes_a_zone():
     assert a["windows"] == [[1798421400, 1798440300]] and z["first"] == 1798421400    # 28 Dec 2026 01:30-06:45 Z
 
 
+def test_faa_detail_of_another_type_is_a_flight_restriction():
+    z = faa_tfr.parse_detail(FAA_XML.replace("SPACE OPERATIONS", "SECURITY"), "6/5945", "Washington, DC, Monday, December 28, 2026 Local", "SECURITY")
+    assert z["kind"] == "tfr" and z["id"] == "tfr:6/5945" and z["type"] == "Security" and z["raw_type"] == "SECURITY"
+    assert z["name"] == "Washington, DC" and z["region"] == "Washington" and z["state"] == "DC" and z["notam"] == "6/5945"
+    assert z["areas"][0]["altitude"] == "surface to 18000 ft" and z["url"].endswith("detail_6_5945")
+    assert z["first"] == 1798421400 and z["last"] == 1798440300 and z["lat"] == round((32.1 + 34.6 + 34.3) / 3, 3)
+    # the same document with the space-operations type is still a launch zone, not a restriction
+    assert faa_tfr.parse_detail(FAA_XML, "6/5945", "Vandenberg SFB, CA", "SPACE OPERATIONS")["kind"] == "launch"
+
+
+def test_flight_restriction_facts_and_chart_span():
+    from livemap_helper.charts import tfr_span
+    from livemap_helper.feed import facts_for
+    z = faa_tfr.parse_detail(FAA_XML.replace("SPACE OPERATIONS", "SECURITY"), "6/5945", "Washington, DC, Monday, December 28, 2026 Local", "SECURITY")
+    facts = dict((r[0], r[1]) for r in facts_for("tfr", z, None)["facts"])
+    assert facts["Type"] == "Security" and facts["Place"] == "Washington, DC" and facts["Altitude"] == "Surface to 18000 ft"
+    assert facts["NOTAM"] == "FDC 6/5945 \u00b7 FAA" and "Areas" not in facts            # one area: no Areas row
+    assert 0.6 <= tfr_span(z) <= 7.0 and tfr_span({"areas": [], "lon": 0}) == 1.6
+
+
 def test_nga_warning_in_the_navarea_conventions():
     z = nga_navwarn.parse_warning(NGA_WARNING)
     assert z["kind"] == "launch" and z["mission"] == "Rocket Launching" and z["region"] == "Western North Atlantic Florida"
