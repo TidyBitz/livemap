@@ -477,6 +477,11 @@ def storm_image(it):
     return satellite_snapshot(it.get("lat"), it.get("lon"))      # GDACS: the satellite's view of where it is
 
 
+# The flood tiers in the words the chart's key uses. The sources say green/orange/red (GDACS's own scale, MeteoAlarm's
+# colours, the NWS levels mapped onto them); a reader sees a watch, a warning, a severe warning.
+FLOOD_TIER = {"green": "Watch", "orange": "Warning", "red": "Severe warning"}
+
+
 def alert_picture(region, regions, alerts, now, memo):
     """The oblast chart for an air raid item: drawn once per (oblast, set of oblasts under alert), so a wave of
     alerts costs one chart per oblast listed and nothing more."""
@@ -582,7 +587,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Fire power", extra.get("frp") or ""],
                 ["Position", _pos(it.get("lat"), it.get("lon"))]]
     elif kind == "flood":
-        rows = [["Level", (it.get("alert") or "").title() if it.get("alert") else ""],
+        rows = [["Level", FLOOD_TIER.get(it.get("alert") or "", (it.get("alert") or "").title())],   # the chart's words: watch, warning, severe
                 ["Event", it.get("event") or ""],
                 ["Area", it.get("name") or ""],
                 ["Issued by", extra.get("by") or ""],
@@ -815,7 +820,7 @@ def cmd_feed(args):
                 if within:
                     worst = max(within, key=lambda n: ["green", "orange", "red"].index(str(n.get("alert") or "green")))
                     ev.setdefault("facts", []).append(["Nearby", "%d other flood%s within 500 km%s" % (len(within), "" if len(within) == 1 else "s",
-                                                                   " \u00b7 worst %s" % worst.get("alert") if len(within) > 1 or worst.get("alert") != src.get("alert") else "")])
+                                                                   " \u00b7 worst a %s" % FLOOD_TIER.get(str(worst.get("alert")), str(worst.get("alert"))).lower() if len(within) > 1 or worst.get("alert") != src.get("alert") else "")])
     except Exception as e:
         problems.append("flood charts: %s" % e)
     # tsunami bulletins (the wallpaper's cache; fetched when it is more than 5 minutes old)
