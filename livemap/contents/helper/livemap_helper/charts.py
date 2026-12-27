@@ -16,7 +16,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 6                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 7                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -100,7 +100,7 @@ def _detail():
             major = pr.get("type") in ("Major Highway", "Beltway") or pr.get("expressway") == 1
             for part in g.get("coordinates", []) if g.get("type") == "MultiLineString" else []:
                 if len(part) >= 2:
-                    out["roads"].append((major, part))
+                    out["roads"].append((major, part, str(pr.get("label") or "").strip()))
     except (OSError, ValueError):
         pass
     try:
@@ -199,7 +199,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         for line in det["state_lines"]:
             if near(line):
                 d.line([xy(p[1], p[0]) for p in line], fill=COAST, width=1)
-        for major, line in det["roads"]:
+        for major, line, _num in det["roads"]:
             if (major or SPAN_LON < 4) and near(line):
                 d.line([xy(p[1], p[0]) for p in line], fill=ROAD if major else ROAD_MINOR, width=2 if major else 1)
     # names: countries at their label points, waters at their centres; the small ones only when the chart has room
@@ -239,6 +239,29 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
                 seen_states.add(name)
                 x, y = xy(lat, lon)
                 place(x, y, name.upper(), font_s, (170, 182, 200))
+        # highway numbers, close in only: one small plate per numbered major highway, where its run on the chart is
+        # longest; dropped when it would sit on another label. Natural Earth's numbers are bare ("5", "101") and
+        # patchy outside the US, so a chart may show a few or none.
+        if SPAN_LON < 4:
+            font_r = _font(round(11 * k))
+            seen_num, runs = set(), {}
+            for major, line, num in det["roads"]:
+                if not (major and num) or num in seen_num:
+                    continue
+                pts = [xy(p[1], p[0]) for p in line]
+                run = [q for q in pts if 10 <= q[0] <= W - 10 and 10 <= q[1] <= H - 50]
+                if len(run) >= 2 and len(run) > len(runs.get(num, ())):
+                    runs[num] = run
+            for num, run in sorted(runs.items(), key=lambda kv: -len(kv[1]))[:8]:
+                mx, my = run[len(run) // 2]
+                tw = d.textlength(num, font=font_r)
+                box = (mx - tw / 2 - 4, my - 8 * k, mx + tw / 2 + 4, my + 8 * k)
+                if any(not (box[2] < b[0] or b[2] < box[0] or box[3] < b[1] or b[3] < box[1]) for b in boxes):
+                    continue
+                d.rounded_rectangle(box, radius=3, fill=(52, 58, 70), outline=ROAD)
+                d.text((mx, my), num, font=font_r, fill=INK, anchor="mm")
+                boxes.append(box)
+                seen_num.add(num)
         towns = sorted((t for t in det["towns"] if inside(t[0], t[1])), key=lambda t: -t[3])[:10]
         for lat, lon, name, _pop in towns:
             x, y = xy(lat, lon)
