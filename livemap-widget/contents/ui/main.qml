@@ -602,14 +602,40 @@ PlasmoidItem {
                 }
                 Repeater {
                     model: bubbleBody.facts
-                    delegate: PC3.Label {
+                    delegate: Item {
+                        id: factValue
                         required property var modelData
                         required property int index
                         Layout.row: index; Layout.column: 1
                         Layout.fillWidth: true
-                        // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
-                        text: modelData[1] + (modelData.length > 2 && modelData[2] ? " \u00b7 " + root.ago(modelData[2]) : "")
-                        textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
+                        implicitHeight: isList ? listGrid.implicitHeight : plain.implicitHeight
+                        // a bulleted list (the counties of a flood watch, the areas of a tsunami bulletin) is laid out in
+                        // two columns so forty names take twenty lines, not forty; anything else is one wrapping label
+                        readonly property bool isList: String(modelData[1]).indexOf("\u2022 ") === 0 && String(modelData[1]).indexOf("\n") > 0
+                        readonly property var items: isList ? String(modelData[1]).split("\n").map(function (l) { return l.replace(/^\u2022 /, ""); }) : []
+                        PC3.Label {
+                            id: plain
+                            visible: !factValue.isList
+                            width: parent.width
+                            // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
+                            text: factValue.modelData[1] + (factValue.modelData.length > 2 && factValue.modelData[2] ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
+                            textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
+                        }
+                        GridLayout {
+                            id: listGrid
+                            visible: factValue.isList
+                            width: parent.width
+                            columns: factValue.items.length > 4 ? 2 : 1
+                            rowSpacing: 0; columnSpacing: Kirigami.Units.largeSpacing
+                            Repeater {
+                                model: factValue.items
+                                delegate: PC3.Label {
+                                    required property var modelData
+                                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
+                                    text: "\u2022 " + modelData; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt; elide: Text.ElideNone
+                                }
+                            }
+                        }
                     }
                 }
             }

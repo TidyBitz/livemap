@@ -23,6 +23,8 @@ release notes written at the time; their dates are the day the version was hande
   follows it. The NOTAM's text is a long row in the bubble, whole, not cut at 160 characters.
   Hovering a restriction in the widget draws its boxes on the map even before their hour (dashed), so a ban four
   days off can be seen where it will be.
+- Widget: a flood watch's counties (and any other bulleted list of places) are shown whole, in two columns; the
+  list was cut at 160 characters, nine counties of seventeen.
 - Widget: a small bundled picture (the satellite drawings are 384 px wide) is shown at its own size, centred,
   instead of being stretched to the bubble's width - at the larger text sizes the bubble had grown past the
   drawings, which came out soft; photographs and charts still fill the width.
