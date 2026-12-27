@@ -170,6 +170,16 @@ NWS_LEVEL = {"Flash Flood Warning": "red", "Flood Warning": "orange", "Coastal F
 NWS_ZONES_PER_RUN = 40                           # new zone polygons fetched per refresh; the rest come next time (cached for good)
 
 
+def nws_alert_url(pr):
+    """A page a browser can open for one alert. alerts.weather.gov (the old search site) no longer resolves; the
+    zone hazards page on forecast.weather.gov lists the alert under its first zone or county code."""
+    import re
+    codes = [c for c in ((pr.get("geocode") or {}).get("UGC") or []) if re.match(r"^[A-Z]{2}[CZ]\d{3}$", str(c))]
+    if codes:
+        return "https://forecast.weather.gov/showsigwx.php?warnzone=" + codes[0]
+    return "https://www.weather.gov/alerts"
+
+
 def _nws_epoch(text):
     from datetime import datetime
     try:
@@ -243,7 +253,7 @@ def fetch_nws_floods():
         out.append({"id": "nws:" + str(aid).split("/")[-1], "source": "nws", "event": event, "name": "; ".join(counties[:3]) + (", +%d" % (len(counties) - 3) if len(counties) > 3 else ""),
                     "counties": len(counties), "places": counties[:60], "office": str(pr.get("senderName") or "").replace("NWS ", ""), "lat": round(lat, 3), "lon": round(lon, 3),
                     "alert": level, "severity": pr.get("severity"), "since": "", "days": None, "hours": 0,
-                    "onset": onset, "until": ends, "headline": pr.get("headline") or "", "url": "https://alerts.weather.gov/search?id=" + str(aid).split("/")[-1],
+                    "onset": onset, "until": ends, "headline": pr.get("headline") or "", "url": nws_alert_url(pr),
                     "people": [], "area": rings})
     return out
 
@@ -283,7 +293,7 @@ def group_nws(alerts):
         if len(g["places"]) < len(counties):
             g["places"] = counties
         g["name"] = ("%d counties" % g["counties"] if g["counties"] > 2 else "; ".join(counties)) + (" \u00b7 " + g["office"] if g["office"] else "")
-        g["url"] = ("https://alerts.weather.gov/search?area=" + urllib.request.quote(g["office"])) if n > 1 and g.get("source") in (None, "nws") else g["url"]
+        g["url"] = "https://www.weather.gov/alerts" if n > 1 and g.get("source") in (None, "nws") else g["url"]   # the office's alerts, by state, on NWS's own page
         for k in ("members", "counties_list", "lats", "lons"):
             g.pop(k, None)
         out.append(g)

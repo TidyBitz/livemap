@@ -16,7 +16,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 5                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 6                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -193,7 +193,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         y = xy(g, lon0)[1]
         d.line([(0, y), (W, y)], fill=GRID, width=1)
         g += step
-    if SPAN_LON < 7:                                                  # close in: state lines and the major roads, so a region reads as a region
+    if SPAN_LON < 10:                                                  # close in: state lines and the major roads, so a region reads as a region
         det = _detail()
         near = lambda line: any(abs(p[1] - lat0) < SPAN_LAT and abs((p[0] - lon0 + 180) % 360 - 180) < SPAN_LON for p in line[::max(1, len(line) // 30)])   # noqa: E731
         for line in det["state_lines"]:
@@ -222,7 +222,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
             place(x, y, name.upper(), font_c, INK)
             named.add(name)
     for name, pts in visible.items():                                 # a country mostly off the chart: its name on the part that is on it
-        if name in named or len(pts) < 6 or SPAN_LON < 7:               # (not close in: the state names say where this is)
+        if name in named or len(pts) < 6 or SPAN_LON < 10:               # (not close in: the state names say where this is)
             continue
         cx, cy = sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts)
         place(cx, cy, name.upper(), font_c, INK)
@@ -230,7 +230,7 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         if inside(lat, lon):
             x, y = xy(lat, lon)
             place(x, y, name, font_w, WATER_INK)
-    if SPAN_LON < 7:                                                  # close in: state names and the largest towns in view
+    if SPAN_LON < 10:                                                  # close in: state names and the largest towns in view
         font_s, font_t = _font(round(12 * k)), _font(round(12 * k))
         det = _detail()
         seen_states = set()
