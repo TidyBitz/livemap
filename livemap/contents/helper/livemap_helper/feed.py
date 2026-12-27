@@ -492,7 +492,11 @@ def flood_picture(it, all_floods, now):
             frame = None                                          # no radar: the chart without it
         path, note = flood_chart(it, all_floods, frame)
     except Exception as e:
-        return {"chart_problem": "flood chart: %s" % str(e)[:80]}   # collected into the feed's problems by the caller
+        tb = e.__traceback__
+        while tb and tb.tb_next:
+            tb = tb.tb_next
+        where = " (%s:%d)" % (tb.tb_frame.f_code.co_filename.rsplit("/", 1)[-1], tb.tb_lineno) if tb else ""
+        return {"chart_problem": "flood chart: %s%s" % (str(e)[:80], where)}   # collected into the feed's problems by the caller
     if not path:
         return {}
     where = "the affected area" if it.get("area") else "the place"

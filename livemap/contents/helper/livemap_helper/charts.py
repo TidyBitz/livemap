@@ -83,6 +83,41 @@ def _labels():
     return out
 
 
+_DETAIL = None
+
+
+def _detail():
+    """For close windows: state and province lines, their names, and towns with their population (Natural Earth,
+    from the borders download; whichever files are there)."""
+    global _DETAIL
+    if _DETAIL is not None:
+        return _DETAIL
+    out = {"state_lines": [], "state_names": [], "towns": []}
+    try:
+        for feat in json.loads((BORDERS / "ne_50m_admin_1_states_provinces_lines.geojson").read_text(encoding="utf-8")).get("features", []):
+            g = feat.get("geometry") or {}
+            parts = g.get("coordinates", []) if g.get("type") == "MultiLineString" else [g.get("coordinates", [])] if g.get("type") == "LineString" else []
+            out["state_lines"].extend(part for part in parts if len(part) >= 2)
+    except (OSError, ValueError):
+        pass
+    try:
+        for feat in json.loads((BORDERS / "ne_10m_admin_1_label_points.geojson").read_text(encoding="utf-8")).get("features", []):
+            pr, g = feat.get("properties") or {}, feat.get("geometry") or {}
+            if g.get("type") == "Point" and pr.get("name"):
+                out["state_names"].append((float(g["coordinates"][1]), float(g["coordinates"][0]), str(pr["name"])))
+    except (OSError, ValueError):
+        pass
+    try:
+        for feat in json.loads((BORDERS / "ne_10m_populated_places_simple.geojson").read_text(encoding="utf-8")).get("features", []):
+            pr, g = feat.get("properties") or {}, feat.get("geometry") or {}
+            if g.get("type") == "Point" and pr.get("name"):
+                out["towns"].append((float(g["coordinates"][1]), float(g["coordinates"][0]), str(pr["name"]), float(pr.get("pop_max") or 0)))
+    except (OSError, ValueError):
+        pass
+    _DETAIL = out
+    return out
+
+
 def _land():
     """Country rings (lon, lat lists), from the 50 m file when it is there, else the 110 m one; [] without either."""
     global _LAND
@@ -135,15 +170,23 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
             inside_pts = [q for q in pts if 0 <= q[0] <= W and 0 <= q[1] <= H]
             if name and len(inside_pts) >= 4:
                 visible.setdefault(name, []).extend(inside_pts)
-    # a graticule every two degrees, faint
-    for lon in range(int(math.floor(lon0 - SPAN_LON / 2)), int(math.ceil(lon0 + SPAN_LON / 2)) + 1):
-        if lon % 2 == 0:
-            x = xy(lat0, lon)[0]
-            d.line([(x, 0), (x, H)], fill=GRID, width=1)
-    for lat in range(int(math.floor(lat0 - SPAN_LAT / 2)), int(math.ceil(lat0 + SPAN_LAT / 2)) + 1):
-        if lat % 2 == 0:
-            y = xy(lat, lon0)[1]
-            d.line([(0, y), (W, y)], fill=GRID, width=1)
+    # a graticule, faint: every two degrees on a wide chart, one on a region, half on a close one
+    step = 2 if SPAN_LON >= 7 else 1 if SPAN_LON >= 3 else 0.5
+    g = lon0 - SPAN_LON / 2
+    g = math.floor(g / step) * step
+    while g <= lon0 + SPAN_LON / 2:
+        x = xy(lat0, g)[0]
+        d.line([(x, 0), (x, H)], fill=GRID, width=1)
+        g += step
+    g = math.floor((lat0 - SPAN_LAT / 2) / step) * step
+    while g <= lat0 + SPAN_LAT / 2:
+        y = xy(g, lon0)[1]
+        d.line([(0, y), (W, y)], fill=GRID, width=1)
+        g += step
+    if SPAN_LON < 7:                                                  # close in: state lines, so a region reads as a region
+        for line in _detail()["state_lines"]:
+            if any(abs(p[1] - lat0) < SPAN_LAT and abs((p[0] - lon0 + 180) % 360 - 180) < SPAN_LON for p in line[::max(1, len(line) // 30)]):
+                d.line([xy(p[1], p[0]) for p in line], fill=COAST, width=1)
     # names: countries at their label points, waters at their centres; the small ones only when the chart has room
     labels = _labels()
     font_c, font_w = _font(round(15 * k)), _font(round(13 * k), italic=True)
@@ -172,6 +215,21 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True):
         if inside(lat, lon):
             x, y = xy(lat, lon)
             place(x, y, name, font_w, WATER_INK)
+    if SPAN_LON < 7:                                                  # close in: state names and the largest towns in view
+        font_s, font_t = _font(round(12 * k)), _font(round(12 * k))
+        det = _detail()
+        for lat, lon, name in det["state_names"]:
+            if inside(lat, lon):
+                x, y = xy(lat, lon)
+                place(x, y, name.upper(), font_s, (170, 182, 200))
+        towns = sorted((t for t in det["towns"] if inside(t[0], t[1])), key=lambda t: -t[3])[:10]
+        for lat, lon, name, _pop in towns:
+            x, y = xy(lat, lon)
+            d.ellipse([x - 2.5, y - 2.5, x + 2.5, y + 2.5], fill=INK)
+            box = d.textbbox((x + 6, y), name, font=font_t, anchor="lm")
+            if not any(not (box[2] < b[0] or b[2] < box[0] or box[3] < b[1] or b[3] < box[1]) for b in boxes) and box[2] < W - 2 and box[3] < H - 40:
+                d.text((x + 6, y), name, font=font_t, fill=INK, anchor="lm", stroke_width=2, stroke_fill=SEA)
+                boxes.append(box)
     return img, d, xy
 
 
@@ -240,7 +298,22 @@ def _prune(prefix, keep=60):
 
 # ---- floods ------------------------------------------------------------------------------------------------------
 
-FLOOD_SPAN_LON, FLOOD_SPAN_LAT = 7.0, 4.2                            # half the maritime window: a river basin, not a sea
+FLOOD_SPAN_LON, FLOOD_SPAN_LAT = 7.0, 4.2                            # the widest flood window: a river basin, not a sea
+FLOOD_SPAN_MIN = 1.6                                                 # the closest: a county's river reach
+
+
+def flood_span(it):
+    """The chart's width in degrees for this flood: two and a half times its area's extent, within the limits,
+    so a county warning is seen as a shape and a basin-wide one as a region."""
+    rings = [pairs(r) for r in (it.get("area") or [])]
+    pts = [p for r in rings for p in r]
+    if not pts:
+        return FLOOD_SPAN_MIN * 2
+    lon0 = float(it["lon"])
+    lons = [((p[0] - lon0 + 180) % 360 - 180) for p in pts]
+    lats = [p[1] for p in pts]
+    extent = max(max(lons) - min(lons), (max(lats) - min(lats)) / 0.6, 0.2)
+    return max(FLOOD_SPAN_MIN, min(FLOOD_SPAN_LON, 2.5 * extent))
 FLOOD_TONE = {"red": (255, 59, 59), "orange": (255, 140, 0), "green": (90, 200, 120)}
 RIVER, LAKE = (70, 120, 170), (30, 60, 95)
 RADAR_ALPHA = 0.42
@@ -283,7 +356,7 @@ def _rivers():
     return _RIVERS
 
 
-def _radar_layer(lat0, lon0, frame, xy):
+def _radar_layer(lat0, lon0, frame, xy, span_lon=FLOOD_SPAN_LON, span_lat=FLOOD_SPAN_LAT):
     """RainViewer's composite for the chart's window, as an RGBA layer in the chart's own projection (the tiles are
     Mercator; each chart row is resampled from the tile row it falls on). Returns (layer, echoes) or (None, 0)."""
     from PIL import Image
@@ -292,7 +365,9 @@ def _radar_layer(lat0, lon0, frame, xy):
     when, path = frame
     index = radar.read_index()
     host = str(index.get("host") or "https://tilecache.rainviewer.com")
-    z, n = RADAR_ZOOM, 2 ** RADAR_ZOOM
+    FLOOD_SPAN_LON, FLOOD_SPAN_LAT = span_lon, span_lat
+    z = RADAR_ZOOM if span_lon >= 5 else RADAR_ZOOM + 1 if span_lon >= 2.5 else RADAR_ZOOM + 2   # about the chart's own resolution
+    n = 2 ** z
     xw, yn = radar.tile_of(lat0 + FLOOD_SPAN_LAT / 2, lon0 - FLOOD_SPAN_LON / 2, z)
     xe, ys = radar.tile_of(lat0 - FLOOD_SPAN_LAT / 2, lon0 + FLOOD_SPAN_LON / 2, z)
     tx0, tx1, ty0, ty1 = int(math.floor(xw)), int(math.floor(xe)), max(0, int(math.floor(yn))), min(n - 1, int(math.floor(ys)))
@@ -336,9 +411,11 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     lat0, lon0 = float(it["lat"]), float(it["lon"])
     k = TEXT_SCALE[max(0, min(3, int(text)))]
     rings = [r for r in (pairs(r) for r in (it.get("area") or [])) if len(r) >= 3]
+    span_lon = flood_span(it)
+    span_lat = span_lon * 0.6
     near = [(float(n["lat"]), float(n["lon"]), str(n.get("alert") or "green")) for n in neighbours
-            if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < FLOOD_SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < FLOOD_SPAN_LON]
-    key = hashlib.sha1(json.dumps([it.get("id") or it.get("key"), it.get("alert"), len(rings), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
+            if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < span_lat and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < span_lon]
+    key = hashlib.sha1(json.dumps([it.get("id") or it.get("key"), it.get("alert"), len(rings), round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("flood-%s.png" % key)
     note_radar = ""
@@ -348,9 +425,9 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
         except (OSError, ValueError):
             pass
         return out, note_radar
-    img, d, xy = _base(lat0, lon0, FLOOD_SPAN_LON, FLOOD_SPAN_LAT, k, land)
+    img, d, xy = _base(lat0, lon0, span_lon, span_lat, k, land)
     lines, lakes = _rivers()
-    inside = lambda lon, lat: abs(lat - lat0) < FLOOD_SPAN_LAT and abs((lon - lon0 + 180) % 360 - 180) < FLOOD_SPAN_LON   # noqa: E731
+    inside = lambda lon, lat: abs(lat - lat0) < span_lat and abs((lon - lon0 + 180) % 360 - 180) < span_lon   # noqa: E731
     for ring in lakes:
         if any(inside(p[0], p[1]) for p in ring[::max(1, len(ring) // 50)]):
             pts = [xy(p[1], p[0]) for p in ring]
@@ -374,7 +451,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     echoes = 0.0
     if radar_frame:
         try:
-            layer, echoes = _radar_layer(lat0, lon0, radar_frame, xy)
+            layer, echoes = _radar_layer(lat0, lon0, radar_frame, xy, span_lon, span_lat)
             if layer is not None:
                 img.paste(layer, (0, 0), layer)
                 d = ImageDraw.Draw(img)
@@ -387,14 +464,15 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
         t = FLOOD_TONE.get(alert, FLOOD_TONE["green"])
         d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=tuple(int(c * 0.55 + s * 0.45) for c, s in zip(t, SEA)), outline=t)
     x, y = xy(lat0, lon0)
-    d.ellipse([x - 16, y - 16, x + 16, y + 16], outline=tone, width=2)
-    d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=tone, outline=(255, 255, 255))
-    # the scale bar and the key
+    r = 16 if not rings else 10                                       # with the area drawn, the pin must not cover it
+    d.ellipse([x - r, y - r, x + r, y + r], outline=tone, width=2)
+    d.ellipse([x - r // 2, y - r // 2, x + r // 2, y + r // 2], fill=tone, outline=(255, 255, 255))
+    # the scale bar (100 km on a wide chart, 20 km close in) and the key
     small = _font(round(12 * k))
-    nm100 = 100 / 60.0 / FLOOD_SPAN_LON * W * math.cos(math.radians(lat0))
-    km100 = nm100 / 1.852
-    d.line([(16, H - 18), (16 + km100, H - 18)], fill=INK, width=2)
-    d.text((16, H - 34), "100 km", fill=INK, font=small)
+    bar_km = 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20
+    bar = bar_km / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
+    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "%d km" % bar_km, fill=INK, font=small)
     x = W - 16
     for colour, word in (((120, 160, 220), "rain now"), (tone, "flood area")):
         tw = d.textlength(word, font=small)
