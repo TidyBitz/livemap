@@ -928,3 +928,11 @@ def test_the_widgets_source_read_stamp_follows_the_per_feed_caches(data_dir):
     now = time.time()
     quakes.cache_for("4.5_day").write_text("{}")
     assert feed.data_ages(now).get("quake", 99) < 1
+
+
+def test_official_floods_with_nws_alone_and_down_is_a_note_not_a_crash(monkeypatch):
+    """NWS the only official source asked (mask 1) and not answering: the note, not an UnboundLocalError (0.59)."""
+    from livemap_helper import floods
+    monkeypatch.setattr(floods, "nws_floods_cached", lambda max_age: ([], None, "not answering"))
+    alerts, note = floods.official_floods(1)
+    assert alerts == [] and "US flood alerts" in note
