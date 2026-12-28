@@ -40,6 +40,7 @@ RowLayout {
     property alias cfg_DataDir: dataDir.text
     property alias cfg_Seasonal: seasonal.checked
     property alias cfg_SeasonalBlend: seasonalBlend.checked
+    property alias cfg_SeasonalMonth: seasonalMonth.currentIndex
     property alias cfg_FillMode: fillMode.currentIndex
     property alias cfg_MapStyle: mapStyle.currentIndex
     property alias cfg_MapTone: mapTone.currentIndex
@@ -1621,7 +1622,15 @@ RowLayout {
             Kirigami.FormData.label: "Base map:"
             text: "Follow the seasons (NASA monthly images)"
         }
-        QQC2.CheckBox { visible: sec1.open && mapStyle.currentIndex === 0; id: seasonalBlend; enabled: seasonal.checked; text: "Cross-fade between months day by day" }
+        QQC2.ComboBox {
+            visible: sec1.open && mapStyle.currentIndex === 0
+            id: seasonalMonth
+            Kirigami.FormData.label: "Month:"
+            enabled: seasonal.checked
+            model: ["Follow the calendar", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        }
+        Note { visible: sec1.open && mapStyle.currentIndex === 0 && seasonalMonth.currentIndex > 0; text: "That month's map all year - a snowless July makes a winter night easier on the eyes than January's white. The cross-fade is off while a month is pinned." }
+        QQC2.CheckBox { visible: sec1.open && mapStyle.currentIndex === 0; id: seasonalBlend; enabled: seasonal.checked && seasonalMonth.currentIndex === 0; text: "Cross-fade between months day by day" }
         WrapCheck { visible: sec1.open && mapStyle.currentIndex === 0; id: seasonalHires; enabled: seasonal.checked; text: "Cut every view from the hi-res maps once they are downloaded (unticked: the 5 400 px maps, cut only for a region)" }
         Note {
             visible: sec1.open && mapStyle.currentIndex === 0 && seasonal.checked && form.frameState.hires === false

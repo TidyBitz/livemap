@@ -6,6 +6,9 @@ release notes written at the time; their dates are the day the version was hande
 ## 0.59 - unreleased
 
 ### Added
+- Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
+  white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
+  while a month is pinned.
 - Flight restrictions (Civil, space and network → Flight restrictions, off by default): the FAA's temporary flight
   restrictions of every kind but space operations - security closures, VIP movements, hazards such as wildfire
   airspace, air shows and sports events, drone bans over gatherings - as boxes in their own colour, dashed from an

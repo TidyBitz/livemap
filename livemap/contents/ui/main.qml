@@ -197,7 +197,9 @@ WallpaperItem {
     readonly property bool homeKnown: !isNaN(homeLatN) && !isNaN(homeLonN)
     readonly property real homeSunElevation: homeKnown ? Geo.sunElevation(homeLatN, homeLonN, sun.lat, sun.lon) : 90
     readonly property bool nightEverywhere: nightMode === 1 || (nightMode === 2 && homeKnown && homeSunElevation < -6)
-    readonly property var season: Geo.monthBlend(now)
+    // the month on the map: the calendar's (cross-faded day by day) or one the setting pins - a July without snow
+    // all winter, say; the twelve monthly maps are all downloaded and all cut for a frame, so pinning costs nothing
+    readonly property var season: cfg.SeasonalMonth >= 1 && cfg.SeasonalMonth <= 12 ? ({ a: cfg.SeasonalMonth, b: cfg.SeasonalMonth, mix: 0 }) : Geo.monthBlend(now)
     readonly property int cloudStamp: Math.floor(now.getTime() / 10800000)   // changes every 3 h
 
     // ---- base image selection -----------------------------------------------
