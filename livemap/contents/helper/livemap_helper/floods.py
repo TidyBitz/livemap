@@ -253,7 +253,7 @@ def fetch_nws_floods():
         out.append({"id": "nws:" + str(aid).split("/")[-1], "source": "nws", "event": event, "name": "; ".join(counties[:3]) + (", +%d" % (len(counties) - 3) if len(counties) > 3 else ""),
                     "counties": len(counties), "places": counties[:60], "office": str(pr.get("senderName") or "").replace("NWS ", ""), "lat": round(lat, 3), "lon": round(lon, 3),
                     "alert": level, "severity": pr.get("severity"), "since": "", "days": None, "hours": 0,
-                    "onset": onset, "until": ends, "headline": pr.get("headline") or "", "url": nws_alert_url(pr),
+                    "onset": onset, "issued": _nws_epoch(pr.get("sent")) or onset, "until": ends, "headline": pr.get("headline") or "", "url": nws_alert_url(pr),
                     "people": [], "area": rings})
     return out
 
@@ -278,6 +278,8 @@ def group_nws(alerts):
             g["until"] = a["until"]
         if a.get("onset") and (not g.get("onset") or a["onset"] < g["onset"]):
             g["onset"] = a["onset"]
+        if a.get("issued") and (not g.get("issued") or a["issued"] > g["issued"]):
+            g["issued"] = a["issued"]                              # the group is as new as its newest alert
         if a.get("first_hours") is not None and (g.get("first_hours") is None or a["first_hours"] < g["first_hours"]):
             g["first_hours"] = a["first_hours"]
     out = []

@@ -936,3 +936,12 @@ def test_official_floods_with_nws_alone_and_down_is_a_note_not_a_crash(monkeypat
     monkeypatch.setattr(floods, "nws_floods_cached", lambda max_age: ([], None, "not answering"))
     alerts, note = floods.official_floods(1)
     assert alerts == [] and "US flood alerts" in note
+
+
+def test_flood_rows_sort_by_issue_time_not_onset():
+    """A watch issued now for tomorrow is news now: its row time is the issue time, the onset in the detail (0.59)."""
+    from livemap_helper.feed import facts_for
+    now = time.time()
+    a = {"issued": now - 7200, "onset": now + 36 * 3600, "until": now + 48 * 3600, "event": "Flood Watch", "name": "8 counties", "alert": "green", "source": "nws", "office": "Caribou ME", "places": []}
+    facts = dict((r[0], r[1]) for r in facts_for("flood", a, {"by": "NWS Caribou ME"})["facts"])
+    assert "Issued" in facts and "From" in facts and facts["Issued"] != facts["From"]

@@ -129,7 +129,7 @@ def parse_meteoalarm(body, slug):
                     "name": "; ".join(areas[:3]) + (", +%d" % (len(areas) - 3) if len(areas) > 3 else ""), "counties": len(areas), "places": areas[:60],
                     "office": cname, "lat": round(sum(lats) / len(lats), 3), "lon": round(sum(lons) / len(lons), 3),
                     "alert": METEOALARM_LEVELS[alevel], "severity": info.get("severity", ""), "since": "", "days": None, "hours": 0,
-                    "onset": onset, "until": until, "headline": str(info.get("headline") or info.get("event") or "")[:160],
+                    "onset": onset, "issued": _epoch(alert.get("sent")) or onset, "until": until, "headline": str(info.get("headline") or info.get("event") or "")[:160],
                     "url": str(info.get("web") or "https://www.meteoalarm.org/"), "people": [], "area": rings[:24], "approx": approx})
     return out
 
@@ -183,7 +183,8 @@ def parse_eccc(body):
         out.append({"id": "eccc:" + re.sub(r"[^A-Za-z0-9]+", "-", aid).strip("-").lower(), "source": "eccc", "event": head.title() if head.isupper() else head or "Weather Alert",
                     "name": area, "counties": 1, "places": [area] if area else [], "office": "Environment Canada", "lat": round(lat, 3), "lon": round(lon, 3), "alert": level,
                     "severity": str(pr.get("severity") or ""), "since": "", "days": None, "hours": 0,
-                    "onset": _epoch(pr.get("effective") or pr.get("issued") or pr.get("sent") or pr.get("issue_date") or pr.get("effective_date")), "until": until,
+                    "onset": _epoch(pr.get("effective") or pr.get("issued") or pr.get("sent") or pr.get("issue_date") or pr.get("effective_date")),
+                    "issued": _epoch(pr.get("issued") or pr.get("sent") or pr.get("issue_date") or pr.get("effective")), "until": until,
                     "headline": head[:160], "url": str(pr.get("url") or "https://weather.gc.ca/warnings/index_e.html"), "people": [], "area": rings[:12]})
     return out
 
@@ -303,7 +304,7 @@ def parse_ea(body, budget=None):
                     "places": [p.strip() for p in str(fa.get("county") or "").split(",") if p.strip()][:60], "county": str(fa.get("county") or ""),
                     "office": str(it.get("eaAreaName") or "Environment Agency"),
                     "lat": round(lat, 3), "lon": round(lon, 3), "alert": level, "severity": "", "since": "", "days": None, "hours": 0,
-                    "onset": _epoch(it.get("timeRaised")), "until": None, "headline": str(it.get("message") or "")[:160],
+                    "onset": _epoch(it.get("timeRaised")), "issued": _epoch(it.get("timeMessageChanged") or it.get("timeRaised")), "until": None, "headline": str(it.get("message") or "")[:160],
                     "url": "https://check-for-flooding.service.gov.uk/", "people": [], "area": rings})
     return out
 

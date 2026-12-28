@@ -591,6 +591,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Event", it.get("event") or ""],
                 ["Area", it.get("name") or ""],
                 ["Issued by", extra.get("by") or ""],
+                _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
                 _at("From", it.get("onset")),
                 _at("Until", it.get("until")),
                 ["People exposed", extra.get("people") or ""],
@@ -799,9 +800,13 @@ def cmd_feed(args):
             if ["green", "orange", "red"].index(a["alert"]) < flood_level:
                 continue
             flood_items.append((None, a))
-            items.append({"kind": "flood", "when": a.get("onset") or now, "title": "%s \u00b7 %s" % (a["event"], a["name"]),
-                          "detail": "%s%s%s" % ({"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS"), "" if a.get("count") or a.get("source") not in (None, "nws") else " " + a["office"],
-                                                 " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(a["until"])) if a.get("until") else ""),
+            # the row's time is when the alert was issued (its news), so "Newest first" means that; one that has not
+            # started yet says so after the source: "NWS · from Tue 12:00 · until Tue 18:00"
+            starts = a.get("onset") if (a.get("onset") or 0) > now + 600 else None
+            items.append({"kind": "flood", "when": a.get("issued") or a.get("onset") or now, "title": "%s \u00b7 %s" % (a["event"], a["name"]),
+                          "detail": "%s%s%s%s" % ({"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS"), "" if a.get("count") or a.get("source") not in (None, "nws") else " " + a["office"],
+                                                   " \u00b7 from " + time.strftime("%a %H:%M", time.localtime(starts)) if starts else "",
+                                                   " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(a["until"])) if a.get("until") else ""),
                           "url": a["url"], "lat": a["lat"], "lon": a["lon"], "level": 3 if a["alert"] == "red" else 2 if a["alert"] == "orange" else 1, "key": a["id"],
                           **facts_for("flood", a, {"by": {"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS" + (" " + a["office"] if a.get("office") else ""))})})
             flood_items[-1] = (items[-1], a)
