@@ -43,14 +43,19 @@ def _coord(text):
 
 
 def _epoch(text):
+    """An FAA time as an epoch: the XML's "2026-12-18T15:00:00" or the list's creation_date ("12/18/2026 15:00:00",
+    with or without seconds), both UTC. None when it is neither."""
     from datetime import datetime, timezone
-    try:
-        return datetime.strptime(text.strip()[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
-    except (ValueError, AttributeError):
-        return None
+    text = (text or "").strip()
+    for fmt, n in (("%Y-%m-%dT%H:%M:%S", 19), ("%m/%d/%Y %H:%M:%S", 19), ("%m/%d/%Y %H:%M", 16), ("%Y-%m-%d %H:%M:%S", 19)):
+        try:
+            return datetime.strptime(text[:n], fmt).replace(tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            continue
+    return None
 
 
-def parse_detail(xml_text, notam_id, description="", tfr_type=""):
+def parse_detail(xml_text, notam_id, description="", tfr_type="", created=""):
     """One detail document -> a zone (areas: one per TFRAreaGroup with a polygon), or None."""
     root = ET.fromstring(safe_xml(xml_text))
     not_ = root.find(".//Not")
@@ -81,7 +86,9 @@ def parse_detail(xml_text, notam_id, description="", tfr_type=""):
     if not areas:
         return None
     text = " ".join((not_.findtext(".//txtDescrUSNS") or "").split())
-    issued = _epoch(not_.findtext("dateIssued") or "") or time.time()
+    # when the FAA issued it: the document's dateIssued (wherever it sits), else the list's creation_date, else the
+    # window's start - never the time this helper read it, which would put every restriction at "just now"
+    issued = _epoch(not_.findtext(".//dateIssued") or root.findtext(".//dateIssued") or "") or _epoch(created) or start
     if tfr_type and tfr_type.upper() != SPACE:                       # a flight restriction of any other kind: its own record
         place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
         return {"id": "tfr:" + notam_id, "kind": "tfr", "type": TYPE_WORDS.get(tfr_type.upper(), tfr_type.title()), "raw_type": tfr_type.upper(),
@@ -160,7 +167,7 @@ def fetch_tfrs():
             cache[key] = text
             fresh += 1
         try:
-            zone = parse_detail(text, nid, str(row.get("description", "")), str(row.get("type", "")))
+            zone = parse_detail(text, nid, str(row.get("description", "")), str(row.get("type", "")), str(row.get("creation_date", "")))
         except (ET.ParseError, ValueError):
             zone = None
         if zone and zone.get("kind") == "tfr":

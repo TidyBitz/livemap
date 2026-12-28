@@ -2,6 +2,7 @@
 FAA adapter on its XML; the NGA parser on a warning written in the NAVAREA conventions (unverified against the
 live service: see nga_navwarn.py)."""
 import json
+import re
 import pathlib
 
 from livemap_helper import faa_tfr, hazards, nga_navwarn, spaceops
@@ -43,6 +44,14 @@ def test_faa_detail_of_another_type_is_a_flight_restriction():
     fl = FAA_XML.replace("SPACE OPERATIONS", "SECURITY").replace("<valDistVerUpper>18000</valDistVerUpper><uomDistVerUpper>FT</uomDistVerUpper>",
                                                                 "<valDistVerUpper>200</valDistVerUpper><uomDistVerUpper>FL</uomDistVerUpper>")
     assert faa_tfr.parse_detail(fl, "6/1", "Andersen AFB, GU", "SECURITY")["areas"][0]["altitude"] == "surface to FL200 (20,000 ft)"
+    # issued: the document's dateIssued; without it the list's creation_date; without both the window's start - never now
+    plain = FAA_XML.replace("SPACE OPERATIONS", "SECURITY")
+    assert faa_tfr.parse_detail(plain, "6/1", "X, GA", "SECURITY")["issued"] == 1797606000
+    nodate = re.sub(r"<dateIssued>[^<]*</dateIssued>", "", plain)
+    assert faa_tfr.parse_detail(nodate, "6/1", "X, GA", "SECURITY", "12/20/2026 10:30:00")["issued"] == 1797762600
+    assert faa_tfr.parse_detail(nodate, "6/1", "X, GA", "SECURITY", "12/20/2026 10:30")["issued"] == 1797762600
+    z0 = faa_tfr.parse_detail(nodate, "6/1", "X, GA", "SECURITY")
+    assert z0["issued"] == z0["first"]
     longer = FAA_XML.replace("SPACE OPERATIONS", "SECURITY").replace("AREA DEFINED AS ...", "AREA DEFINED AS " + "X " * 300)
     assert len(faa_tfr.parse_detail(longer, "6/1", "Salt Lake City, UT", "SECURITY")["text"]) > 400     # the notice is kept whole, not cut at 160
     # the same document with the space-operations type is still a launch zone, not a restriction

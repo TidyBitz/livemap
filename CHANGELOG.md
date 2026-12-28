@@ -25,6 +25,8 @@ release notes written at the time; their dates are the day the version was hande
   days off can be seen where it will be.
 - Widget: a flood watch's counties (and any other bulleted list of places) are shown whole, in two columns; the
   list was cut at 160 characters, nine counties of seventeen.
+- Flight restrictions sort by when the FAA issued them (the document's date, else the list's creation date, else
+  the window's start), not by when the helper first read them - every one of them said "19 min ago".
 - Widget: a small bundled picture (the satellite drawings are 384 px wide) is shown at its own size, centred,
   instead of being stretched to the bubble's width - at the larger text sizes the bubble had grown past the
   drawings, which came out soft; photographs and charts still fill the width.
