@@ -3,8 +3,8 @@
 </p>
 
 <h1 align="center">Live World Map</h1>
-<p align="center"><b>The planet on your desktop. Live. Free. Yours.</b><br>
-A wallpaper and widget for KDE Plasma 6 that shows what the Earth is doing right now - earthquakes, storms, wildfires, floods, air raids, attacks at sea, the ISS and the next launch - and keeps doing it for months without asking anything of you.</p>
+<p align="center"><b>Global situational awareness for your desktop.</b><br>
+Earthquakes, storms and floods. Launches, flight restrictions and attacks on shipping. A wallpaper and widget for KDE Plasma 6 that show them live, as they are reported, and keep doing it for months without asking anything of you.</p>
 
 <p align="center">
   <a href="https://github.com/TidyBitz/livemap/releases/latest"><img src="https://img.shields.io/github/v/release/TidyBitz/livemap?style=for-the-badge&color=2b6cb0" alt="release"></a>

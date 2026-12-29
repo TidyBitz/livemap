@@ -58,10 +58,11 @@ description. Link each listing to the other in its description.
 - **Description** (plain text; the Store's editor keeps line breaks):
 
 ```
-The planet on your desktop. Live. Free. Yours.
+Global situational awareness for your desktop.
 
-A wallpaper for KDE Plasma 6 that shows what the Earth is doing right now - and keeps doing it for months
-without asking anything of you.
+Earthquakes, storms and floods. Launches, flight restrictions and attacks on shipping. A wallpaper for KDE
+Plasma 6 that shows them live, as they are reported - and keeps doing it for months without asking anything
+of you. Free and open source; no account, no key.
 
 ON THE MAP
 - Earthquakes (USGS and EMSC), volcanoes with alert levels and ash advisories, tsunami bulletins, tectonic plates
@@ -70,7 +71,8 @@ ON THE MAP
 - Floods (GDACS) and official flood warnings from the NWS, MeteoAlarm, Environment Canada and the Environment Agency
 - Ukraine's air raid alerts by oblast, every minute, as edge lights
 - Maritime incidents - attacks, boardings, hijacks, kidnaps - from UKMTO, MDAT-GoG and ReCAAP
-- ISS, Hubble and Tiangong on their orbits; the next launches counting down on their pads
+- ISS, Hubble and Tiangong on their orbits; the next launches counting down on their pads, with their hazard
+  zones from the Coast Guard, the FAA and NGA; the FAA's flight restrictions - security, VIP, air shows, drone bans
 - Live clouds from the geostationary satellites, the day/night line, city lights, time zones with their clocks
 - Fifteen map styles, from NASA's seasonal Blue Marble to a Matrix terminal and two light maps; every colour, size and label yours
 
