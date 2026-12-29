@@ -213,3 +213,15 @@ def test_unnamed_notice_attaches_to_the_launch_by_pad_and_hour():
     # a named notice for another mission on the same pad and hour stays with its own mission
     named = dict(nga, id="uscg:1", mission="Starlink Group 15-19", sources=[{"source": "uscg", "ref": "x"}])
     assert hazards.zones_for_launch(vafb, [named], now) == ([], 0)
+
+
+def test_backup_windows_before_a_slipped_launch_are_not_live():
+    """Starlink 15-19 slipped to 2 Jan while its Coast Guard notice still listed today's window: the bubble said
+    "live" for a launch four days off. Windows that end over 12 h before the launch are left out (0.59)."""
+    now = 1798600000
+    launch = {"name": "Falcon 9 Block 5", "mission": "Starlink Group 15-19", "net": now + 4 * 86400, "lat": 34.632, "lon": -120.611}
+    ring = [[34.3, -120.6], [34.4, -120.7], [32.0, -119.1]]
+    z = {"id": "uscg:1", "kind": "launch", "mission": "Starlink 15-19", "sources": [{"source": "uscg", "ref": "x"}],
+         "areas": [{"label": "A", "ring": ring, "windows": [[now - 600, now + 3600], [now + 4 * 86400 - 1800, now + 4 * 86400 + 3600]]}]}
+    rows, live = hazards.zones_for_launch(launch, [z], now)
+    assert live == 0 and len(rows) == 1 and "live" not in rows[0][1]

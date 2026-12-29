@@ -177,6 +177,9 @@ def zones_for_launch(launch, zones, now):
     rows, live = [], 0
     for z in zones:
         windows = sorted(w for a in z["areas"] for w in a["windows"])
+        net = launch.get("net")
+        if net and any(w[1] >= net - 12 * 3600 for w in windows):
+            windows = [w for w in windows if w[1] >= net - 12 * 3600]     # a launch four days off cannot use yesterday's backups: not "live"
         if not windows:
             continue
         lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
