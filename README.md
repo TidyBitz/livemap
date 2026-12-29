@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">Live World Map</h1>
-<p align="center"><b>Global situational awareness for your desktop.</b><br>
+<p align="center"><b>Global situational awareness for your KDE desktop.</b><br>
 Earthquakes, storms and floods. Launches, flight restrictions and attacks on shipping. A wallpaper and widget for KDE Plasma 6 that show them live, as they are reported, and keep doing it for months without asking anything of you.</p>
 
 <p align="center">
