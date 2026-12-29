@@ -379,7 +379,7 @@ PlasmoidItem {
                 try {
                     var r = JSON.parse(data.stdout);
                     if (r.error) throw { helper: true, message: String(r.error) };   // keep the list we have; say what happened
-                    console.info("livemap widget: feed answered", (r.items || []).length, "items in", Math.round((Date.now() - root.askedAt) / 100) / 10, "s");
+                    console.info("livemap widget: feed answered", (r.items || []).length, "items in", Math.round((Date.now() - root.askedAt) / 100) / 10, "s", r.trace ? JSON.stringify(r.trace) : "");
                     root.items = r.items || [];
                     root.layers = r.layers === undefined ? null : r.layers;
                     root.cloudLevel = r.cloud_level === undefined || r.cloud_level === null ? -1 : r.cloud_level;

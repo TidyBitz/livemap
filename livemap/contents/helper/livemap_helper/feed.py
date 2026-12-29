@@ -694,6 +694,7 @@ def cmd_feed(args):
     from the caches the wallpaper already keeps, plus one small USGS request (cached 5 min)."""
     import time
     now, items, problems = time.time(), [], []
+    trace = {"data": str(DATA), "feed": getattr(args, "feed", None), "on_map": bool(getattr(args, "on_map", False)), "renew": bool(getattr(args, "renew", False))}   # what this run saw, for the widget's journal line
     units = read_units()                            # the wallpaper's Units (distance, speed) choices
     # earthquakes (the merged USGS + EMSC list the layer reads; cached 5 min)
     try:
@@ -981,6 +982,7 @@ def cmd_feed(args):
         budget = [6]                                               # six new charts a run; the rest next time
         standing = read_layers_int("tfr_standing", 0) if getattr(args, "on_map", False) else 0   # "On the map" follows the map's filter
         launch_list = [i for i in items if i.get("kind") == "launch"]
+        trace["tfr"] = {"file": str(TFRS), "zones": len(tfrs), "standing": standing, "kept": 0, "dropped": {}}
         for z in sorted(tfrs, key=lambda z: -(z.get("issued") or 0)):
             if (z.get("raw_type") or "") == "SPACE OPERATIONS":    # a launch's airspace: name the launch it serves
                 from .hazards import _fits_launch
@@ -990,11 +992,15 @@ def cmd_feed(args):
                         z = dict(z, launch=L.get("title"), name="%s \u00b7 %s" % (L.get("title"), z.get("name") or ""))
                         break
             if not (z.get("last") or 0) >= now - 3600 or (z.get("first") or 0) > now + 7 * 86400:
+                trace["tfr"]["dropped"]["time"] = trace["tfr"]["dropped"].get("time", 0) + 1
                 continue                                           # over for an hour, or more than a week off
             if standing == 1 and (z.get("last") or 0) - (z.get("first") or 0) > 30 * 86400:
+                trace["tfr"]["dropped"]["standing"] = trace["tfr"]["dropped"].get("standing", 0) + 1
                 continue                                           # the map hides the standing ones
             if standing == 2 and (z.get("issued") or 0) < now - 7 * 86400:
+                trace["tfr"]["dropped"]["week"] = trace["tfr"]["dropped"].get("week", 0) + 1
                 continue                                           # the map shows only this week's
+            trace["tfr"]["kept"] += 1
             live = (z.get("first") or 0) <= now <= (z.get("last") or 0)
             pic = ""
             try:
@@ -1015,6 +1021,7 @@ def cmd_feed(args):
                                           else "Chart on its way: the helper draws six per refresh"})
     except Exception as e:
         problems.append("flight restrictions: %s" % e)
+        trace["tfr_error"] = repr(e)[:200]
     # satellites
     try:
         try:
@@ -1098,7 +1105,7 @@ def cmd_feed(args):
         local_pictures(items)
     except Exception as e:                        # noqa: BLE001 - pictures are a bonus
         problems.append("pictures: %s" % e)
-    emit({"items": items, "problems": problems, "version": VERSION, "layers": read_layers(), "cloud_level": read_layers_int("cloud_level", -1), "ages": data_ages(now), "alert_strip": alert_strip, "again_in": again_in,
+    emit({"items": items, "problems": problems, "version": VERSION, "layers": read_layers(), "cloud_level": read_layers_int("cloud_level", -1), "ages": data_ages(now), "alert_strip": alert_strip, "again_in": again_in, "trace": trace,
           "saving": read_layers_int("saving", 0), "why": read_layers_str("why"), "pulsing": read_layers_list("pulsing"), "fps": read_layers_int("fps", 0)})
 
 
