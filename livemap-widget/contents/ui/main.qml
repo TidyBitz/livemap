@@ -390,6 +390,8 @@ PlasmoidItem {
                     root.problems = r.problems || [];
                     root.version = r.version || "";
                     root.problem = "";
+                    // the helper started a slow read in the background (launch notices, flight restrictions): look again when it is done
+                    if (r.again_in > 0 && !againSoon.running) { againSoon.interval = Math.max(30, Math.min(300, r.again_in)) * 1000; againSoon.restart(); }
                     var newest = 0;
                     for (var i = 0; i < root.items.length; i++) if (!root.items[i].pin && !root.items[i].future && root.items[i].when > newest) newest = root.items[i].when;
                     root.unread = root.items.filter(function (it) { return !it.pin && !it.future && it.when > root.lastSeen && root.wanted(it.kind); }).length;
@@ -437,10 +439,12 @@ PlasmoidItem {
         }
     }
     property real askedAt: 0
-    function refresh() {
+    function refresh(byHand) {
         busy = true;
         askedAt = Date.now();
-        exec.connectSource(helperShell + "feed --feed " + feedName + (Plasmoid.configuration.FollowMap ? " --on-map" : "") + " # " + Date.now());
+        // a refresh by hand also renews the wallpaper's slow reads (launch notices, flight restrictions) when they are
+        // stale; the timer's refreshes leave them to the wallpaper's hourly clock, so the sources see no extra traffic
+        exec.connectSource(helperShell + "feed --feed " + feedName + (Plasmoid.configuration.FollowMap ? " --on-map" : "") + (byHand ? " --renew" : "") + " # " + Date.now());
     }
     // A spinner is an animation at the screen's frame rate for as long as it turns, and a flag that never clears
     // (a helper run cut short by a wallpaper reload or a plasmashell restart answers nothing) kept one turning for
@@ -457,6 +461,7 @@ PlasmoidItem {
         root.problem = root.problem || "The helper did not answer in two minutes; refresh to try again";
     } }
     Timer { id: lateRetry; interval: 20000; onTriggered: if (!root.busy) root.refresh() }
+    Timer { id: againSoon; interval: 90000; onTriggered: if (!root.busy) root.refresh() }   // one more look after a background read the helper started
     Timer { interval: 120000; running: root.pastBusy; onTriggered: root.pastBusy = false }
     Timer { interval: 180000; running: root.statusBusy; onTriggered: { root.statusBusy = false; root.statusProblem = root.statusProblem || "The checks did not finish in three minutes"; } }
     function refreshMode() { exec.connectSource(helperShell + "power # " + Date.now()) }
@@ -753,7 +758,7 @@ PlasmoidItem {
                     // the spinner sits on the button itself (its icon hidden meanwhile), so nothing in the row moves while it turns
                     PC3.ToolButton {
                         id: refreshButton
-                        icon.name: "view-refresh"; enabled: !root.busy && !root.pastBusy; onClicked: { root.refresh(); root.refreshPast(); }
+                        icon.name: "view-refresh"; enabled: !root.busy && !root.pastBusy; onClicked: { root.refresh(true); root.refreshPast(); }
                         PC3.ToolTip.text: "Refresh"; PC3.ToolTip.visible: hovered; Accessible.name: "Refresh the events"
                         readonly property bool turning: root.busy || root.pastBusy
                         contentItem: Item { implicitWidth: Kirigami.Units.iconSizes.smallMedium; implicitHeight: implicitWidth

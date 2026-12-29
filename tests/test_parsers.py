@@ -945,3 +945,21 @@ def test_flood_rows_sort_by_issue_time_not_onset():
     a = {"issued": now - 7200, "onset": now + 36 * 3600, "until": now + 48 * 3600, "event": "Flood Watch", "name": "8 counties", "alert": "green", "source": "nws", "office": "Caribou ME", "places": []}
     facts = dict((r[0], r[1]) for r in facts_for("flood", a, {"by": "NWS Caribou ME"})["facts"])
     assert "Issued" in facts and "From" in facts and facts["Issued"] != facts["From"]
+
+
+def test_refresh_by_hand_renews_stale_wallpaper_reads_in_the_background(monkeypatch, tmp_path):
+    """The widget's refresh button starts `hazards` and `tfrs` when their files are over 15 minutes old, detached,
+    once per few minutes, and tells the widget to look again; fresh files start nothing (0.59)."""
+    import subprocess
+    from livemap_helper import feed, faa_tfr, hazards
+    now = time.time()
+    zones, tfrs = tmp_path / "hazard-zones.json", tmp_path / "tfr-zones.json"
+    monkeypatch.setattr(hazards, "ZONES", zones); monkeypatch.setattr(faa_tfr, "TFRS", tfrs)
+    started = []
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: started.append(cmd[2]))
+    assert feed.renew_wallpaper_reads(now) == 90 and started == ["hazards", "tfrs"]      # no files at all: both
+    assert feed.renew_wallpaper_reads(now) == 0 and len(started) == 2                     # the lock: not again within five minutes
+    zones.write_text("{}"); tfrs.write_text("{}")
+    for lock in tmp_path.glob("*.renewing"):
+        lock.unlink()
+    assert feed.renew_wallpaper_reads(now) == 0 and len(started) == 2                     # fresh files: nothing started

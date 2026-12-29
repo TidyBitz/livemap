@@ -645,6 +645,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
             if a.get("altitude") and a["altitude"] not in alts:
                 alts.append(a["altitude"])
         rows = [["Type", it.get("type") or ""],
+                ["Launch", it.get("launch") or ""],
                 ["Place", ", ".join(x for x in (it.get("region"), it.get("state")) if x)],
                 ["Altitude", "; ".join(a[0].upper() + a[1:] for a in alts)],
                 ["Areas", "%d (%s)" % (len(areas), ", ".join(a.get("label") or "?" for a in areas)) if len(areas) > 1 else ""],
@@ -656,6 +657,38 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
 
 
 # ------------------------------------------------------------------ feed -----
+RENEW_AFTER = 15 * 60                                       # a wallpaper read older than this is renewed by a widget refresh
+
+
+def renew_wallpaper_reads(now):
+    """Start the helper's own `hazards` and `tfrs` reads in the background when their files are stale, so the widget's
+    refresh does not wait an hour for the wallpaper's clock. Returns the seconds the widget should wait before asking
+    again (0 when nothing was started). The runs are detached: the feed answers now, they finish on their own."""
+    import subprocess
+    import sys
+    from .faa_tfr import TFRS
+    from .hazards import ZONES
+    started = 0
+    for name, path in (("hazards", ZONES), ("tfrs", TFRS)):
+        try:
+            fresh = path.exists() and now - path.stat().st_mtime < RENEW_AFTER
+        except OSError:
+            fresh = False
+        if fresh:
+            continue
+        lock = path.with_suffix(".renewing")
+        try:
+            if lock.exists() and now - lock.stat().st_mtime < 300:
+                continue                                        # a renewal from the last few minutes is still running
+            lock.touch()
+            subprocess.Popen([sys.executable, str(PKG / "helper" / "livemap-helper.py"), name, "--max-age", "0.2"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            started += 1
+        except (OSError, ValueError):
+            continue
+    return 90 if started else 0
+
+
 def cmd_feed(args):
     """The newest events across every source, with a link each, for the companion widget. Everything comes
     from the caches the wallpaper already keeps, plus one small USGS request (cached 5 min)."""
@@ -906,7 +939,10 @@ def cmd_feed(args):
                           **facts_for("fire", c, {"detections": "%d, %s" % (c.get("raw", c["n"]), c["why"]), "frp": "%.1f GW" % (c["frp"] / 1000) if c["frp"] >= 1000 else "%d MW" % c["frp"]})})
     except Exception as e:
         problems.append("hotspots: %s" % e)
-    # launches, with the hazard notices the map keeps for them (hazard-zones.json; nothing fetched here)
+    # launches, with the hazard notices the map keeps for them (hazard-zones.json). The notices and the flight
+    # restrictions are the wallpaper's hourly reads; a refresh by hand renews them too when they are over 15 minutes
+    # old - in the background, since they take a while - and asks the widget to look again in a minute and a half
+    again_in = renew_wallpaper_reads(now) if getattr(args, "renew", False) else 0
     try:
         from .hazards import ZONES, zones_for_launch
         try:
@@ -944,7 +980,15 @@ def cmd_feed(args):
             tfrs = []
         budget = [6]                                               # six new charts a run; the rest next time
         standing = read_layers_int("tfr_standing", 0) if getattr(args, "on_map", False) else 0   # "On the map" follows the map's filter
+        launch_list = [i for i in items if i.get("kind") == "launch"]
         for z in sorted(tfrs, key=lambda z: -(z.get("issued") or 0)):
+            if (z.get("raw_type") or "") == "SPACE OPERATIONS":    # a launch's airspace: name the launch it serves
+                from .hazards import _fits_launch
+                for L in launch_list:
+                    if _fits_launch({"mission": "", "areas": z.get("areas") or []}, {"net": L.get("when"), "lat": L.get("lat"), "lon": L.get("lon")},
+                                    [w for a in (z.get("areas") or []) for w in (a.get("windows") or [])]):
+                        z = dict(z, launch=L.get("title"), name="%s \u00b7 %s" % (L.get("title"), z.get("name") or ""))
+                        break
             if not (z.get("last") or 0) >= now - 3600 or (z.get("first") or 0) > now + 7 * 86400:
                 continue                                           # over for an hour, or more than a week off
             if standing == 1 and (z.get("last") or 0) - (z.get("first") or 0) > 30 * 86400:
@@ -1054,7 +1098,7 @@ def cmd_feed(args):
         local_pictures(items)
     except Exception as e:                        # noqa: BLE001 - pictures are a bonus
         problems.append("pictures: %s" % e)
-    emit({"items": items, "problems": problems, "version": VERSION, "layers": read_layers(), "cloud_level": read_layers_int("cloud_level", -1), "ages": data_ages(now), "alert_strip": alert_strip,
+    emit({"items": items, "problems": problems, "version": VERSION, "layers": read_layers(), "cloud_level": read_layers_int("cloud_level", -1), "ages": data_ages(now), "alert_strip": alert_strip, "again_in": again_in,
           "saving": read_layers_int("saving", 0), "why": read_layers_str("why"), "pulsing": read_layers_list("pulsing"), "fps": read_layers_int("fps", 0)})
 
 

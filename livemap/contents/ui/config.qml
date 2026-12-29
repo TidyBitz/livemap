@@ -570,7 +570,7 @@ RowLayout {
     readonly property var sideOrder: ["Essentials", "Map", "Day and night", "Clouds", "Countries", "Rivers, lakes and seas", "Time zones", "Tectonic plates",
         "Oil and gas infrastructure", "Earthquakes", "Volcanoes", "Storms", "Wildfires", "Floods", "Tsunami bulletins", "Air raid alerts (Ukraine)", "Maritime incidents",
         "Satellites", "Launches", "Flight restrictions", "Network activity", "Units", "Markers and labels", "Ageing and pulses", "Performance and power", "Status", "Coverage"]
-    function tfrTypeWords() { var l = (cfg_TfrTypes || "").split(",").filter(function (x) { return x !== "" }); return l.length === 6 ? "every kind" : l.length === 0 ? "no kind" : l.length + " of 6 kinds"; }
+    function tfrTypeWords() { var l = (cfg_TfrTypes || "").split(",").filter(function (x) { return x !== "" }); return l.length >= 7 ? "every kind" : l.length === 0 ? "no kind" : l.length + " of 7 kinds"; }
     function sideRank(s) { var g = groupOrder.indexOf(s.group), i = sideOrder.indexOf(s.title); return (g < 0 ? 99 : g) * 100 + (i < 0 ? 99 : i); }
     readonly property var sideList: sections.slice().sort(function (a, b) { return form.sideRank(a) - form.sideRank(b); })
     property string page: "Essentials"
@@ -2777,7 +2777,7 @@ RowLayout {
         SectionHeader { id: sec11f; title: "Flight restrictions"; group: "Civil, space and network"; sourceNames: ["Flight restrictions (FAA TFRs)"]; twin: tfrOn; summary: tfrOn.checked ? tfrTypeWords() + (tfrStanding.currentIndex === 1 ? " \u00b7 no standing ones" : tfrStanding.currentIndex === 2 ? " \u00b7 this week's" : "") + " \u00b7 labels: " + tfrLabels.currentText.split(" ")[0].toLowerCase() : "Off" }
         Source { visible: sec11f.open; names: ["Flight restrictions (FAA TFRs)"] }
         QQC2.CheckBox { visible: sec11f.open; id: tfrOn; Kirigami.FormData.label: "Show:"; text: "Temporary flight restrictions (FAA, US airspace)" }
-        Note { visible: sec11f.open; text: "The FAA's TFRs of every kind but space operations (those are the launch hazard zones): security closures, VIP movements, hazards such as wildfire airspace, air shows and sports events, drone bans over gatherings. Each is a box drawn from an hour before its window (dashed) to its close (solid), with the altitude band in its full label and in the widget's bubble. Read hourly from tfr.faa.gov, no key, the same list the launch zones use. US airspace only: Guam, Puerto Rico and the Virgin Islands included, nothing elsewhere." }
+        Note { visible: sec11f.open; text: "The FAA's TFRs of every kind: security closures, VIP movements, hazards such as wildfire airspace, air shows and sports events, drone bans over gatherings, and the space operations that are also the launch hazard zones (listed here, drawn by Launches unless ticked below too). Each is a box drawn from an hour before its window (dashed) to its close (solid), with the altitude band in its full label and in the widget's bubble. Read hourly from tfr.faa.gov, no key, the same list the launch zones use. US airspace only: Guam, Puerto Rico and the Virgin Islands included, nothing elsewhere." }
         Amount {
             visible: sec11f.open
             Kirigami.FormData.label: "Layer opacity:"
@@ -2799,7 +2799,7 @@ RowLayout {
                 form.cfg_TfrTypes = l.join(",");
             }
             Repeater {
-                model: [["security", "Security"], ["vip", "VIP movements"], ["hazard", "Hazards"], ["airshow", "Air shows and sports"], ["drone", "Drone bans"], ["special", "Special"]]
+                model: [["security", "Security"], ["vip", "VIP movements"], ["hazard", "Hazards"], ["airshow", "Air shows and sports"], ["drone", "Drone bans"], ["special", "Special"], ["space", "Space operations (the launch hazard zones, drawn by Launches too)"]]
                 QQC2.CheckBox { required property var modelData; text: modelData[1]; checked: parent.tfrHas(modelData[0]); onToggled: parent.tfrSet(modelData[0], checked) }
             }
         }

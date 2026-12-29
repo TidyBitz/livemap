@@ -47,7 +47,7 @@ Item {
     // the FAA's type names, to the setting's words
     function typeKey(z) {
         var t = (z.raw_type || "").toUpperCase();
-        return t === "SECURITY" ? "security" : t === "VIP" ? "vip" : t === "HAZARDS" ? "hazard" : t.indexOf("AIR SHOW") === 0 ? "airshow" : t.indexOf("UAS") === 0 ? "drone" : "special";
+        return t === "SECURITY" ? "security" : t === "VIP" ? "vip" : t === "HAZARDS" ? "hazard" : t.indexOf("AIR SHOW") === 0 ? "airshow" : t.indexOf("UAS") === 0 ? "drone" : t.indexOf("SPACE") === 0 ? "space" : "special";
     }
     function zoneWindow(area) {                                           // the window nearest to now: [start, end] or null
         var best = null;

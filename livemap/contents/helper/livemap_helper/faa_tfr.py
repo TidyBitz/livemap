@@ -19,7 +19,8 @@ CACHE = DATA / "faa-tfr-details.json"                               # detail XML
 SPACE = "SPACE OPERATIONS"
 # the other kinds the list carries, in plain words (the FAA's own type names in capitals)
 TYPE_WORDS = {"SECURITY": "Security", "VIP": "VIP movement", "HAZARDS": "Hazard", "AIR SHOWS/SPORTS": "Air show or sports event",
-              "UAS PUBLIC GATHERING": "Drone ban over a gathering", "SPECIAL": "Special", "DISASTER": "Disaster", "EMERGENCY": "Emergency"}
+              "UAS PUBLIC GATHERING": "Drone ban over a gathering", "SPECIAL": "Special", "DISASTER": "Disaster", "EMERGENCY": "Emergency",
+              "SPACE OPERATIONS": "Space operations"}
 TFRS = DATA / "tfr-zones.json"
 
 
@@ -55,7 +56,7 @@ def _epoch(text):
     return None
 
 
-def parse_detail(xml_text, notam_id, description="", tfr_type="", created=""):
+def parse_detail(xml_text, notam_id, description="", tfr_type="", created="", as_tfr=False):
     """One detail document -> a zone (areas: one per TFRAreaGroup with a polygon), or None."""
     root = ET.fromstring(safe_xml(xml_text))
     not_ = root.find(".//Not")
@@ -89,7 +90,7 @@ def parse_detail(xml_text, notam_id, description="", tfr_type="", created=""):
     # when the FAA issued it: the document's dateIssued (wherever it sits), else the list's creation_date, else the
     # window's start - never the time this helper read it, which would put every restriction at "just now"
     issued = _epoch(not_.findtext(".//dateIssued") or root.findtext(".//dateIssued") or "") or _epoch(created) or start
-    if tfr_type and tfr_type.upper() != SPACE:                       # a flight restriction of any other kind: its own record
+    if tfr_type and (tfr_type.upper() != SPACE or as_tfr):          # a flight restriction record (space operations too, when asked as one)
         place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
         return {"id": "tfr:" + notam_id, "kind": "tfr", "type": TYPE_WORDS.get(tfr_type.upper(), tfr_type.title()), "raw_type": tfr_type.upper(),
                 "name": clean(place)[:60], "areas": areas, "first": int(start), "last": int(end), "issued": int(issued),
@@ -140,7 +141,8 @@ def fetch_faa():
 
 
 def fetch_tfrs():
-    """Every TFR in force or ahead that is not a space operation: security, VIP, hazards, air shows, drone bans,
+    """Every TFR in force or ahead, space operations included (those are also launch hazard zones, drawn by the
+    launch layer; here they are listed as what they also are, a flight restriction): security, VIP, hazards, air shows, drone bans,
     special. The same list and the same per-NOTAM detail cache the launch zones use, so a run costs the list
     (one request) plus one detail per NOTAM not seen before."""
     try:
@@ -152,7 +154,7 @@ def fetch_tfrs():
         raise ValueError("the TFR list was not a list")
     out, fresh = [], 0
     for row in rows:
-        if not isinstance(row, dict) or str(row.get("type", "")).upper() == SPACE:
+        if not isinstance(row, dict):
             continue
         nid = str(row.get("notam_id", "")).strip()
         if not re.fullmatch(r"\d+/\d+", nid):
@@ -167,7 +169,7 @@ def fetch_tfrs():
             cache[key] = text
             fresh += 1
         try:
-            zone = parse_detail(text, nid, str(row.get("description", "")), str(row.get("type", "")), str(row.get("creation_date", "")))
+            zone = parse_detail(text, nid, str(row.get("description", "")), str(row.get("type", "")), str(row.get("creation_date", "")), as_tfr=True)
         except (ET.ParseError, ValueError):
             zone = None
         if zone and zone.get("kind") == "tfr":

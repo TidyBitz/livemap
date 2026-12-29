@@ -54,8 +54,11 @@ def test_faa_detail_of_another_type_is_a_flight_restriction():
     assert z0["issued"] == z0["first"]
     longer = FAA_XML.replace("SPACE OPERATIONS", "SECURITY").replace("AREA DEFINED AS ...", "AREA DEFINED AS " + "X " * 300)
     assert len(faa_tfr.parse_detail(longer, "6/1", "Salt Lake City, UT", "SECURITY")["text"]) > 400     # the notice is kept whole, not cut at 160
-    # the same document with the space-operations type is still a launch zone, not a restriction
+    # the same document with the space-operations type is a launch zone for the hazards framework, and a
+    # "Space operations" restriction when the flight-restriction list asks for it as one
     assert faa_tfr.parse_detail(FAA_XML, "6/5945", "Vandenberg SFB, CA", "SPACE OPERATIONS")["kind"] == "launch"
+    sp = faa_tfr.parse_detail(FAA_XML, "6/5945", "Vandenberg SFB, CA", "SPACE OPERATIONS", as_tfr=True)
+    assert sp["kind"] == "tfr" and sp["type"] == "Space operations" and sp["raw_type"] == "SPACE OPERATIONS" and sp["name"] == "Vandenberg SFB, CA"
 
 
 def test_flight_restriction_facts_and_chart_span():

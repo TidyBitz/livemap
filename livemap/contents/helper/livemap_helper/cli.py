@@ -128,6 +128,7 @@ def build_parser():
     fe = sub.add_parser("feed"); fe.add_argument("--feed", default="4.5_day"); fe.add_argument("--limit", type=int, default=60)
     fe.add_argument("--since", type=float); fe.add_argument("--until", type=float); fe.set_defaults(fn=cmd_feed)
     fe.add_argument("--text", type=int, default=2, choices=(0, 1, 2, 3))
+    fe.add_argument("--renew", dest="renew", action="store_true")             # a refresh by hand: renew the wallpaper's stale slow reads in the background
     fe.add_argument("--on-map", dest="on_map", action="store_true")             # the widget's "On the map": the map's quake feed, not --feed      # the charts' type size step (large: the bubble shows them at half size)    # epoch seconds: past events from history.json
     vo = sub.add_parser("volcanoes"); vo.add_argument("--table", action="store_true"); vo.add_argument("--keep", type=float, default=48)
     vo.add_argument("--stale", type=float, default=6)

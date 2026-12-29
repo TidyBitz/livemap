@@ -13,6 +13,12 @@ release notes written at the time; their dates are the day the version was hande
 - A hazard notice that names no mission (NGA's warnings, the FAA's space-operations TFRs, a classified flight's
   Coast Guard notice) now joins the launch whose time one of its windows covers and whose pad an area lies near,
   so USSF-494's bubble lists its notices although none of them says "USSF-494".
+- Flight restrictions list the FAA's space operations too, as their own kind ("Space operations · Falcon 9 Block 5 ·
+  USSF-494 · Vandenberg SFB, CA", with a Launch row in the bubble), since they are restrictions as much as hazard
+  zones; on the map that kind is unticked by default because Launches → Hazard zones draws the same boxes.
+- The widget's refresh button also renews the launch notices and the flight restrictions when the wallpaper's
+  copies are over 15 minutes old - in the background, with one more look a minute and a half later - instead of
+  leaving them to the wallpaper's hourly clock. The timer's own refreshes do not, so the sources see no extra traffic.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.
