@@ -61,8 +61,19 @@ nav .links a:hover{color:var(--text);text-decoration:none}
 .compat.two{color:var(--text);font-size:15px;margin-top:22px}
 .compat.two b{color:var(--accent);font-weight:650}
 .hero-shot{margin:44px auto 0;max-width:var(--max);padding:0 24px}
-.hero-shot img{border-radius:var(--radius);border:1px solid var(--line);box-shadow:0 10px 60px #000a}
-.hero-caption{max-width:var(--max);margin:0 auto;padding:14px 24px 64px;color:var(--dim);font-size:14px;text-align:center}
+/* the carousel: one slide showing, arrows at the sides, dots and the caption under it; plain JS below */
+.show{position:relative;border-radius:var(--radius);border:1px solid var(--line);box-shadow:0 10px 60px #000a;background:#05070d;overflow:hidden;aspect-ratio:2000/828}
+.show .slide{position:absolute;inset:0;opacity:0;transition:opacity .45s ease;display:flex;align-items:center;justify-content:center}
+.show .slide.on{opacity:1}
+.show img{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.show .arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0b1020cc;color:var(--text);font-size:22px;line-height:42px;text-align:center;cursor:pointer;opacity:.75}
+.show .arrow:hover{opacity:1}
+.show .arrow.prev{left:14px}.show .arrow.next{right:14px}
+.dots{display:flex;justify-content:center;gap:9px;margin:16px 0 0}
+.dots button{width:9px;height:9px;border-radius:50%;border:0;background:#3a4663;cursor:pointer;padding:0}
+.dots button.on{background:var(--accent)}
+.hero-caption{max-width:var(--max);margin:0 auto;padding:12px 24px 64px;color:var(--dim);font-size:14px;text-align:center;min-height:3.2em}
+@media (prefers-reduced-motion:reduce){.show .slide{transition:none}}
 
 /* sections */
 section{padding:72px 0}
@@ -191,10 +202,45 @@ footer a{color:var(--muted)}
     <p class="compat">Any Linux with KDE Plasma 6 – <b>Fedora, Kubuntu, openSUSE, Arch, Manjaro, KDE neon, Debian 13, Bazzite</b> and more. Python 3.9 or newer; nothing else.</p>
   </div>
   <div class="hero-shot">
-    <img src="screenshots/world-day-clouds.webp" width="2000" height="828" alt="Midday over the Americas, night over Asia: live clouds, a typhoon's forecast cone, the volcanoes above normal, the day's earthquakes, the incidents in the Gulf, Tiangong and Hubble on their orbits">
+    <div class="show" id="show" aria-roledescription="carousel" aria-label="What the map and the widget show">
+      <div class="slide on" data-caption="Midday over the Americas, night over Asia. The clouds are live, the typhoon has its forecast cone, Tiangong and Hubble are on their orbits – every mark is something happening now."><img src="screenshots/world-day-clouds.webp" width="2000" height="828" alt="The whole world at midday over the Americas: live clouds, a typhoon's forecast cone, the day's earthquakes, Tiangong and Hubble on their orbits"></div>
+      <div class="slide" data-caption="A launch in the Events widget: the rocket, the mission, the pad and the countdown, with the next launches sorted soonest first."><img loading="lazy" src="screenshots/widget-launch-bubble.webp" width="1111" height="745" alt="The widget's bubble for a launch: rocket, mission, pad, countdown and its hazard areas"></div>
+      <div class="slide" data-caption="A storm's bubble: the track so far, the forecast cone, the wind now and at every advisory, and the facilities in its path."><img loading="lazy" src="screenshots/widget-storm-bubble.webp" width="1104" height="739" alt="The widget's bubble for a tropical storm with its track and forecast"></div>
+      <div class="slide" data-caption="An attack on shipping, from UKMTO's report: the ship, the place, the chart of the coast around it with the month's other incidents."><img loading="lazy" src="screenshots/widget-maritime-bubble.webp" width="2200" height="1293" alt="The widget's bubble for a maritime incident with its locator chart"></div>
+      <div class="slide" data-caption="Night over Europe: Ukraine's air raid alerts by oblast, every minute, as lights along the map's edge."><img loading="lazy" src="screenshots/europe-night-air-raid.webp" width="2000" height="1073" alt="Europe at night with the air raid alerts lit along the edge of the map"></div>
+      <div class="slide" data-caption="Fifteen styles. This is Matrix: phosphor green, a graticule, monospace labels and scanlines – the same live data under it."><img loading="lazy" src="screenshots/world-matrix.webp" width="2000" height="829" alt="The map in the Matrix style, phosphor green on black"></div>
+      <button class="arrow prev" type="button" aria-label="Previous">&#8249;</button>
+      <button class="arrow next" type="button" aria-label="Next">&#8250;</button>
+    </div>
+    <div class="dots" id="dots" role="tablist"></div>
   </div>
-  <div class="hero-caption">Midday over the Americas, night over Asia. The clouds are live, the typhoon has its forecast cone, Tiangong and Hubble are on their orbits – every mark is something happening now.</div>
+  <div class="hero-caption" id="caption">Midday over the Americas, night over Asia. The clouds are live, the typhoon has its forecast cone, Tiangong and Hubble are on their orbits – every mark is something happening now.</div>
 </header>
+<script>
+(function () {
+  var show = document.getElementById('show'), slides = show.querySelectorAll('.slide'), dots = document.getElementById('dots'), cap = document.getElementById('caption');
+  var i = 0, timer = null, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (var k = 0; k < slides.length; k++) {
+    var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', 'Slide ' + (k + 1));
+    b.addEventListener('click', (function (n) { return function () { go(n); rest(); }; })(k)); dots.appendChild(b);
+  }
+  function go(n) {
+    i = (n + slides.length) % slides.length;
+    for (var k = 0; k < slides.length; k++) { slides[k].classList.toggle('on', k === i); dots.children[k].classList.toggle('on', k === i); }
+    cap.textContent = slides[i].getAttribute('data-caption');
+  }
+  function rest() { if (timer) clearInterval(timer); timer = still ? null : setInterval(function () { go(i + 1); }, 7000); }
+  show.querySelector('.prev').addEventListener('click', function () { go(i - 1); rest(); });
+  show.querySelector('.next').addEventListener('click', function () { go(i + 1); rest(); });
+  show.addEventListener('mouseenter', function () { if (timer) clearInterval(timer); timer = null; });
+  show.addEventListener('mouseleave', rest);
+  document.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') { go(i - 1); rest(); } else if (e.key === 'ArrowRight') { go(i + 1); rest(); } });
+  var x0 = null;
+  show.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  show.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { go(dx < 0 ? i + 1 : i - 1); rest(); } });
+  go(0); rest();
+})();
+</script>
 
 <section id="features">
   <div class="wrap">
