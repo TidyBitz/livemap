@@ -963,3 +963,10 @@ def test_refresh_by_hand_renews_stale_wallpaper_reads_in_the_background(monkeypa
     for lock in tmp_path.glob("*.renewing"):
         lock.unlink()
     assert feed.renew_wallpaper_reads(now) == 0 and len(started) == 2                     # fresh files: nothing started
+
+
+def test_feed_cap_spares_flight_restrictions():
+    """The feed's 60-item cap is for the long tails (a day of small quakes); a restriction issued months ago must
+    not fall off behind them - "All events" (the widget's 2.5 feed, 57 quakes) listed 3 of 34 (0.59)."""
+    from livemap_helper import feed
+    assert "tfr" in feed.UNCAPPED and "quake" not in feed.UNCAPPED and "fire" not in feed.UNCAPPED

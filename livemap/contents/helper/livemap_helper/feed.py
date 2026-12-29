@@ -1095,8 +1095,10 @@ def cmd_feed(args):
     # ago is still on the map and must not fall off the end of the list because of them.
     # Floods and named fire incidents are long-lived too (a fire's last update can be days old, so by time it
     # sorts behind every quake of the day); they are already filtered to the ones that matter.
+    # Flight restrictions are long-lived too (a base's standing ring was issued a year ago): below the cap they
+    # fell off behind a day of M2.5 quakes - 3 of 34 reached the widget on "All events", all 34 on "On the map".
     def kept(it):
-        return it["kind"] in ("storm", "volcano", "launch", "sat", "flood", "alert", "tsunami", "maritime") or str(it.get("key", "")).split(":")[0] in INCIDENT_SOURCES
+        return it["kind"] in UNCAPPED or str(it.get("key", "")).split(":")[0] in INCIDENT_SOURCES
     # the kept kinds are exempt from the cap, not counted against it: 60 fire incidents must not push out every quake
     keep = [it for it in items if kept(it)]
     rest = [it for it in items if not kept(it)][:max(0, args.limit)]
@@ -1109,6 +1111,9 @@ def cmd_feed(args):
           "saving": read_layers_int("saving", 0), "why": read_layers_str("why"), "pulsing": read_layers_list("pulsing"), "fps": read_layers_int("fps", 0)})
 
 
+# the kinds the feed's cap never cuts: long-lived things that are still on the map (a storm first seen three days
+# ago, a standing flight restriction issued a year ago) would otherwise fall off behind a day of small quakes
+UNCAPPED = ("storm", "volcano", "launch", "sat", "flood", "alert", "tsunami", "maritime", "tfr")
 HISTORY_MARK = 2                                                  # the seen/updated bookkeeping's version
 
 

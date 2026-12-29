@@ -19,6 +19,9 @@ release notes written at the time; their dates are the day the version was hande
 - The widget's refresh button also renews the launch notices and the flight restrictions when the wallpaper's
   copies are over 15 minutes old - in the background, with one more look a minute and a half later - instead of
   leaving them to the wallpaper's hourly clock. The timer's own refreshes do not, so the sources see no extra traffic.
+- Widget: flight restrictions are exempt from the feed's 60-item cap, like storms and floods - with the widget's
+  own M2.5 quake feed ("All events") a day of quakes pushed all but three of them off the end of the list, while
+  "On the map" (the map's M4.5 feed) showed every one.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.
