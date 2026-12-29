@@ -190,3 +190,23 @@ def test_nga_daily_memoranda_real_files():
     assert z["kind"] == "reentry" and len(z["areas"]) == 1 and len(z["areas"][0]["windows"]) == 31   # 23 Dec thru 22 Jan, daily
     assert z["areas"][0]["windows"][0] == [1798018440, 1798020840]        # 0934Z TO 1014Z on 23 Dec 2026
     assert z["areas"][0]["windows"][-1][0] == 1800610440                  # 22 Jan 2027 09:34Z
+
+
+def test_unnamed_notice_attaches_to_the_launch_by_pad_and_hour():
+    """NGA's warnings and the FAA's TFRs name no mission: they join the launch whose time one window covers and
+    whose pad an area lies near; a named notice still goes by its name (0.59)."""
+    now = 1798600000
+    vafb = {"name": "Falcon 9 Block 5", "mission": "USSF-494", "net": now + 4 * 3600, "lat": 34.632, "lon": -120.611}
+    ring = [[34.3167, -120.5667], [34.45, -120.6167], [32.0833, -119.1333]]
+    nga = {"id": "nga:XII-907/26", "kind": "launch", "mission": "Rocket Launching", "areas": [{"label": "A", "ring": ring, "windows": [[now + 2 * 3600, now + 7 * 3600]]}],
+           "sources": [{"source": "nga", "ref": "NAVAREA XII 907/26"}]}
+    rows, live = hazards.zones_for_launch(vafb, [nga], now)
+    assert len(rows) == 1 and rows[0][0] == "Hazard areas" and "NGA" in rows[0][1] and live == 0
+    # the same warning on another day, or far from the pad, is not this launch's
+    later = dict(nga, areas=[{"label": "A", "ring": ring, "windows": [[now + 30 * 3600, now + 35 * 3600]]}])
+    assert hazards.zones_for_launch(vafb, [later], now) == ([], 0)
+    canaveral = dict(vafb, lat=28.562, lon=-80.577)
+    assert hazards.zones_for_launch(canaveral, [nga], now) == ([], 0)
+    # a named notice for another mission on the same pad and hour stays with its own mission
+    named = dict(nga, id="uscg:1", mission="Starlink Group 15-19", sources=[{"source": "uscg", "ref": "x"}])
+    assert hazards.zones_for_launch(vafb, [named], now) == ([], 0)

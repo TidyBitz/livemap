@@ -10,6 +10,9 @@ release notes written at the time; their dates are the day the version was hande
   helper reads NGA's daily memoranda instead - five plain-text files, every warning in force - with the same
   parser, now verified on the real text: each lettered area's own windows, a month naming the windows before it,
   Kourou's daily debris windows. The Status row says which route answered.
+- A hazard notice that names no mission (NGA's warnings, the FAA's space-operations TFRs, a classified flight's
+  Coast Guard notice) now joins the launch whose time one of its windows covers and whose pad an area lies near,
+  so USSF-494's bubble lists its notices although none of them says "USSF-494".
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

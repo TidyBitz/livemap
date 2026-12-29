@@ -147,22 +147,46 @@ def _mission_tokens(text):
 
 
 SOURCE_WORDS = {"uscg": "Coast Guard", "faa": "FAA", "nga": "NGA"}
+PAD_KM = 700.0                                                        # a hazard area starts near its pad: the first stage's drop zone is within this
+
+
+def _fits_launch(z, launch, windows):
+    """A notice that names no mission (the FAA's TFRs, NGA's warnings, a classified flight's Coast Guard notice)
+    belongs to a launch when one of its windows covers the launch's time and an area lies near the pad."""
+    if _mission_tokens(z.get("mission", "")):
+        return False                                                  # it names a mission: the name decides
+    net = launch.get("net")
+    lat, lon = launch.get("lat"), launch.get("lon")
+    if net is None or lat is None or lon is None:
+        return False
+    if not any(w[0] - 2 * 3600 <= net <= w[1] + 2 * 3600 for w in windows):
+        return False
+    import math
+    for a in z["areas"]:
+        for p in a.get("ring") or []:
+            d = math.hypot(p[0] - lat, (p[1] - lon) * math.cos(math.radians(lat))) * 111.0
+            if d <= PAD_KM:
+                return True
+    return False
 
 
 def zones_for_launch(launch, zones, now):
     """The widget's bubble: one line per source that has a notice for this launch, and how many windows are live.
     Returns (rows, live_count): rows like ["Hazard areas", "3 (A, B, C) \u00b7 Coast Guard \u00b7 live 23:41-00:01 UTC"]."""
     toks = _mission_tokens("%s %s" % (launch.get("name", ""), launch.get("mission", "")))
-    if not toks:
-        return [], 0
     rows, live = [], 0
     for z in zones:
-        if not (_mission_tokens(z.get("mission", "")) & toks):
-            continue
         windows = sorted(w for a in z["areas"] for w in a["windows"])
         if not windows:
             continue
         lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
+        ztoks = _mission_tokens(z.get("mission", ""))
+        if ztoks or toks:
+            named = bool(ztoks & toks)
+        else:
+            named = False
+        if not named and not _fits_launch(z, launch, windows):
+            continue                                                  # neither the mission's name nor the pad and the hour
         if hi < now - 6 * 3600 or lo > now + 7 * 86400:
             continue                                                  # a notice for another day's attempt, long over or far off
         now_live = any(w[0] <= now <= w[1] for w in windows)
