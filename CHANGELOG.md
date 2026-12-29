@@ -6,6 +6,10 @@ release notes written at the time; their dates are the day the version was hande
 ## 0.59 - unreleased
 
 ### Added
+- NGA navigational warnings: when the API is not answering (it served a maintenance page all December), the
+  helper reads NGA's daily memoranda instead - five plain-text files, every warning in force - with the same
+  parser, now verified on the real text: each lettered area's own windows, a month naming the windows before it,
+  Kourou's daily debris windows. The Status row says which route answered.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

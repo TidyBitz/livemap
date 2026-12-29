@@ -1,9 +1,9 @@
 """The hazards framework: one zone shape from every source, merged when two sources describe one event; the
-FAA adapter on its XML; the NGA parser on a warning written in the NAVAREA conventions (unverified against the
-live service: see nga_navwarn.py)."""
+FAA adapter on its XML; the NGA parser on a warning written in the NAVAREA conventions and on NGA's real daily
+memoranda of 29 Dec 2026 (tests/fixtures/nga)."""
 import json
-import re
 import pathlib
+import re
 
 from livemap_helper import faa_tfr, hazards, nga_navwarn, spaceops
 
@@ -158,3 +158,35 @@ def test_the_launch_bubble_lists_its_notices():
     assert hazards.zones_for_launch({"name": "Electron | BlackSky", "mission": "BlackSky Gen-3 7"}, [z], now) == ([], 0)
     old = _zone("2", "SPACEX STARLINK G15-21", now - 3 * 86400)      # last week's attempt: not this flight's business
     assert hazards.zones_for_launch({"name": "Starlink Group 15-21", "mission": ""}, [old], now) == ([], 0)
+
+
+FIXTURES = pathlib.Path(__file__).parent / "fixtures" / "nga"
+
+
+def test_nga_daily_memoranda_real_files():
+    """NGA's daily memoranda of 29 Dec 2026 (the API's maintenance outage): the memo splitter and the warning
+    parser on real text. XII carries Vandenberg's two Falcon 9 warnings with three lettered areas each and their
+    own window lists (a month names the windows before it); IV carries Kourou's daily debris windows."""
+    from livemap_helper import nga_navwarn as N
+    xii = N.parse_memo((FIXTURES / "DailyMemXII.txt").read_text(), "XII")
+    assert len(xii) == 21 and xii[0]["msgNumber"] == "912" and xii[0]["issueDate"] == "290832Z DEC 26" and xii[0]["navArea"] == "XII"
+    zones = {z["id"]: z for z in N._zones(xii)}
+    assert set(zones) == {"nga:XII-909/26", "nga:XII-907/26"}            # the Navy ranges (844-846) and PMRF (745) are not launches
+    z = zones["nga:XII-909/26"]
+    assert z["kind"] == "launch" and z["mission"] == "Rocket Launching" and z["region"] == "North Pacific California"
+    assert [(a["label"], len(a["ring"]), len(a["windows"])) for a in z["areas"]] == [("A", 10, 4), ("B", 6, 4), ("C", 11, 4)]
+    a = z["areas"][0]
+    assert a["ring"][0] == [32.0833, -119.1333]
+    assert a["windows"][0] == [1798654860, 1798670640]                    # 301821Z TO 302244Z DEC 26
+    assert a["windows"][2] == [1798825920, 1798841700]                    # 011752Z TO 012215Z, January 2027 named two windows later
+    assert a["windows"][3] == [1798911480, 1798927260]                    # 021738Z TO 022201Z JAN 27
+    assert zones["nga:XII-909/26"]["areas"][2]["windows"][0][1] - zones["nga:XII-909/26"]["areas"][0]["windows"][0][1] == 20 * 60   # C closes 20 min after A
+    assert z["issued"] == 1797798120                                      # 202022Z DEC 26
+    iv = N.parse_memo((FIXTURES / "DailyMemIV.txt").read_text(), "IV")
+    assert len(iv) == 109                                                 # the six GENADMIN-headed relics at the end have no DTG and are left out
+    zones = {z["id"]: z for z in N._zones(iv)}
+    assert set(zones) == {"nga:IV-2033/26", "nga:IV-2032/26"}
+    z = zones["nga:IV-2033/26"]
+    assert z["kind"] == "reentry" and len(z["areas"]) == 1 and len(z["areas"][0]["windows"]) == 31   # 23 Dec thru 22 Jan, daily
+    assert z["areas"][0]["windows"][0] == [1798018440, 1798020840]        # 0934Z TO 1014Z on 23 Dec 2026
+    assert z["areas"][0]["windows"][-1][0] == 1800610440                  # 22 Jan 2027 09:34Z

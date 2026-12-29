@@ -495,16 +495,23 @@ the `FloodWarnSources` mask (2 MeteoAlarm, 4 Environment Canada, 8 Environment A
   Earth: 893 airports with IATA codes, the busiest kept when they crowd), six new charts per feed run.
 
 ### Launch and reentry hazard zones - NGA, navigational warnings
-- **What:** NAVAREA IV (western North Atlantic) and XII (eastern Pacific) plus HYDROLANT and HYDROPAC: the open
-  oceans, where a Starship splashdown or a non-US launch's drop zones show up. `msi.nga.mil/api/publications/
-  broadcast-warn?status=active&output=json`: records with `navArea`, `msgNumber`, `msgYear`, `issueDate`, `text`.
-  Public domain.
-- **Format:** the broadcast text in the World-Wide Navigational Warning Service's conventions: "HAZARDOUS
-  OPERATIONS, ROCKET LAUNCHING" (or SPACE DEBRIS), times as `281200Z TO 281600Z DEC`, areas as lettered lists of
-  `28-35.00N 080-33.00W`, a "CANCEL THIS MSG" line.
-- **Processing:** **unverified** - the API answered 503 on the day the parser was written, so it follows the
-  conventions and a constructed sample; the first live run (`livemap-helper hazards`, Status → "NGA navigational
-  warnings") confirms or corrects it.
+- **What:** NAVAREA IV (western North Atlantic) and XII (eastern Pacific), HYDROLANT, HYDROPAC and HYDROARC: the
+  open oceans, where a Starship splashdown, Kourou's drop zones or a non-US launch show up. Two routes to the same
+  warnings: `msi.nga.mil/api/publications/broadcast-warn?status=active&output=json` (records with `navArea`,
+  `msgNumber`, `msgYear`, `issueDate`, `text`) and, when the API is not answering, NGA's **daily memoranda** -
+  one plain-text file per area with every warning in force, `msi.nga.mil/apology_objects/DailyMem<IV|XII|LAN|PAC|
+  ARC>.txt`, the files NGA points mariners to during an outage. Public domain.
+- **Format:** the broadcast text in the World-Wide Navigational Warning Service's conventions: a date-time group
+  (`290832Z DEC 26`), the identity (`NAVAREA XII 909/26.`), area names, numbered paragraphs - "HAZARDOUS
+  OPERATIONS, ROCKET LAUNCHING" (or SPACE DEBRIS), each lettered area with its own windows (`301821Z TO 302244Z
+  DEC, ALTERNATE 311807Z TO 312230Z DEC, 011752Z TO 012215Z AND 021738Z TO 022201Z JAN 27` - a month names the
+  windows before it) and positions `32-05.00N 119-08.00W`; Kourou's debris warnings are daily (`0934Z TO 1014Z
+  DAILY 23 DEC THRU 22 JAN 27`); a "CANCEL THIS MSG" line.
+- **Processing:** a warning becomes a zone only with a rocket/debris/re-entry phrase, a window that parses and an
+  area of three or more positions; the Navy and missile ranges' plain "HAZARDOUS OPERATIONS" are not launches.
+  **Verified on the real memoranda of 29 Dec 2026** (tests/fixtures/nga: Vandenberg's XII 907/26 and 909/26,
+  three areas each; Kourou's IV 2032/26 and 2033/26) - the API itself was under maintenance all of December 2026,
+  so the JSON route is exercised by the same parser on the same text, not by a live sample.
 
 ### Hazard sources surveyed and not used (23 Dec 2026)
 - ESA's re-entry predictions (`reentry.esoc.esa.int`), EU SST and Space-Track: an account is required; the app
