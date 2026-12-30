@@ -22,6 +22,13 @@ release notes written at the time; their dates are the day the version was hande
 - Widget: flight restrictions are exempt from the feed's 60-item cap, like storms and floods - with the widget's
   own M2.5 quake feed ("All events") a day of quakes pushed all but three of them off the end of the list, while
   "On the map" (the map's M4.5 feed) showed every one.
+- Space debris areas (a second stage's disposal strip in the South Pacific, from NGA's HYDROPAC warnings) are
+  tied to their launch when every one of their windows opens within six hours after one of its windows: they
+  take the launch's time, so a strip for a date the launch has slipped past is no longer drawn on the day, and
+  the launch's bubble lists it as "Debris area · NGA · the stage comes down here · 20:08–00:03 UTC". One no launch
+  claims gets its own row under Launches, "Space debris · South Pacific". The map's zone labels say "space debris".
+- A launch zone tied to a known launch draws only the windows the flight can still use (none ending over 12 h
+  before its time): NGA's 909/26 lit its 30 December boxes up after the launch had moved to 2 January.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

@@ -50,6 +50,7 @@ Item {
             var w = area.windows[i];
             if (w[1] < now - 1800) continue;                           // over, half an hour ago
             if (zone && zone.flown_at && w[0] > zone.flown_at + 3600) continue;   // a backup day's window for a rocket that has flown
+            if (zone && zone.net && w[1] < zone.net - 12 * 3600) continue;      // a primary or backup day the launch has already slipped past
             if (!best || w[0] < best[0]) best = w;
         }
         return best;
@@ -63,11 +64,11 @@ Item {
                 var live = now >= w[0] && now <= w[1];
                 var who = (z.sources || []).map(function (s) { return { uscg: "Coast Guard", faa: "FAA", nga: "NGA" }[s.source] || s.source; }).join(" + ");
                 var slipped = !!z.slipped;                             // the helper checked the mission against the launch list
-                var areaWord = a.name !== "" ? a.name.toLowerCase() : z.kind === "reentry" ? "reentry hazard area" : "launch hazard area " + a.label;
+                var areaWord = a.name !== "" ? a.name.toLowerCase() : z.kind === "reentry" ? "space debris area" : "launch hazard area " + a.label;
                 var full = z.mission + " \u00b7 " + areaWord
                            + " \u00b7 " + (live ? "hazard live until " + Geo.clockText(w[1]) : "window in " + Geo.spanText((w[0] - now) / 3600)) + (who !== "" ? " \u00b7 " + who : "")
                            + (slipped ? " \u00b7 notice for a slipped launch" : "");
-                var brief = z.mission.replace(/^SPACEX /i, "") + (a.name !== "" ? "" : z.kind === "reentry" ? " \u00b7 reentry" : " \u00b7 " + a.label)
+                var brief = z.mission.replace(/^SPACEX /i, "") + (a.name !== "" ? "" : z.kind === "reentry" ? " \u00b7 space debris" : " \u00b7 " + a.label)
                             + " \u00b7 " + (live ? "until " + Geo.clockText(w[1]) : "in " + Geo.spanText((w[0] - now) / 3600));
                 out.push({ key: z.id + a.label, zone: z, area: a, window: w, live: live, who: who, slipped: slipped,
                            text: overlay.zoneLabels === 2 ? full : brief });

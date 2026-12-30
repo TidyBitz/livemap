@@ -225,3 +225,23 @@ def test_backup_windows_before_a_slipped_launch_are_not_live():
          "areas": [{"label": "A", "ring": ring, "windows": [[now - 600, now + 3600], [now + 4 * 86400 - 1800, now + 4 * 86400 + 3600]]}]}
     rows, live = hazards.zones_for_launch(launch, [z], now)
     assert live == 0 and len(rows) == 1 and "live" not in rows[0][1]
+
+
+def test_reentry_strip_follows_its_launch():
+    """NGA's HYDROPAC 3836/26 (a second stage's disposal strip, 30 Dec 20:08Z) opens two hours after XII 909/26's
+    30 Dec window; 909/26 is tied to Starlink 15-19, which The Space Devs moved to 2 Jan. The strip takes the
+    launch's time, so the map skips the 30 Dec window, and the launch's bubble lists it as a Debris area (0.59)."""
+    day = 86400
+    t0 = 1798654860                                                   # 30 Dec 2026 18:21Z
+    launch_zone = {"id": "nga:XII-909/26", "kind": "launch", "mission": "Rocket Launching", "sources": [{"source": "nga", "ref": "NAVAREA XII 909/26"}],
+                   "areas": [{"label": "A", "ring": [[34.3, -120.6], [34.4, -120.7], [32.0, -119.1]], "windows": [[t0 + i * day, t0 + i * day + 4 * 3600] for i in range(4)]}]}
+    # the Coast Guard names the mission; folded, the zone carries the name
+    launch_zone["mission"] = "Starlink 15-19"
+    strip = {"id": "nga:HYDROPAC-3836/26", "kind": "reentry", "mission": "Space Debris", "region": "South Pacific", "sources": [{"source": "nga", "ref": "HYDROPAC 3836/26"}],
+             "areas": [{"label": "A", "ring": [[-30.0, -110.0], [-40.0, -100.0], [-45.0, -95.0]], "windows": [[t0 + i * day + 2 * 3600, t0 + i * day + 6 * 3600] for i in range(4)]}]}
+    launches = [{"name": "Falcon 9 Block 5", "mission": "Starlink Group 15-19", "net": t0 + 3 * day + 20 * 60, "lat": 34.632, "lon": -120.611, "status": "Go"}]
+    zones = hazards.mark_slipped([launch_zone, strip], launches)
+    assert launch_zone["net"] == launches[0]["net"] and not launch_zone["slipped"]
+    assert strip["net"] == launches[0]["net"] and not strip["slipped"]  # tied through the launch zone's windows
+    rows, live = hazards.zones_for_launch(launches[0], zones, t0 + 3600)
+    assert [r[0] for r in rows] == ["Hazard areas", "Debris area"] and "the stage comes down here" in rows[1][1]

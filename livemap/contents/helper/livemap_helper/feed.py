@@ -971,6 +971,34 @@ def cmd_feed(args):
                               "key": "launch:%s" % L["id"], **facts_for("launch", L, {"zones": zone_rows})})
     except Exception as e:
         problems.append("launches: %s" % e)
+    # space debris areas no launch in the list claims (an uncontrolled re-entry, a foreign stage, a launch The Space
+    # Devs lists under another name): a row of their own under Launches, so a strip on the map is never nameless
+    try:
+        from .hazards import ZONES as _ZONES, SOURCE_WORDS
+        zs = json.loads(_ZONES.read_text(encoding="utf-8")).get("zones", []) if _ZONES.exists() else []
+        for z in zs:
+            if z.get("kind") != "reentry":
+                continue
+            windows = sorted(w for a in z.get("areas", []) for w in a.get("windows", []))
+            if not windows:
+                continue
+            lo, hi = windows[0][0], max(w[1] for w in windows)
+            if hi < now - 3600 or lo > now + 3 * 86400 or z.get("net"):
+                continue                                           # over, far off, or tied to a launch (its bubble has the row)
+            who = " + ".join(SOURCE_WORDS.get(x["source"], x["source"]) for x in z.get("sources", []))
+            live = any(w[0] <= now <= w[1] for w in windows)
+            ring = z["areas"][0].get("ring") or [[0, 0]]
+            items.append({"kind": "launch", "when": z.get("issued") or lo, "title": "Space debris \u00b7 %s" % (z.get("region") or "open ocean"),
+                          "detail": ("%s \u00b7 " % who) + ("live \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(lo))) + "until %s" % time.strftime("%a %H:%M", time.localtime(hi)) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
+                          "url": next((x.get("url") for x in z.get("sources", []) if x.get("url")), "https://msi.nga.mil/NavWarnings"),
+                          "lat": ring[len(ring) // 2][0], "lon": ring[len(ring) // 2][1], "level": 2 if live else 1, "future": not live,
+                          "key": "debris:%s" % z.get("id"), "image": "",
+                          "facts": [["What", "A hazard area for falling space debris: where a spent rocket stage or a re-entering object is expected to come down"],
+                                    ["Source", " \u00b7 ".join("%s %s" % (SOURCE_WORDS.get(x["source"], x["source"]), x.get("ref", "")) for x in z.get("sources", []))],
+                                    ["Window", "%s\u2013%s UTC" % (time.strftime("%d %b %H:%M", time.gmtime(lo)), time.strftime("%d %b %H:%M", time.gmtime(hi)))],
+                                    ["Areas", str(len(z.get("areas", [])))]]})
+    except Exception as e:
+        problems.append("debris areas: %s" % e)
     # flight restrictions (the wallpaper's hourly FAA list; nothing fetched here, charts drawn a few per run)
     try:
         from .charts import tfr_chart

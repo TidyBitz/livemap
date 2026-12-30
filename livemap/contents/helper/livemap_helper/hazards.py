@@ -72,7 +72,7 @@ def same_event(z, y):
     return False
 
 
-SHAPE = 4                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
+SHAPE = 5                                                           # bump when merge/fold changes, so an hour-old cache is not trusted
 PREFER = ("uscg", "nga", "faa")                                     # whose words win when two sources name one event
 
 
@@ -188,7 +188,8 @@ def zones_for_launch(launch, zones, now):
             named = bool(ztoks & toks)
         else:
             named = False
-        if not named and not _fits_launch(z, launch, windows):
+        tied = z.get("net") is not None and launch.get("net") is not None and abs(z["net"] - launch["net"]) < 60   # a deorbit strip tied to this launch
+        if not named and not tied and not _fits_launch(z, launch, windows):
             continue                                                  # neither the mission's name nor the pad and the hour
         if hi < now - 6 * 3600 or lo > now + 7 * 86400:
             continue                                                  # a notice for another day's attempt, long over or far off
@@ -199,8 +200,8 @@ def zones_for_launch(launch, zones, now):
         when = ("live " if now_live else "") + "%s\u2013%s UTC" % (time.strftime("%H:%M", time.gmtime(lo)), time.strftime("%H:%M", time.gmtime(hi)))
         if hi < now:
             when = "ended %s UTC" % time.strftime("%H:%M", time.gmtime(hi))
-        label = "Airspace" if z["sources"][0]["source"] == "faa" else "Hazard areas"
-        what = ("TFR" if label == "Airspace" else "%d%s" % (len(z["areas"]), " (%s)" % letters if letters and len(z["areas"]) > 1 else "")) if z["kind"] == "launch" else "reentry area"
+        label = "Airspace" if z["sources"][0]["source"] == "faa" else "Debris area" if z["kind"] == "reentry" else "Hazard areas"
+        what = ("TFR" if label == "Airspace" else "%d%s" % (len(z["areas"]), " (%s)" % letters if letters and len(z["areas"]) > 1 else "")) if z["kind"] == "launch" else "the stage comes down here"
         rows.append([label, "%s \u00b7 %s \u00b7 %s%s" % (what, who, when, " (notice for an earlier date)" if z.get("slipped") else "")])
     return rows, live
 
@@ -220,11 +221,40 @@ def mark_slipped(zones, launches, pad_h=12):
         windows = [w for a in z["areas"] for w in a["windows"]]
         nets = [L.get("net") or 0 for L in known]
         z["slipped"] = not any(w[0] - pad_h * 3600 <= net <= w[1] + pad_h * 3600 for w in windows for net in nets)
+        if not z["slipped"]:
+            # the launch's time, so the map draws only the windows the flight can still use: NGA's 909/26 listed
+            # 30 Dec as the primary with backups to 2 Jan, and when the launch moved to 2 Jan the 30 Dec boxes
+            # still lit up on the day
+            z["net"] = min(nets, key=lambda n: min(abs(n - w[0]) for w in windows))
         # once the rocket has flown, the notice's later windows (the backup days) are moot: the map keeps the box
         # only through the window the flight used
         flown = [L.get("net") for L in known if L.get("status") in ("Success", "Failure", "Partial Failure")]
         if flown:
             z["flown_at"] = max(flown)
+    tie_reentries(zones)
+    return zones
+
+
+def tie_reentries(zones, lag_h=6):
+    """A re-entry zone (a second stage's disposal strip, "SPACE DEBRIS", no mission named) follows its launch by
+    an hour or a few: when every one of its windows opens within lag_h after a window of one launch zone that is
+    tied to a known launch, it takes that launch's time (and slipped flag), so a deorbit box for a slipped date
+    is dimmed and skipped like the launch boxes."""
+    launches = [z for z in zones if z["kind"] == "launch" and z.get("net")]
+    for z in zones:
+        if z["kind"] != "reentry" or _mission_tokens(z.get("mission", "")):
+            continue
+        mine = [w for a in z["areas"] for w in a["windows"]]
+        if not mine:
+            continue
+        for L in launches:
+            theirs = [w for a in L["areas"] for w in a["windows"]]
+            if all(any(0 <= w[0] - t[0] <= lag_h * 3600 for t in theirs) for w in mine):
+                z["net"] = L["net"]
+                z["slipped"] = bool(L.get("slipped"))
+                if L.get("flown_at"):
+                    z["flown_at"] = L["flown_at"]
+                break
     return zones
 
 
