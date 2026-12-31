@@ -10,7 +10,7 @@ import urllib.request
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .alerts import alert_history, fetch_air_alerts, ua_regions
-from .charts import placed
+from .charts import _distance_unit, placed
 from .common import clock, DATA, EVENTS, PKG, HISTORY, read_layers_str, HISTORY_DAYS, VERSION, _age, area_text, emit, last_good, \
     on_battery, read_fire_focus, read_fire_sources, read_flood_level, read_layers, read_layers_flag, read_layers_int, read_units, \
     wind_text, dist_text, speed_text, fetch_json, UA, read_layers_list, write_json
@@ -958,7 +958,8 @@ def cmd_feed(args):
                           and 111 * ((float(n["lat"]) - lat0) ** 2 + (((float(n["lon"]) - lon0 + 180) % 360 - 180) * math.cos(math.radians(lat0))) ** 2) ** 0.5 < 500]
                 if within:
                     worst = max(within, key=lambda n: ["green", "orange", "red"].index(str(n.get("alert") or "green")))
-                    ev.setdefault("facts", []).append(["Nearby", "%d other flood%s within 500 km%s" % (len(within), "" if len(within) == 1 else "s",
+                    unit, km_per = _distance_unit()
+                    ev.setdefault("facts", []).append(["Nearby", "%d other flood%s within %d %s%s" % (len(within), "" if len(within) == 1 else "s", round(500 / km_per, -1), unit,
                                                                    " \u00b7 worst a %s" % FLOOD_TIER.get(str(worst.get("alert")), str(worst.get("alert"))).lower() if len(within) > 1 or worst.get("alert") != src.get("alert") else "")])
     except Exception as e:
         problems.append("flood charts: %s" % e)

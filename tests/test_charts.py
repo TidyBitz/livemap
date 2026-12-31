@@ -222,3 +222,13 @@ def test_scale_bar_follows_the_distance_unit(land, monkeypatch):
     monkeypatch.setattr(common, "read_units", lambda: [2, 2, 0, 0])
     charts.scale_bar(PIL.ImageDraw.Draw(im), 40.0, 7.0, charts._font(12), 100)
     assert "50 nm" in drawn
+
+
+def test_nearby_floods_line_follows_the_distance_unit(monkeypatch):
+    """The widget's "Nearby" fact says 500 km, 310 mi or 270 nm as the Units page chooses (feed.py builds it the same way)."""
+    import livemap_helper.common as common
+    for units, want in (([0, 0, 0, 0], "500 km"), ([1, 1, 1, 2], "310 mi"), ([2, 2, 0, 0], "270 nm")):
+        monkeypatch.setattr(charts, "_UNIT", None)
+        monkeypatch.setattr(common, "read_units", lambda u=units: u)
+        unit, km_per = charts._distance_unit()
+        assert "%d %s" % (round(500 / km_per, -1), unit) == want
