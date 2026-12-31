@@ -594,7 +594,7 @@ PlasmoidItem {
                 PC3.BusyIndicator { anchors.centerIn: parent; visible: picture.status === Image.Loading; running: visible && bubble.visible }
                 // the hint, until the pointer has found it: fades once the picture is enlarged
                 Rectangle {
-                    anchors { right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.smallSpacing }
+                    anchors { left: parent.left; top: parent.top; margins: Kirigami.Units.smallSpacing }   // top left: the charts keep their key and scale bar at the bottom
                     visible: picture.status === Image.Ready && !picture.small
                     opacity: bubbleBody.zoom ? 0 : 0.75
                     Behavior on opacity { NumberAnimation { duration: 160 } }
