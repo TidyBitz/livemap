@@ -626,6 +626,9 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Fire power", extra.get("frp") or ""],
                 ["Position", _pos(it.get("lat"), it.get("lon"))]]
     elif kind == "flood":
+        # an office's alerts folded into one item: its times are the envelope (the newest issue, the earliest
+        # start, the latest end), and the labels say so rather than pass one alert's times off as the event's
+        many = (it.get("count") or 0) > 1
         rows = [["Level", FLOOD_TIER.get(it.get("alert") or "", (it.get("alert") or "").title())],   # the chart's words: watch, warning, severe
                 ["Event", it.get("event") or ""],
                 ["Area", it.get("name") or ""],
@@ -634,12 +637,12 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                                                           " \u00b7 %d alerts" % e["count"] if e.get("count", 0) > 1 else "",
                                                           " \u00b7 until " + clock(e["until"], "%a") if e.get("until") else "")
                                      for e in it.get("events") or []) if len(it.get("events") or []) > 1 else ""],
-                _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
-                _at("From", it.get("onset")),
-                _at("Until", it.get("until")),
+                _at("Latest issued" if many else "Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
+                _at("First from" if many else "From", it.get("onset")),
+                _at("Last until" if many else "Until", it.get("until")),
                 _duration(it.get("onset"), it.get("until")),
                 ["People exposed", extra.get("people") or ""],
-                ["Headline", it.get("headline") or ""]]
+                ["Worst alert" if many else "Headline", it.get("headline") or ""]]
         from .charts import FLOOD_TONE
         places = [str(p) for p in (it.get("places") or []) if p]
         events = [e for e in (it.get("events") or []) if e.get("places")]
