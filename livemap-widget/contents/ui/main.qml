@@ -783,7 +783,8 @@ PlasmoidItem {
                             // A long text (a whole NOTAM, a UKMTO report) or a long list (sixty counties) is boxed at ten lines
                             // and scrolls inside the box, so the bubble keeps a sane height; when the box has reached its end the
                             // wheel carries on to the bubble. The box has a faint back, so the block reads as one thing.
-                            readonly property real noteCap: Math.round(plain.font.pixelSize * 1.35 * 10)
+                            // ten lines, measured from the text itself (a TextEdit's font.pixelSize is -1 when its pointSize is set)
+                            readonly property real noteCap: Math.round((plain.lineCount > 0 && plain.contentHeight > 0 ? plain.contentHeight / plain.lineCount : Kirigami.Units.gridUnit) * 10)
                             readonly property real fullHeight: isList ? listGrid.implicitHeight : plain.implicitHeight
                             readonly property bool boxed: fullHeight > noteCap
                             property real offset: 0
@@ -796,7 +797,7 @@ PlasmoidItem {
                                 enabled: factValue.boxed
                                 acceptedButtons: Qt.NoButton                                                     // clicks and hover pass through
                                 onWheel: function (wheel) {
-                                    var step = (wheel.angleDelta.y / 120) * plain.font.pixelSize * 1.35 * 3;      // three lines a notch
+                                    var step = (wheel.angleDelta.y / 120) * factValue.noteCap * 0.3;             // three lines a notch
                                     var max = factValue.fullHeight - factValue.noteCap;
                                     var next = Math.max(0, Math.min(max, factValue.offset - step));
                                     if (next === factValue.offset) { wheel.accepted = false; return; }            // at an end: the bubble scrolls on
@@ -812,7 +813,7 @@ PlasmoidItem {
                                 y: (factValue.noteCap - height) * (factValue.offset / Math.max(1, factValue.fullHeight - factValue.noteCap))
                             }
                             // A TextEdit rather than a Label, read-only: in a pinned bubble (a real window, with focus) the text can
-                            // be selected with the mouse and copied with Ctrl+C, and a web address in a notice is a link
+                            // be selected with the mouse and copied with Ctrl+C (an address in a notice is copied, not clicked)
                             TextEdit {
                                 id: plain
                                 visible: !factValue.isList
@@ -821,16 +822,11 @@ PlasmoidItem {
                                 // a time row carries its timestamp: "Sat 24 Oct 3:16 pm PST · 2 h ago", ticking with the widget's clock;
                                 // every time row names the zone, since every time here is this computer's (and the rows line up)
                                 readonly property bool timed: factValue.modelData.length > 2 && !!factValue.modelData[2]
-                                readonly property string raw: factValue.modelData[1] + (timed ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") + " \u00b7 " + root.ago(factValue.modelData[2]) : "")
-                                readonly property bool linky: /https?:\/\/\S/i.test(raw)
-                                text: linky ? raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")
-                                                 .replace(/(https?:\/\/[^\s<]+[^\s<.,;:)\]])/gi, "<a href=\"$1\">$1</a>") : raw   // the FAA writes HTTPS:// in capitals
-                                textFormat: linky ? TextEdit.RichText : TextEdit.PlainText
+                                text: factValue.modelData[1] + (timed ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") + " \u00b7 " + root.ago(factValue.modelData[2]) : "")
+                                textFormat: TextEdit.PlainText
                                 wrapMode: TextEdit.Wrap; font.pointSize: root.smallPt; font.family: Kirigami.Theme.defaultFont.family
                                 color: Kirigami.Theme.textColor; selectionColor: Kirigami.Theme.highlightColor; selectedTextColor: Kirigami.Theme.highlightedTextColor
                                 readOnly: true; selectByMouse: root.pinned; persistentSelection: false
-                                onLinkActivated: function (link) { root.openWeb(link) }
-                                HoverHandler { enabled: plain.linky && plain.hoveredLink !== ""; cursorShape: Qt.PointingHandCursor }
                             }
                             GridLayout {
                                 id: listGrid

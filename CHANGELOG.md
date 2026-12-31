@@ -126,8 +126,8 @@ release notes written at the time; their dates are the day the version was hande
   its left) rather than over the list.
 - Widget: a satellite crop with a black wedge (today's pass not yet covering a corner) is passed over for the other
   satellites' picture or yesterday's whole one, as a mostly-black one already was.
-- Widget: in a pinned bubble the text can be selected with the mouse and copied (Ctrl+C), and a web address in a
-  notice or report is a link (the notice's sentence spacing no longer breaks "HTTPS://TFR.FAA.GOV/" into pieces).
+- Widget: in a pinned bubble the text can be selected with the mouse and copied (Ctrl+C); the notice's sentence
+  spacing no longer breaks "HTTPS://TFR.FAA.GOV/" into pieces.
 - Widget: a flood's Alerts row counts each level's named places once (two warnings for Monterey are "1 county · 2
   alerts", not "2 counties"); a maritime report with no position says "No chart: the report gives no position"
   instead of showing nothing.
