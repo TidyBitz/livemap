@@ -52,6 +52,9 @@ release notes written at the time; their dates are the day the version was hande
   and lists every number. Notices for different days (Pasadena's two) stay apart.
 - A restriction's place written in capitals by the FAA ("ANDERSEN AFB, GU", "NE BRYAN, TX") is set in title case,
   keeping the state, the service abbreviations and compass points: "Andersen AFB, GU", "NE Bryan, TX".
+- One way of telling the time in every bubble: a moment is "When" (a launch's lift-off too), a span is "From"
+  and "Until" with a "Duration" row after them ("2 d 8 h", "4 h 23 min"), all in local time - the debris areas'
+  UTC "Window" row and the launch bubble's UTC hazard times were the odd ones out.
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a

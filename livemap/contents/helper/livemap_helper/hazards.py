@@ -150,6 +150,15 @@ SOURCE_WORDS = {"uscg": "Coast Guard", "faa": "FAA", "nga": "NGA"}
 PAD_KM = 700.0                                                        # a hazard area starts near its pad: the first stage's drop zone is within this
 
 
+def _span(a, b):
+    n = int(b - a)
+    if n <= 0:
+        return ""
+    d, rem = divmod(n, 86400)
+    h, m = divmod(rem // 60, 60)
+    return ("%d d%s" % (d, " %d h" % h if h else "")) if d else ("%d h%s" % (h, " %d min" % m if m else "") if h else "%d min" % max(1, m))
+
+
 def _fits_launch(z, launch, windows):
     """A notice that names no mission (the FAA's TFRs, NGA's warnings, a classified flight's Coast Guard notice)
     belongs to a launch when one of its windows covers the launch's time and an area lies near the pad."""
@@ -172,7 +181,7 @@ def _fits_launch(z, launch, windows):
 
 def zones_for_launch(launch, zones, now):
     """The widget's bubble: one line per source that has a notice for this launch, and how many windows are live.
-    Returns (rows, live_count): rows like ["Hazard areas", "3 (A, B, C) \u00b7 Coast Guard \u00b7 live 23:41-00:01 UTC"]."""
+    Returns (rows, live_count): rows like ["Hazard areas", "3 (A, B, C) \u00b7 Coast Guard \u00b7 live 15:41-16:01 (20 min)"] - local times."""
     toks = _mission_tokens("%s %s" % (launch.get("name", ""), launch.get("mission", "")))
     rows, live = [], 0
     for z in zones:
@@ -197,9 +206,11 @@ def zones_for_launch(launch, zones, now):
         live += now_live
         who = " + ".join(SOURCE_WORDS.get(s["source"], s["source"]) for s in z["sources"]) or "notice"
         letters = ", ".join(a["label"] for a in z["areas"] if a.get("label"))
-        when = ("live " if now_live else "") + "%s\u2013%s UTC" % (time.strftime("%H:%M", time.gmtime(lo)), time.strftime("%H:%M", time.gmtime(hi)))
+        # local times, like every other time in the widget; the day when the window is not today's
+        day = lambda t: time.strftime("%a %H:%M" if abs(t - now) > 12 * 3600 else "%H:%M", time.localtime(t))   # noqa: E731
+        when = ("live " if now_live else "") + "%s\u2013%s" % (day(lo), day(hi)) + (" (%s)" % _span(lo, hi) if _span(lo, hi) else "")
         if hi < now:
-            when = "ended %s UTC" % time.strftime("%H:%M", time.gmtime(hi))
+            when = "ended %s" % day(hi)
         label = "Airspace" if z["sources"][0]["source"] == "faa" else "Debris area" if z["kind"] == "reentry" else "Hazard areas"
         what = ("TFR" if label == "Airspace" else "%d%s" % (len(z["areas"]), " (%s)" % letters if letters and len(z["areas"]) > 1 else "")) if z["kind"] == "launch" else "the stage comes down here"
         rows.append([label, "%s \u00b7 %s \u00b7 %s%s" % (what, who, when, " (notice for an earlier date)" if z.get("slipped") else "")])

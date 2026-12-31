@@ -43,6 +43,29 @@ def _when(ts):
         return ""
 
 
+def _span(a, b):
+    """How long from a to b, in plain units: "45 min", "4 h 23 min", "2 d 8 h", "3 d"."""
+    try:
+        n = int(float(b) - float(a))
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0:
+        return ""
+    d, rem = divmod(n, 86400)
+    h, rem = divmod(rem, 3600)
+    m = rem // 60
+    if d:
+        return "%d d%s" % (d, " %d h" % h if h else "")
+    if h:
+        return "%d h%s" % (h, " %d min" % m if m else "")
+    return "%d min" % max(1, m)
+
+
+def _duration(a, b):
+    """A Duration row for a window, empty when either end is missing."""
+    return ["Duration", _span(a, b) if a and b else ""]
+
+
 def _at(label, ts, suffix=""):
     """A time row: [label, "Sat 24 Oct 21:27", ts] - the widget adds "2 h ago" from the timestamp, live."""
     try:
@@ -597,6 +620,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
                 _at("From", it.get("onset")),
                 _at("Until", it.get("until")),
+                _duration(it.get("onset"), it.get("until")),
                 ["People exposed", extra.get("people") or ""],
                 ["Headline", it.get("headline") or ""]]
         from .charts import FLOOD_TONE
@@ -650,7 +674,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Provider", it.get("provider") or ""],
                 ["Pad", ", ".join(x for x in (it.get("pad"), it.get("site")) if x)],
                 *((extra or {}).get("zones") or []),                  # the Coast Guard's / FAA's closed areas for this flight
-                _at("Launch", it.get("net"), " (local time)"),
+                _at("When", it.get("net")),
                 ["Outcome" if it.get("past") else "Status", it.get("status_name") or it.get("status") or ""],
                 ["Webcast", "live now" if it.get("webcast_live") else ""]]
         image = it.get("image") or ""
@@ -667,6 +691,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Areas", "%d (%s)" % (len(areas), ", ".join(a.get("label") or "?" for a in areas)) if len(areas) > 1 else ""],
                 _at("From", it.get("first")),
                 _at("Until", it.get("last")),
+                _duration(it.get("first"), it.get("last")),
                 ["NOTAM", ("FDC %s \u00b7 FAA" % " + ".join(it.get("notams") or [it["notam"]])) if it.get("notam") else ""],
                 ["Notice", it.get("text") or ""]]                    # the NOTAM as the FAA wrote it, whole (a LONG_FACTS row)
     return {"facts": [row for row in rows if row[1]], "image": image}
@@ -1033,7 +1058,7 @@ def cmd_feed(args):
                           "key": "debris:%s" % z.get("id"), "image": "",
                           "facts": [["What", "A hazard area for falling space debris: where a spent rocket stage or a re-entering object is expected to come down"],
                                     ["Source", " \u00b7 ".join("%s %s" % (SOURCE_WORDS.get(x["source"], x["source"]), x.get("ref", "")) for x in z.get("sources", []))],
-                                    ["Window", "%s\u2013%s UTC" % (time.strftime("%d %b %H:%M", time.gmtime(lo)), time.strftime("%d %b %H:%M", time.gmtime(hi)))],
+                                    _at("From", lo), _at("Until", hi), _duration(lo, hi),
                                     ["Areas", str(len(z.get("areas", [])))]]})
     except Exception as e:
         problems.append("debris areas: %s" % e)

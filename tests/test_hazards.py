@@ -204,7 +204,7 @@ def test_unnamed_notice_attaches_to_the_launch_by_pad_and_hour():
     nga = {"id": "nga:XII-907/26", "kind": "launch", "mission": "Rocket Launching", "areas": [{"label": "A", "ring": ring, "windows": [[now + 2 * 3600, now + 7 * 3600]]}],
            "sources": [{"source": "nga", "ref": "NAVAREA XII 907/26"}]}
     rows, live = hazards.zones_for_launch(vafb, [nga], now)
-    assert len(rows) == 1 and rows[0][0] == "Hazard areas" and "NGA" in rows[0][1] and live == 0
+    assert len(rows) == 1 and rows[0][0] == "Hazard areas" and "NGA" in rows[0][1] and live == 0 and "UTC" not in rows[0][1] and "(5 h)" in rows[0][1]
     # the same warning on another day, or far from the pad, is not this launch's
     later = dict(nga, areas=[{"label": "A", "ring": ring, "windows": [[now + 30 * 3600, now + 35 * 3600]]}])
     assert hazards.zones_for_launch(vafb, [later], now) == ([], 0)

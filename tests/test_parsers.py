@@ -996,3 +996,9 @@ def test_feed_cap_spares_flight_restrictions():
     not fall off behind them - "All events" (the widget's 2.5 feed, 57 quakes) listed 3 of 34 (0.59)."""
     from livemap_helper import feed
     assert "tfr" in feed.UNCAPPED and "quake" not in feed.UNCAPPED and "fire" not in feed.UNCAPPED
+
+
+def test_spans_in_plain_units():
+    from livemap_helper.feed import _span
+    assert _span(0, 45 * 60) == "45 min" and _span(0, 4 * 3600 + 23 * 60) == "4 h 23 min" and _span(0, 2 * 86400 + 8 * 3600) == "2 d 8 h" and _span(0, 3 * 86400) == "3 d"
+    assert _span(10, 5) == "" and _span(None, 5) == ""
