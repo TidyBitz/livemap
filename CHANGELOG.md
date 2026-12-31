@@ -62,6 +62,10 @@ release notes written at the time; their dates are the day the version was hande
   chart can be looked at without it shrinking; which side the widget is on is read from where the pointer came in.
   While it grows the text keeps its width and settles once the pointer rests, so the long rows are not re-wrapped on
   every pointer move.
+- Widget: on the maritime chart the other incidents fade with age (yesterday's bright, the window's end faint, the
+  level's colour kept), so the chart shows where the trouble is moving; and a little globe in the corner, turned to
+  face the chart with a box where it sits, on the maritime and space-debris charts. Drawn from the chart's own
+  country outlines; nothing fetched.
 - Widget: a space-debris row (an unclaimed re-entry notice) gets a sea chart in its bubble, like a maritime
   incident's: the hazard strips in the launch layer's colour over the coast, with the window and a scale bar.
 - Widget: the bubble scrolls (wheel) when it is taller than the screen allows, instead of running off the bottom;

@@ -158,3 +158,22 @@ def test_debris_chart_draws_the_strip_and_keeps_to_its_budget(land):
     assert charts.debris_chart({"id": "x", "areas": [{"ring": [[-30.0, 70.0], [-37.0, 86.0], [-41.0, 95.5]], "windows": []}]}, now, budget=[0]) is None
     assert charts.debris_chart({"id": "y", "areas": []}, now) is None
     assert 6.0 <= charts.debris_span(z) <= 40.0
+
+
+def test_maritime_neighbours_fade_with_age_and_the_globe_sits_in_the_corner(land):
+    """Yesterday's incident is a bright dot, the window's last day a faint one (the hue kept), and the little globe
+    in the top-right corner shows sea and land with the chart's box."""
+    import time
+    now = time.time()
+    it = {"id": "u:1", "lat": 24.5, "lon": 58.0, "level": 2, "when": now}
+    fresh = {"id": "u:2", "lat": 24.5, "lon": 56.5, "level": 3, "when": now - 3600}
+    old = {"id": "u:3", "lat": 24.5, "lon": 59.5, "level": 3, "when": now - 13 * 86400}
+    out = charts.maritime_chart(it, [it, fresh, old], 14)
+    img = PIL.Image.open(out).convert("RGB")
+    xf = charts.W / 2 + (56.5 - 58.0) / charts.SPAN_LON * charts.W
+    xo = charts.W / 2 + (59.5 - 58.0) / charts.SPAN_LON * charts.W
+    f, o = img.getpixel((int(xf), charts.H // 2)), img.getpixel((int(xo), charts.H // 2))
+    assert f[0] > o[0] + 60 and f[0] > f[1] + 80 and o[0] > o[2] + 20          # the fresh one brighter; both still red
+    corner = [img.getpixel((charts.W - 10 - 36 + dx, 10 + 36 + dy)) for dx in range(-20, 21) for dy in range(-20, 21)]
+    assert any(px == charts.SEA or px == (74, 84, 100) for px in corner)        # the globe's sea or land
+    assert any(abs(px[0] - 255) < 40 and px[1] > 150 and px[2] < 120 for px in corner)   # the chart's box

@@ -159,6 +159,74 @@ def _land():
 TEXT_SCALE = (0.88, 1.0, 1.18, 1.36)        # the widget's Text size steps (compact, normal, large, larger)
 
 
+_FLAT = None
+
+
+def _flat_land(land):
+    """A 360 x 180 px equirectangular land mask, drawn once from the country rings, for the globe to sample."""
+    global _FLAT
+    if _FLAT is None:
+        from PIL import Image, ImageDraw
+        img = Image.new("L", (360, 180), 0)
+        d = ImageDraw.Draw(img)
+        for _name, ring in land:
+            pts = [((p[0] + 180), (90 - p[1])) for p in ring[::max(1, len(ring) // 400)]]
+            if len(pts) >= 3:
+                d.polygon(pts, fill=255)
+        _FLAT = img.load(), img
+    return _FLAT[0]
+
+
+def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
+    """A little globe in a corner, turned to face the chart, with a box where the chart sits - so a reader who does
+    not know the Bab el-Mandeb from the Bosporus is oriented at a glance. Drawn from the chart's own country
+    rings (an orthographic view sampled from a flat land mask), so nothing is fetched; a few milliseconds."""
+    from PIL import Image, ImageDraw
+    r = 34
+    pad = 10
+    size = 2 * r + 4
+    mask = _flat_land(land)
+    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = layer.load()
+    la0, lo0 = math.radians(lat0), math.radians(lon0)
+    sin0, cos0 = math.sin(la0), math.cos(la0)
+    cx = cy = size / 2
+    sea, ground = SEA + (235,), (74, 84, 100, 255)                   # the land a shade lighter than on the chart: it is tiny
+    for j in range(size):
+        for i in range(size):
+            x, y = (i + 0.5 - cx) / r, (cy - j - 0.5) / r
+            rho2 = x * x + y * y
+            if rho2 > 1:
+                continue
+            z = math.sqrt(1 - rho2)                                  # the inverse orthographic projection
+            lat = math.asin(z * sin0 + y * cos0)
+            lon = lo0 + math.atan2(x, z * cos0 - y * sin0)
+            u = int((math.degrees(lon) + 180) % 360)
+            v = min(179, max(0, int(90 - math.degrees(lat))))
+            px[i, j] = ground if mask[u, v] else sea
+    d = ImageDraw.Draw(layer)
+    d.ellipse([cx - r - 0.5, cy - r - 0.5, cx + r + 0.5, cy + r + 0.5], outline=COAST + (255,), width=1)
+
+    def fwd(lat, lon):                                               # the chart frame onto the globe (None on the far side)
+        la, lo = math.radians(lat), math.radians(lon)
+        c = sin0 * math.sin(la) + cos0 * math.cos(la) * math.cos(lo - lo0)
+        if c < 0.05:
+            return None
+        return (cx + r * math.cos(la) * math.sin(lo - lo0), cy - r * (cos0 * math.sin(la) - sin0 * math.cos(la) * math.cos(lo - lo0)))
+    half_w, half_h = span_lon / 2, span_lat / 2
+    corners = [(lat0 + half_h, lon0 - half_w), (lat0 + half_h, lon0 + half_w), (lat0 - half_h, lon0 + half_w), (lat0 - half_h, lon0 - half_w)]
+    pts = [fwd(la, lo) for la, lo in corners]
+    if all(pts):
+        box = [min(q[0] for q in pts), min(q[1] for q in pts), max(q[0] for q in pts), max(q[1] for q in pts)]
+        if box[2] - box[0] < 6:
+            box[0], box[2] = (box[0] + box[2]) / 2 - 3, (box[0] + box[2]) / 2 + 3
+        if box[3] - box[1] < 6:
+            box[1], box[3] = (box[1] + box[3]) / 2 - 3, (box[1] + box[3]) / 2 + 3
+        d.rectangle(box, outline=TONE[1] + (255,), width=1)
+    x = W - pad - size if corner == "tr" else pad
+    img.paste(layer, (x, pad), layer)
+
+
 def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True, detail=True):
     """The chart under every event picture: sea, land, a faint graticule, country and water names.
     Returns (img, draw, xy) with xy(lat, lon) -> pixel."""
@@ -287,7 +355,9 @@ def maritime_chart(it, neighbours, days, text=2):
     if not placed(it):
         return None                                                  # a report with no position (some UKMTO advisories) has no chart
     lat0, lon0 = float(it["lat"]), float(it["lon"])
-    others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1)) for n in neighbours
+    now = time.time()
+    # the neighbours fade with age: yesterday's bright, last week's faint, so the chart shows where the trouble is moving
+    others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1), min(days, max(0, int((now - float(n.get("when") or now)) // 86400)))) for n in neighbours
               if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
     k = TEXT_SCALE[max(0, min(3, int(text)))]
     key = hashlib.sha1(json.dumps([CHART_V, it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
@@ -299,11 +369,13 @@ def maritime_chart(it, neighbours, days, text=2):
 
     img, d, xy = _base(lat0, lon0, SPAN_LON, SPAN_LAT, k, land)
     # the week's other incidents: faint dots in the map's colours
-    for lat, lon, level in others:
+    for lat, lon, level, age in sorted(others, key=lambda o: -o[3]):      # oldest first, so a fresh dot lies on top
         x, y = xy(lat, lon)
         tone = TONE.get(level, TONE[1])
-        soft = tuple(int(c * 0.55 + s * 0.45) for c, s in zip(tone, SEA))
-        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=soft, outline=tone)
+        keep = 0.85 - 0.6 * age / max(1, days)                           # today 85 % of the colour, the window's end 25 %
+        soft = tuple(int(c * keep + s * (1 - keep)) for c, s in zip(tone, SEA))
+        edge = tuple(int(c * (keep + 0.15) + s * (0.85 - keep)) for c, s in zip(tone, SEA))
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=soft, outline=edge)
     # this one: a ring and a bright pin
     x, y = xy(lat0, lon0)
     tone = TONE.get(int(it.get("level") or 1), TONE[1])
@@ -323,7 +395,8 @@ def maritime_chart(it, neighbours, days, text=2):
         x -= 14
         d.ellipse([x - 5, H - 27, x + 5, H - 17], fill=TONE[level])
         x -= 16
-    d.text((W - 16, H - 42), "%d other%s in the last %d days" % (len(others), "" if len(others) == 1 else "s", days), fill=INK, font=small, anchor="rm")
+    d.text((W - 16, H - 42), "%d other%s in the last %d days, fading with age" % (len(others), "" if len(others) == 1 else "s", days), fill=INK, font=small, anchor="rm")
+    _inset(img, lat0, lon0, SPAN_LON, SPAN_LAT, land)
     tmp = out.with_name(out.name + ".%d.part" % os.getpid())      # whole or not at all, and the other feed's write cannot collide
     img.save(tmp, "PNG")
     os.replace(tmp, out)
@@ -786,6 +859,7 @@ def debris_chart(z, now=None, text=2, budget=None):
     x = W - 16 - tw
     d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
     d.rectangle([x - 20, H - 27, x - 10, H - 17], fill=DEBRIS_TONE)
+    _inset(img, lat0, lon0, span_lon, span_lat, land)
     if windows:
         lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
         d.text((W - 16, H - 42), "%s \u2013 %s" % (time.strftime("%a %d %b %H:%M", time.localtime(lo)), time.strftime("%a %d %b %H:%M", time.localtime(hi))), fill=INK, font=small, anchor="rm")
