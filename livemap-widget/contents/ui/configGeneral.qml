@@ -37,7 +37,6 @@ KCM.SimpleKCM {
     property alias cfg_NewMinutes: newMinutes.value
     property int cfg_IdleOpacity
     property alias cfg_TextSize: textSize.currentIndex
-    property alias cfg_LiveControls: liveControls.checked
     property alias cfg_FadeIdle: fadeIdle.checked
     property alias cfg_IdleSeconds: idleSeconds.value
     property alias cfg_Preview: preview.currentIndex
@@ -179,8 +178,6 @@ KCM.SimpleKCM {
             wrapMode: TextEdit.WrapAnywhere; Layout.preferredWidth: Kirigami.Units.gridUnit * 30; Layout.maximumWidth: Kirigami.Units.gridUnit * 40
         }
         QQC2.CheckBox { id: liveEmbed; Kirigami.FormData.label: "Live tab:"; text: "Always play the stream inside the widget" }
-        QQC2.CheckBox { id: liveControls; text: "Show the player's controls (the progress bar, fullscreen, YouTube's menu)" }
-        QQC2.Label { visible: !liveControls.checked; text: "YouTube still shows the title bar briefly at the start and while paused; that one cannot be turned off."; opacity: 0.7; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: Kirigami.Theme.smallFont.pointSize }
         QQC2.TextField { id: livePlayer; Kirigami.FormData.label: "External player:"; Layout.fillWidth: true; placeholderText: "command; the URL is appended" }
         QQC2.Label {
             Layout.fillWidth: true

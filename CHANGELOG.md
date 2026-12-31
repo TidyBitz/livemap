@@ -78,7 +78,7 @@ release notes written at the time; their dates are the day the version was hande
   no longer jumps to the browser.
 - Widget: with the player's bar off (the default), the Live tab's stream is a plain picture: the pointer never reaches
   YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
-  A "Player controls" box under the stream switches it, the same setting as on the settings page. The Live tab's
+  A "Player controls" box under the stream switches it (the settings page's copy of the switch is gone). The Live tab's
   row of buttons is tidied: Reload is an icon beside the ? above the stream, Open in browser on the right under it,
   and the desktop player ("Open in mpv") and "Who is aboard" live in the ? notes.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
