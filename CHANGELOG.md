@@ -64,8 +64,8 @@ release notes written at the time; their dates are the day the version was hande
   level's colour kept), so the chart shows where the trouble is moving; and a little globe in the corner, turned to
   face the chart with a box where it sits, on every chart the helper draws (maritime, flood, flight restriction, air
   raid, space debris) and on the satellite crops; not on pictures that are someone else's (ShakeMaps, storm cones).
-  A close chart (a county's flood, a stadium's airspace) gets a closer globe - a cap of the sphere with state and
-  province lines, so the state can be told. Drawn from the chart's own country outlines; nothing fetched.
+  A close chart (a county's flood, a stadium's airspace) gets a closer globe - a cap of the sphere with country
+  borders and state and province lines, so the country and the state can be told. Drawn from the chart's own country outlines; nothing fetched.
 - Widget: a space-debris notice that is a series of windows (a daily slot for a month) says so - "Windows 29 · daily
   10:26–11:06", "Next window …" or "This window …" - and the chart's key says "in force now" or "next window Thu
   14:00" instead of "not yet in force" beside a From date weeks ago.

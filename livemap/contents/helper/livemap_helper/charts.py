@@ -17,7 +17,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 12                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 13                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -163,8 +163,8 @@ _FLAT = None
 
 
 def _flat_land(land):
-    """A 1440 x 720 px equirectangular mask for the globe to sample: 255 land, 128 a state or province line
-    (where the borders download has them), 0 sea. Drawn once from the chart's own rings."""
+    """A 1440 x 720 px equirectangular mask for the globe to sample: 255 land, 192 a country border, 128 a state
+    or province line (where the borders download has them), 0 sea. Drawn once from the chart's own rings."""
     global _FLAT
     if _FLAT is None:
         from PIL import Image, ImageDraw
@@ -176,6 +176,10 @@ def _flat_land(land):
                 d.polygon(pts, fill=255)
         for part in _detail()["state_lines"]:
             d.line([((p[0] + 180) * 4, (90 - p[1]) * 4) for p in part], fill=128, width=2)
+        for _name, ring in land:                                    # country borders over the state lines, stronger
+            pts = [((p[0] + 180) * 4, (90 - p[1]) * 4) for p in ring[::max(1, len(ring) // 600)]]
+            if len(pts) >= 3:
+                d.line(pts + pts[:1], fill=192, width=2)
         _FLAT = img.load(), img
     return _FLAT[0]
 
@@ -199,7 +203,7 @@ def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
     la0, lo0 = math.radians(lat0), math.radians(lon0)
     sin0, cos0 = math.sin(la0), math.cos(la0)
     cx = cy = size / 2
-    sea, ground, line = SEA + (235,), (74, 84, 100, 255), COAST + (255,)
+    sea, ground, line, border = SEA + (235,), (74, 84, 100, 255), (100, 110, 128, 255), (150, 162, 184, 255)
     for j in range(size):
         for i in range(size):
             x, y = (i + 0.5 - cx) / r, (cy - j - 0.5) / r
@@ -212,7 +216,7 @@ def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
             u = int(((math.degrees(lon) + 180) % 360) * 4)
             v = min(719, max(0, int((90 - math.degrees(lat)) * 4)))
             m = mask[u, v]
-            px[i, j] = ground if m == 255 else line if m == 128 and zoom > 1 else ground if m == 128 else sea
+            px[i, j] = ground if m == 255 else border if m == 192 and zoom > 1 else line if m == 128 and zoom > 1 else ground if m else sea
     d = ImageDraw.Draw(layer)
     d.ellipse([cx - r - 0.5, cy - r - 0.5, cx + r + 0.5, cy + r + 0.5], outline=COAST + (255,), width=1)
 
