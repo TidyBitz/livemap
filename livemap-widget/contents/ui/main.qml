@@ -1444,6 +1444,17 @@ PlasmoidItem {
                         text: "Reload"; icon.name: "view-refresh"
                         onClicked: { if (liveTab.channelLive) liveTab.resolve(liveTab.chosenUrl, true); if (liveWeb.item) liveWeb.item.show() }
                     }
+                    // the same switch as the settings page's "Player controls": off, the stream is a plain picture that the
+                    // pointer never reaches, so YouTube's hover overlays stay away; on, the player's bar and its buttons
+                    PC3.CheckBox {
+                        visible: liveWeb.status === Loader.Ready
+                        text: "Player controls"
+                        checked: Plasmoid.configuration.LiveControls
+                        onToggled: Plasmoid.configuration.LiveControls = checked
+                        PC3.ToolTip.text: checked ? "The player's own bar and buttons are shown; YouTube's title and share overlays appear when the pointer is over the stream"
+                                                  : "A plain picture: the pointer never reaches the player, so nothing pops up over the stream"
+                        PC3.ToolTip.visible: hovered
+                    }
                 }
                 PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                             text: liveTab.chosenUrl + (root.webcasts.length === 0 ? "   ·   no launch webcasts listed yet (they appear a day or so before lift-off)" : "") }

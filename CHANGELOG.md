@@ -78,6 +78,7 @@ release notes written at the time; their dates are the day the version was hande
   no longer jumps to the browser.
 - Widget: with the player's bar off (the default), the Live tab's stream is a plain picture: the pointer never reaches
   YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
+  A "Player controls" box beside the Live tab's Reload button switches it, the same setting as on the settings page.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
 - Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -
