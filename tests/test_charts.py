@@ -199,3 +199,26 @@ def test_a_close_chart_gets_a_closer_globe(land):
         return max(xs) - min(xs) if xs else 0
     assert box_width(7.0) > 12                                       # 7 degrees at zoom 1 would be a 5 px box
     assert 6 <= box_width(1.6) < box_width(7.0)
+
+
+def test_scale_bar_follows_the_distance_unit(land, monkeypatch):
+    """A 100 km bar becomes "60 mi" or "50 nm" when the Units page says so, and the unit is in the cache key."""
+    import PIL.ImageDraw
+    monkeypatch.setattr(charts, "_UNIT", None)
+    monkeypatch.setattr(charts, "read_units", lambda: [1, 1, 1, 2], raising=False)
+    import livemap_helper.common as common
+    monkeypatch.setattr(common, "read_units", lambda: [1, 1, 1, 2])
+    drawn = []
+    real = PIL.ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *a, **k):
+        drawn.append(text)
+        return real(self, xy, text, *a, **k)
+    monkeypatch.setattr(PIL.ImageDraw.ImageDraw, "text", spy)
+    im = PIL.Image.new("RGB", (charts.W, charts.H), charts.SEA)
+    charts.scale_bar(PIL.ImageDraw.Draw(im), 40.0, 7.0, charts._font(12), 100)
+    assert "60 mi" in drawn
+    monkeypatch.setattr(charts, "_UNIT", None)
+    monkeypatch.setattr(common, "read_units", lambda: [2, 2, 0, 0])
+    charts.scale_bar(PIL.ImageDraw.Draw(im), 40.0, 7.0, charts._font(12), 100)
+    assert "50 nm" in drawn

@@ -93,7 +93,9 @@ release notes written at the time; their dates are the day the version was hande
   parser's reason) and points to the journal, where the exception and the answer's head and tail are logged - no
   screenful of raw JSON in red.
 - Widget: a refresh no longer sends the list back to the top; the place is kept.
-- Widget: the row under the pointer gets a thin border, so the pointer's row can be told in a wide list.
+- Widget: the row under the pointer gets a soft tint in the theme's highlight colour (as Plasma's own lists), so the
+  pointer's row can be told in a wide list.
+- Charts: the scale bars follow the wallpaper's distance unit (km, miles or nautical miles), as the radar's width does.
 - Widget: the bubble's first time row names the zone ("Wed 30 Dec 3:16 pm PST"): every time shown is this computer's.
 - Widget: NWS watches cover forecast zones, not counties ("Marin Coastal Range"): the list line, the Alerts row and the
   per-level lists say "zones" (from the alert's own UGC codes), "counties" for county-based warnings, "areas" for a mix.

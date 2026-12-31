@@ -17,7 +17,7 @@ from .common import clock, BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 14                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 15                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -392,7 +392,7 @@ def maritime_chart(it, neighbours, days, text=2):
     others = [(float(n["lat"]), float(n["lon"]), int(n.get("level") or 1), min(days, max(0, int((now - float(n.get("when") or now)) // 86400)))) for n in neighbours
               if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < SPAN_LAT and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < SPAN_LON]
     k = TEXT_SCALE[max(0, min(3, int(text)))]
-    key = hashlib.sha1(json.dumps([CHART_V, it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], it["id"], days, sorted(others), k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("maritime-%s.png" % key)
     if out.exists():
@@ -414,10 +414,8 @@ def maritime_chart(it, neighbours, days, text=2):
     d.ellipse([x - 16, y - 16, x + 16, y + 16], outline=tone, width=2)
     d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=tone, outline=(255, 255, 255))
     # a scale bar: 100 nautical miles at this latitude
-    nm100 = 100 / 60 / max(0.2, math.cos(math.radians(lat0))) / SPAN_LON * W
     small = _font(round(12 * k))
-    d.line([(16, H - 18), (16 + nm100, H - 18)], fill=INK, width=2)
-    d.text((16, H - 34), "100 nm", fill=INK, font=small)
+    scale_bar(d, lat0, SPAN_LON, small, 185)                           # 100 nm, or its nearest round number in the chosen unit
     # the key: what the colours mean, and how many are on the chart
     x = W - 16
     for level, word in ((1, "suspicious"), (2, "attack, boarding"), (3, "hijack, kidnap")):
@@ -434,6 +432,30 @@ def maritime_chart(it, neighbours, days, text=2):
     os.replace(tmp, out)
     _prune("maritime-")
     return out
+
+
+_UNIT = None
+
+
+def _distance_unit():
+    """The wallpaper's distance unit (Units page): ("km", 1.0), ("mi", 1.609344) or ("nm", 1.852) km per unit."""
+    global _UNIT
+    if _UNIT is None:
+        from .common import read_units
+        u = read_units()[0] if read_units() else 0
+        _UNIT = ("mi", 1.609344) if u == 1 else ("nm", 1.852) if u == 2 else ("km", 1.0)
+    return _UNIT
+
+
+def scale_bar(d, lat0, span_lon, font, km_wanted):
+    """A scale bar bottom-left, in the wallpaper's distance unit: the round number of units nearest the length
+    wanted (given in km), so a 100 km bar becomes "60 mi" or "50 nm"."""
+    unit, km_per = _distance_unit()
+    steps = (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
+    n = min(steps, key=lambda v: abs(v * km_per - km_wanted))
+    px = n * km_per / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
+    d.line([(16, H - 18), (16 + px, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "%d %s" % (n, unit), fill=INK, font=font)
 
 
 def _prune(prefix, keep=60):
@@ -601,7 +623,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     span_lat = span_lon * 0.6
     near = [(float(n["lat"]), float(n["lon"]), str(n.get("alert") or "green")) for n in neighbours
             if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < span_lat and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < span_lon]
-    key = hashlib.sha1(json.dumps([CHART_V, it.get("id") or it.get("key"), it.get("alert"), len(rings), round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], it.get("id") or it.get("key"), it.get("alert"), len(rings), round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("flood-%s.png" % key)
     note_radar = ""
@@ -655,10 +677,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     d.ellipse([x - r // 2, y - r // 2, x + r // 2, y + r // 2], fill=tone, outline=(255, 255, 255))
     # the scale bar (100 km on a wide chart, 20 km close in) and the key
     small = _font(round(12 * k))
-    bar_km = 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20
-    bar = bar_km / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
-    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
-    d.text((16, H - 34), "%d km" % bar_km, fill=INK, font=small)
+    scale_bar(d, lat0, span_lon, small, 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20)
     x = W - 16
     this_level = str(it.get("alert") or "green")
     entries = [((150, 190, 240), "rain now", "box"), (tone, "this %s's area" % {"red": "warning", "orange": "warning", "green": "watch"}.get(this_level, "flood"), "box")]
@@ -749,7 +768,7 @@ def tfr_chart(it, now=None, text=2, budget=None):
     live = any(w[0] <= now <= w[1] for a in areas for w in (a.get("windows") or []))
     span_lon = tfr_span(it)
     span_lat = span_lon * 0.6
-    key = hashlib.sha1(json.dumps([CHART_V, it.get("id"), it.get("first"), it.get("last"), [a["ring"] for a in areas], live, k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], it.get("id"), it.get("first"), it.get("last"), [a["ring"] for a in areas], live, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("tfr-%s.png" % key)
     if out.exists():
@@ -798,10 +817,7 @@ def tfr_chart(it, now=None, text=2, budget=None):
             cy = sum(xy(p[0], p[1])[1] for p in a["ring"]) / len(a["ring"])
             d.text((cx, cy), a.get("label") or "", fill=INK, font=small, anchor="mm")
     # the scale bar and the key
-    bar_km = 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20 if span_lon >= 1 else 10
-    bar = bar_km / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
-    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
-    d.text((16, H - 34), "%d km" % bar_km, fill=INK, font=small)
+    scale_bar(d, lat0, span_lon, small, 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20 if span_lon >= 1 else 10)
     x = W - 16
     entries = [(AIRPORT, "airports", "diamond"), (TFR_TONE, "restricted airspace" + ("" if live else " (not yet in force)"), "box")]
     for colour, word, shape in entries:
@@ -867,7 +883,7 @@ def debris_chart(z, now=None, text=2, budget=None):
     span_lon = debris_span(z)
     span_lat = span_lon * 0.6
     nxt_key = min((w[0] for w in windows if w[0] > now), default=0)
-    key = hashlib.sha1(json.dumps([CHART_V, z.get("id"), [a["ring"] for a in areas], live, nxt_key, k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], z.get("id"), [a["ring"] for a in areas], live, nxt_key, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("debris-%s.png" % key)
     if out.exists():
@@ -885,10 +901,7 @@ def debris_chart(z, now=None, text=2, budget=None):
     d = ImageDraw.Draw(img)
     small = _font(round(12 * k))
     # a scale bar: nautical miles, as on the maritime chart
-    nm = 500 if span_lon >= 20 else 200 if span_lon >= 10 else 100
-    bar = nm / 60 / max(0.2, math.cos(math.radians(lat0))) / span_lon * W
-    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
-    d.text((16, H - 34), "%d nm" % nm, fill=INK, font=small)
+    scale_bar(d, lat0, span_lon, small, (500 if span_lon >= 20 else 200 if span_lon >= 10 else 100) * 1.852)
     nxt = min((w[0] for w in windows if w[0] > now), default=None)
     word = "space debris area" + (" (in force now)" if live else " (next window %s)" % clock(nxt, "%a") if nxt
                                   else " (over)" if windows else "")
@@ -931,7 +944,7 @@ def alert_chart(region, regions, alerts, since=None, now=None, text=2):
     lat0, lon0 = float(region["lat"]), float(region["lon"])
     k = TEXT_SCALE[max(0, min(3, int(text)))]
     on = sorted(c for c, a in (alerts or {}).items() if a.get("status") in ("A", "P"))
-    key = hashlib.sha1(json.dumps([CHART_V, "alert", region["code"], on, k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], "alert", region["code"], on, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("alert-%s.png" % key)
     if out.exists():
@@ -974,9 +987,7 @@ def alert_chart(region, regions, alerts, since=None, now=None, text=2):
         boxes.append(box)
     # the key
     small = _font(round(12 * k))
-    bar = 100 / 1.852 / 60.0 / span_lon * W * math.cos(math.radians(lat0))
-    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
-    d.text((16, H - 34), "100 km", fill=INK, font=small)
+    scale_bar(d, lat0, span_lon, small, 100)
     x = W - 16
     mix = lambda c, a: tuple(int(cc * a + sc * (1 - a)) for cc, sc in zip(c, SEA))   # noqa: E731
     for fill, outline, word in ((SEA, ALERT_CLEAR, "clear"), (mix(ALERT_ON, 0.4), ALERT_ON, "under alert now"), (mix(ALERT_ON, 0.9), ALERT_ON, "this oblast")):

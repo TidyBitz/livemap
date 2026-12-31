@@ -732,17 +732,20 @@ PlasmoidItem {
                             property real offset: 0
                             onBoxedChanged: offset = 0
                             clip: boxed
-                            WheelHandler {
+                            // a MouseArea's wheel (not a WheelHandler): inside a Flickable this is the reliable way to take the
+                            // wheel, and wheel.accepted = false hands it on to the bubble when the box is at its end
+                            MouseArea {
+                                anchors.fill: parent
                                 enabled: factValue.boxed
-                                onWheel: function (ev) {
-                                    var step = (ev.angleDelta.y / 120) * plain.font.pixelSize * 1.35 * 3;           // three lines a notch
+                                acceptedButtons: Qt.NoButton                                                     // clicks and hover pass through
+                                onWheel: function (wheel) {
+                                    var step = (wheel.angleDelta.y / 120) * plain.font.pixelSize * 1.35 * 3;      // three lines a notch
                                     var max = factValue.fullHeight - factValue.noteCap;
                                     var next = Math.max(0, Math.min(max, factValue.offset - step));
-                                    if (next === factValue.offset)                                                   // at an end: the bubble scrolls on
-                                        bubbleScroll.contentY = Math.max(0, Math.min(bubbleScroll.contentHeight - bubbleScroll.height, bubbleScroll.contentY - step));
-                                    else
-                                        factValue.offset = next;
+                                    if (next === factValue.offset) { wheel.accepted = false; return; }            // at an end: the bubble scrolls on
+                                    factValue.offset = next; wheel.accepted = true;
                                 }
+                                z: 2                                                                             // over the text, so the wheel is seen first
                             }
                             Rectangle { visible: factValue.boxed; anchors.fill: parent; radius: 3; color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.05) }
                             Rectangle {                                                                              // the box's own scroll mark
@@ -1173,11 +1176,12 @@ PlasmoidItem {
                             // the selected row (clicked) in the highlight colour with a border, over the NEW / SOON tints
                             color: row.highlighted ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.28)
                                  : soon ? Qt.rgba(1, 0.7, 0.28, 0.16) : fresh ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12) : "transparent"
-                            // the row under the pointer gets a thin border (a wide list has blank space, and the pointer's row is
-                            // otherwise hard to tell); the selected row a solid one in the highlight colour
-                            border.width: row.highlighted || row.hovered ? 1 : 0
-                            border.color: row.highlighted ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.35)
+                            // the row under the pointer gets a soft tint in the theme's highlight colour, as Plasma's own lists do (a
+                            // wide list has blank space, and the pointer's row is otherwise hard to tell); the selected row a border
+                            border.width: row.highlighted ? 1 : 0; border.color: Kirigami.Theme.highlightColor
                             radius: 3
+                            Rectangle { anchors.fill: parent; radius: 3; visible: row.hovered && !row.highlighted
+                                        color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.10) }
                             Rectangle {                           // accent bar: new or imminent items get their colour on the left edge
                                 visible: fresh || soon
                                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
