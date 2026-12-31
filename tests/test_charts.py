@@ -174,6 +174,16 @@ def test_maritime_neighbours_fade_with_age_and_the_globe_sits_in_the_corner(land
     xo = charts.W / 2 + (59.5 - 58.0) / charts.SPAN_LON * charts.W
     f, o = img.getpixel((int(xf), charts.H // 2)), img.getpixel((int(xo), charts.H // 2))
     assert f[0] > o[0] + 60 and f[0] > f[1] + 80 and o[0] > o[2] + 20          # the fresh one brighter; both still red
-    corner = [img.getpixel((charts.W - 10 - 36 + dx, 10 + 36 + dy)) for dx in range(-20, 21) for dy in range(-20, 21)]
+    corner = [img.getpixel((charts.W - 10 - 47 + dx, 10 + 47 + dy)) for dx in range(-30, 31) for dy in range(-30, 31)]
     assert any(px == charts.SEA or px == (74, 84, 100) for px in corner)        # the globe's sea or land
     assert any(abs(px[0] - 255) < 40 and px[1] > 150 and px[2] < 120 for px in corner)   # the chart's box
+
+
+def test_globe_lands_on_a_satellite_crop_from_its_bbox(land):
+    """A Worldview crop gets the globe from the BBOX in its URL; a URL without one is left alone."""
+    im = PIL.Image.new("RGB", (560, 400), (30, 30, 30))
+    url = "https://wvs.earthdata.nasa.gov/api/v1/snapshot?REQUEST=GetSnapshot&TIME=2026-12-30&BBOX=19.50,51.00,29.50,65.00&CRS=EPSG:4326"
+    out = charts.globe_on_snapshot(im, url)
+    corner = {out.getpixel((560 - 10 - 47 + dx, 10 + 47 + dy)) for dx in range(-30, 31) for dy in range(-30, 31)}
+    assert (74, 84, 100) in corner
+    assert charts.globe_on_snapshot(im, "https://example.org/x.jpg") is im

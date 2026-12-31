@@ -17,7 +17,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 10                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 11                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -182,7 +182,7 @@ def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
     not know the Bab el-Mandeb from the Bosporus is oriented at a glance. Drawn from the chart's own country
     rings (an orthographic view sampled from a flat land mask), so nothing is fetched; a few milliseconds."""
     from PIL import Image, ImageDraw
-    r = 34
+    r = 45
     pad = 10
     size = 2 * r + 4
     mask = _flat_land(land)
@@ -223,8 +223,21 @@ def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
         if box[3] - box[1] < 6:
             box[1], box[3] = (box[1] + box[3]) / 2 - 3, (box[1] + box[3]) / 2 + 3
         d.rectangle(box, outline=TONE[1] + (255,), width=1)
-    x = W - pad - size if corner == "tr" else pad
+    x = img.width - pad - size if corner == "tr" else pad
     img.paste(layer, (x, pad), layer)
+
+
+def globe_on_snapshot(im, url):
+    """The globe inset on a Worldview satellite crop (the most disorienting picture in the app: mountains or open
+    sea with nothing named), placed from the BBOX in its URL. Returns the image (RGB) or the one given."""
+    m = re.search(r"BBOX=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)", url)
+    land = _land()
+    if not m or not land:
+        return im
+    s_, w, n, e = (float(v) for v in m.groups())
+    im = im.convert("RGB")
+    _inset(im, (s_ + n) / 2, (w + e) / 2, e - w, n - s_, land)
+    return im
 
 
 def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True, detail=True):
@@ -646,6 +659,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
         x -= 16
     if note_radar:
         d.text((W - 16, H - 42), note_radar.split(" (")[0], fill=INK, font=small, anchor="rm")
+    _inset(img, lat0, lon0, span_lon, span_lat, land)
     tmp = out.with_name(out.name + ".%d.part" % os.getpid())
     img.save(tmp, "PNG")
     os.replace(tmp, out)
@@ -784,6 +798,7 @@ def tfr_chart(it, now=None, text=2, budget=None):
     alt = next((a.get("altitude") for a in areas if a.get("altitude")), "")
     if alt:
         d.text((W - 16, H - 42), alt[0].upper() + alt[1:], fill=INK, font=small, anchor="rm")
+    _inset(img, lat0, lon0, span_lon, span_lat, land)
     tmp = out.with_name(out.name + ".%d.part" % os.getpid())
     img.save(tmp, "PNG")
     os.replace(tmp, out)
@@ -832,7 +847,8 @@ def debris_chart(z, now=None, text=2, budget=None):
     live = any(w[0] <= now <= w[1] for w in windows)
     span_lon = debris_span(z)
     span_lat = span_lon * 0.6
-    key = hashlib.sha1(json.dumps([CHART_V, z.get("id"), [a["ring"] for a in areas], live, k], sort_keys=True).encode()).hexdigest()[:12]
+    nxt_key = min((w[0] for w in windows if w[0] > now), default=0)
+    key = hashlib.sha1(json.dumps([CHART_V, z.get("id"), [a["ring"] for a in areas], live, nxt_key, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("debris-%s.png" % key)
     if out.exists():
@@ -854,7 +870,9 @@ def debris_chart(z, now=None, text=2, budget=None):
     bar = nm / 60 / max(0.2, math.cos(math.radians(lat0))) / span_lon * W
     d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
     d.text((16, H - 34), "%d nm" % nm, fill=INK, font=small)
-    word = "space debris area" + ("" if live else " (not yet in force)")
+    nxt = min((w[0] for w in windows if w[0] > now), default=None)
+    word = "space debris area" + (" (in force now)" if live else " (next window %s)" % time.strftime("%a %H:%M", time.localtime(nxt)) if nxt
+                                  else " (over)" if windows else "")
     tw = d.textlength(word, font=small)
     x = W - 16 - tw
     d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
@@ -862,7 +880,10 @@ def debris_chart(z, now=None, text=2, budget=None):
     _inset(img, lat0, lon0, span_lon, span_lat, land)
     if windows:
         lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
-        d.text((W - 16, H - 42), "%s \u2013 %s" % (time.strftime("%a %d %b %H:%M", time.localtime(lo)), time.strftime("%a %d %b %H:%M", time.localtime(hi))), fill=INK, font=small, anchor="rm")
+        span = "%s \u2013 %s" % (time.strftime("%a %d %b %H:%M", time.localtime(lo)), time.strftime("%a %d %b %H:%M", time.localtime(hi)))
+        if len(windows) > 1:
+            span += " \u00b7 %d windows" % len(windows)
+        d.text((W - 16, H - 42), span, fill=INK, font=small, anchor="rm")
     tmp = out.with_name(out.name + ".%d.part" % os.getpid())
     img.save(tmp, "PNG")
     os.replace(tmp, out)
@@ -947,6 +968,7 @@ def alert_chart(region, regions, alerts, since=None, now=None, text=2):
         d.rectangle([x - 6, H - 27, x + 4, H - 17], fill=fill, outline=outline)
         x -= 16
     d.text((W - 16, H - 42), "%d of %d oblasts under alert" % (len(on), len(regions)), fill=INK, font=small, anchor="rm")
+    _inset(img, lat0, lon0, span_lon, span_lat, land)
     tmp = out.with_name(out.name + ".%d.part" % os.getpid())
     img.save(tmp, "PNG")
     os.replace(tmp, out)

@@ -593,7 +593,7 @@ PlasmoidItem {
                 property bool zoom: false                   // the pointer is on the picture: the bubble widens and the picture fills it
                 // how far the pointer has travelled across the picture, away from the side it came in on (the widget's
                 // side), 0..1: the bubble grows with it, up to twice its width, and holds the largest size reached until
-                // the pointer leaves the picture - so the near side of a chart can be looked at without it shrinking
+                // the pointer leaves the bubble - so the near side of a chart can be looked at without it shrinking
                 property real grow: 0
                 // While the bubble is growing the text keeps the width it had, so the long rows (a NOTAM, forty counties)
                 // are not re-wrapped on every pointer move - that re-wrapping is what made the growth stutter; they settle
@@ -629,13 +629,15 @@ PlasmoidItem {
                     source: bubbleBody.picture
                     fillMode: small ? Image.Pad : Image.PreserveAspectFit
                     // hovering the picture enlarges it: the bubble doubles in width and the picture fills it (a chart's
-                    // roads and town names, a photo's detail); it shrinks back when the pointer leaves the picture
+                    // roads and town names, a photo's detail); it shrinks back when the pointer leaves the bubble
                     HoverHandler {
                         id: pictureHover
                         property int fromSide: 0                                  // 1: came in from the left edge (the widget is to the left), -1: from the right
+                        // the enlarged size is kept while the pointer is anywhere in the bubble (reading the text under
+                        // the picture); it drops back only once the pointer has left the bubble (bubbleHide)
                         onHoveredChanged: {
-                            bubbleBody.zoom = hovered && picture.status === Image.Ready;
-                            if (hovered) { fromSide = point.position.x < picture.width / 2 ? 1 : -1; bubbleBody.grow = 0.35; }   // a first step at once, so the hint's promise is kept
+                            if (!hovered || picture.status !== Image.Ready || bubbleBody.zoom) return;
+                            bubbleBody.zoom = true; fromSide = point.position.x < picture.width / 2 ? 1 : -1; bubbleBody.grow = 0.35;   // a first step at once, so the hint's promise is kept
                         }
                         onPointChanged: {
                             if (!hovered || picture.width <= 0) return;

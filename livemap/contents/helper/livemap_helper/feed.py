@@ -368,7 +368,12 @@ def local_pictures(items):
                 from PIL import Image
                 import io
                 im = Image.open(io.BytesIO(body))
-                if ext != "gif" and im.width > 1200:
+                if "wvs.earthdata.nasa.gov" in url:                # our own crop of NASA's imagery: the globe inset says where it is
+                    from .charts import globe_on_snapshot
+                    im = globe_on_snapshot(im, url)
+                    dest = PICTURES / ("%s.jpg" % name)
+                    im.save(dest, quality=88)
+                elif ext != "gif" and im.width > 1200:
                     im = im.convert("RGB")
                     im.thumbnail((1200, 1200 * 4))
                     dest = PICTURES / ("%s.jpg" % name)
@@ -1052,6 +1057,20 @@ def cmd_feed(args):
                 continue                                           # over, far off, or tied to a launch (its bubble has the row)
             who = " + ".join(SOURCE_WORDS.get(x["source"], x["source"]) for x in z.get("sources", []))
             live = any(w[0] <= now <= w[1] for w in windows)
+            # a notice is often a series of windows (a daily slot for a month): say which one is on or next
+            nxt = next((w for w in windows if w[0] > now), None)
+            when_word = ("live \u00b7 " if live else "next %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(nxt[0])) if nxt else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(lo)))
+            series = []
+            if len(windows) > 1:
+                starts = {time.strftime("%H:%M", time.localtime(w[0])) for w in windows}
+                ends = {time.strftime("%H:%M", time.localtime(w[1])) for w in windows}
+                daily = len(starts) == 1 and len(ends) == 1 and len(windows) >= 3
+                series.append(["Windows", "%d%s" % (len(windows), " \u00b7 daily %s\u2013%s" % (next(iter(starts)), next(iter(ends))) if daily else "")])
+                on = next((w for w in windows if w[0] <= now <= w[1]), None)
+                if on:
+                    series.append(_at("This window", on[0], " \u00b7 until %s" % time.strftime("%H:%M", time.localtime(on[1]))))
+                elif nxt:
+                    series.append(_at("Next window", nxt[0], " \u00b7 until %s" % time.strftime("%H:%M", time.localtime(nxt[1]))))
             ring = z["areas"][0].get("ring") or [[0, 0]]
             pic = ""
             try:                                                   # the sea chart of the strips, like a maritime incident's
@@ -1063,14 +1082,14 @@ def cmd_feed(args):
                 if msg not in problems:
                     problems.append(msg)
             items.append({"kind": "launch", "when": z.get("issued") or lo, "title": "Space debris \u00b7 %s" % (z.get("region") or "open ocean"),
-                          "detail": ("%s \u00b7 " % who) + ("live \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(lo))) + "until %s" % time.strftime("%a %H:%M", time.localtime(hi)) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
+                          "detail": ("%s \u00b7 " % who) + when_word + "until %s" % time.strftime("%a %d %b" if hi - now > 6 * 86400 else "%a %H:%M", time.localtime(hi)) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
                           "url": next((x.get("url") for x in z.get("sources", []) if x.get("url")), "https://msi.nga.mil/NavWarnings"),
                           "lat": ring[len(ring) // 2][0], "lon": ring[len(ring) // 2][1], "level": 2 if live else 1, "future": not live,
                           "key": "debris:%s" % z.get("id"), "image": pic, "picture_url": "",
                           "picture_note": "The sea around the hazard areas, in the launch layer's colour" if pic else "",
                           "facts": [["What", "A hazard area for falling space debris: where a spent rocket stage or a re-entering object is expected to come down"],
                                     ["Source", " \u00b7 ".join("%s %s" % (SOURCE_WORDS.get(x["source"], x["source"]), x.get("ref", "")) for x in z.get("sources", []))],
-                                    _at("From", lo), _at("Until", hi), _duration(lo, hi),
+                                    _at("From", lo), _at("Until", hi), _duration(lo, hi)] + series + [
                                     ["Areas", str(len(z.get("areas", [])))]]})
     except Exception as e:
         problems.append("debris areas: %s" % e)

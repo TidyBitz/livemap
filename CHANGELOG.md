@@ -64,8 +64,14 @@ release notes written at the time; their dates are the day the version was hande
   every pointer move.
 - Widget: on the maritime chart the other incidents fade with age (yesterday's bright, the window's end faint, the
   level's colour kept), so the chart shows where the trouble is moving; and a little globe in the corner, turned to
-  face the chart with a box where it sits, on the maritime and space-debris charts. Drawn from the chart's own
-  country outlines; nothing fetched.
+  face the chart with a box where it sits, on every chart the helper draws (maritime, flood, flight restriction, air
+  raid, space debris) and on the satellite crops; not on pictures that are someone else's (ShakeMaps, storm cones).
+  Drawn from the chart's own country outlines; nothing fetched.
+- Widget: a space-debris notice that is a series of windows (a daily slot for a month) says so - "Windows 29 · daily
+  10:26–11:06", "Next window …" or "This window …" - and the chart's key says "in force now" or "next window Thu
+  14:00" instead of "not yet in force" beside a From date weeks ago.
+- Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
+  it); it shrinks back once the pointer has left the bubble.
 - Widget: a space-debris row (an unclaimed re-entry notice) gets a sea chart in its bubble, like a maritime
   incident's: the hazard strips in the launch layer's colour over the coast, with the window and a scale bar.
 - Widget: the bubble scrolls (wheel) when it is taller than the screen allows, instead of running off the bottom;
