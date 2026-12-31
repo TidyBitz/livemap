@@ -1524,7 +1524,7 @@ PlasmoidItem {
                             PC3.Label { required property string modelData; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData; font.pointSize: root.smallPt; opacity: 0.85 }
                         }
                         PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
-                                    text: liveTab.chosenUrl ? liveTab.chosenUrl.replace(/^https?:\/\//, "") : "" }
+                                    text: (liveTab.chosenUrl ? liveTab.chosenUrl.replace(/^https?:\/\//, "") : "") + (root.webcasts.length === 0 ? "\nNo launch webcasts listed yet: they appear in the list a day or so before lift-off." : "") }
                         PC3.Label {
                             Layout.fillWidth: true; font.pointSize: root.smallPt; textFormat: Text.RichText
                             text: "Who is aboard: <a href=\"https://issinfo.net/whos-in-space\">issinfo.net</a> - everyone in space right now, by station"
@@ -1583,14 +1583,14 @@ PlasmoidItem {
                                                   : "A plain picture: the pointer never reaches the player, so nothing pops up over the stream"
                         PC3.ToolTip.visible: hovered
                     }
-                    Item { Layout.fillWidth: true }
+                    // the stream's address, in the same row (the "no launch webcasts yet" note is in the ? notes now)
+                    PC3.Label { Layout.fillWidth: true; Layout.leftMargin: Kirigami.Units.largeSpacing; elide: Text.ElideMiddle; opacity: 0.6; font.pointSize: root.smallPt
+                                text: liveTab.chosenUrl.replace(/^https?:\/\//, "") }
                     PC3.ToolButton {
                         icon.name: "internet-web-browser"; text: "Open in browser"; display: PC3.AbstractButton.TextBesideIcon
                         enabled: root.webUrl(liveTab.chosenUrl) !== ""; onClicked: root.openWeb(liveTab.chosenUrl)
                     }
                 }
-                PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
-                            text: liveTab.chosenUrl + (root.webcasts.length === 0 ? "   ·   no launch webcasts listed yet (they appear a day or so before lift-off)" : "") }
             }
 
             // ---- Sky: the weather, sun, moon and tonight's sky at the home place (SkyTab.qml) ----

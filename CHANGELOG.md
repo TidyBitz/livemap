@@ -82,7 +82,8 @@ release notes written at the time; their dates are the day the version was hande
   YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
   A "Player controls" box under the stream switches it (the settings page's copy of the switch is gone). The Live tab's
   row of buttons is tidied: Reload is an icon beside the ? above the stream, Open in browser on the right under it,
-  and the desktop player and "Who is aboard" live in the ? notes. The player button offers whichever of mpv and VLC
+  and the desktop player, "Who is aboard" and the "no launch webcasts yet" note live in the ? notes; the stream's
+  address sits in the row with the Player controls box. The player button offers whichever of mpv and VLC
   is installed ("Open in mpv", "Open in VLC"), the settings page's command when one was set, and no button when
   there is no player.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
