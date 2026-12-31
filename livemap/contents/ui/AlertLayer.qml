@@ -131,8 +131,8 @@ Item {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
             visible: (modelData.status !== "N" && (modelData.status !== "C" || overlay.showClear)) || overlay.outline
-            readonly property bool long: overlay.longRunning(modelData)
-            readonly property bool hiddenLong: long && overlay.hideLong
+            readonly property bool longRun: overlay.longRunning(modelData)
+            readonly property bool hiddenLong: longRun && overlay.hideLong
             readonly property bool cleared: modelData.status === "C"
             readonly property bool quiet: modelData.status === "N" || hiddenLong        // drawn as any oblast without an alert
             readonly property bool partial: modelData.status === "P"
@@ -141,17 +141,17 @@ Item {
             readonly property real base: modelData.status === "A" ? overlay.fillOpacity : partial ? overlay.partialOpacity : 0
             // fills: new, a stronger breath (the breath swings twice as far); long-running, lighter or none; cleared, a faint fill that fades
             readonly property real fill: !overlay.edges ? (cleared ? overlay.fillOpacity * 0.25 * overlay.clearFade(modelData)
-                                                          : long ? (overlay.longStyle >= 2 ? 0 : overlay.longStyle === 1 ? base * 0.4 : base * overlay.breath)
+                                                          : longRun ? (overlay.longStyle >= 2 ? 0 : overlay.longStyle === 1 ? base * 0.4 : base * overlay.breath)
                                                           : base * (overlay.breath + fresh * (overlay.breath - 1)))
                                        // edges: no fill, except a hint of the long-running colour so the frontline still reads as an area
-                                       : (long && !hiddenLong && overlay.longStyle === 1 ? 0.06 : 0)
+                                       : (longRun && !hiddenLong && overlay.longStyle === 1 ? 0.06 : 0)
             // edges: the glow is a wide, faint stroke under a crisp one; a new alert's glow breathes
             readonly property real glowAlpha: cleared ? 0.25 * overlay.clearFade(modelData)
-                                            : long ? 0.12
+                                            : longRun ? 0.12
                                             : (partial ? 0.28 : 0.4) * (overlay.breath + fresh * (overlay.breath - 1) * 1.5)
-            readonly property real glowWidth: (cleared ? 4 : long ? 2.5 : partial ? 5 : 6 + 5 * fresh) * overlay.unit
-            readonly property real edgeAlpha: cleared ? 0.35 + 0.55 * overlay.clearFade(modelData) : long ? 0.8 : 0.95
-            readonly property real edgeWidth: (cleared ? 1.3 : long ? 1.2 : partial ? 1.8 : 2.2) * overlay.unit
+            readonly property real glowWidth: (cleared ? 4 : longRun ? 2.5 : partial ? 5 : 6 + 5 * fresh) * overlay.unit
+            readonly property real edgeAlpha: cleared ? 0.35 + 0.55 * overlay.clearFade(modelData) : longRun ? 0.8 : 0.95
+            readonly property real edgeWidth: (cleared ? 1.3 : longRun ? 1.2 : partial ? 1.8 : 2.2) * overlay.unit
             readonly property var paths: overlay.project(modelData.rings || [], overlay.width, overlay.height)
             ShapePath {                                                            // the glow (edges only, not for a quiet oblast)
                 strokeColor: overlay.edges && !region.quiet ? Qt.rgba(region.tone.r, region.tone.g, region.tone.b, region.glowAlpha) : "transparent"
@@ -167,8 +167,8 @@ Item {
                                    : overlay.edges ? region.edgeAlpha
                                    : region.cleared ? 0.3 + 0.6 * overlay.clearFade(region.modelData) : Math.min(1, overlay.fillOpacity * 2))
                 strokeWidth: Math.max(1, region.quiet ? 0.7 * overlay.unit : overlay.edges ? region.edgeWidth : (region.cleared ? 1.4 : 1.2) * overlay.unit)
-                strokeStyle: overlay.edges && !region.quiet && (region.cleared || region.partial || region.long) ? ShapePath.DashLine : ShapePath.SolidLine
-                dashPattern: region.cleared ? [1, 3] : region.long ? [4, 3] : [6, 3]
+                strokeStyle: overlay.edges && !region.quiet && (region.cleared || region.partial || region.longRun) ? ShapePath.DashLine : ShapePath.SolidLine
+                dashPattern: region.cleared ? [1, 3] : region.longRun ? [4, 3] : [6, 3]
                 capStyle: region.cleared ? ShapePath.RoundCap : ShapePath.FlatCap
                 joinStyle: ShapePath.RoundJoin
                 PathMultiline { paths: region.paths }

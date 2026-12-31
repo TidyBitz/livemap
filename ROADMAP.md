@@ -195,7 +195,7 @@ Legend: **Evidence** is what was read or run; **Done when** is the check that cl
   (this branch).
 - [x] **CI never runs Python 3.9.** `ci.yml:14` 3.12 only vs README/DEPENDENCIES "3.9+". The suite passes on a real
   CPython 3.9.25 and all files byte-compile there, so this is cheap insurance. **Done when:** matrix `["3.9", "3.12"]`.
-- [~] **qmllint in CI is advisory and parse-only** *(the nested duplicate-property case is caught now; a Plasma-aware lint still needs a container with the KDE modules)* (`ci.yml:30-45` `continue-on-error`, grep for syntax errors);
+- [~] **qmllint in CI is advisory and parse-only** *(30 Dec: `scripts/qmlcheck.py` runs Qt's own parser (qmldom) over every file as a hard CI step and a test - parse errors and any property or handler set twice in one object, nested or not; it also found `short`/`long` used as identifiers, reserved words to Qt's parser. Unresolved ids and binding loops still need a Plasma-aware load)* (was `ci.yml` `continue-on-error`, grep for syntax errors);
   `tests/test_qml_sanity.py:16` skips `property` declarations, so a duplicated property inside a nested object passes
   (`scripts/check.py:95-99` does catch root-level ones — verified). Unresolved ids and binding loops ship undetected
   (the six ComboBox loops lived through several releases). **Done when:** a headless QML load in CI, or qmllint with

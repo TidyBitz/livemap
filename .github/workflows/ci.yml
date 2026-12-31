@@ -39,21 +39,11 @@ jobs:
           sudo apt-get install -y shellcheck >/dev/null 2>&1 && shellcheck -S warning livemap.sh scripts/package.sh
       - name: helper runs offline
         run: python3 livemap/contents/helper/livemap-helper.py status --offline | python3 -m json.tool >/dev/null
-      - name: qmllint (advisory - the runner has no Plasma, so this cannot resolve the KDE types; it reports parse errors only)
-        continue-on-error: true
+      - name: QML parses as plasmashell would parse it (qmldom - parse errors, a property set twice in one object)
         run: |
           sudo apt-get update >/dev/null 2>&1 || true
           sudo apt-get install -y qt6-declarative-dev-tools >/dev/null 2>&1 || { echo "qt6-declarative-dev-tools could not be installed"; exit 1; }
-          lint=$(ls /usr/lib/qt6/bin/qmllint /usr/lib/x86_64-linux-gnu/qt6/bin/qmllint 2>/dev/null | head -1)
-          [ -n "$lint" ] || { echo "qmllint not found after install"; exit 1; }
-          "$lint" --version
-          status=0
-          for f in livemap/contents/ui/*.qml livemap-widget/contents/ui/*.qml; do
-            if ! "$lint" "$f" >/tmp/lint.txt 2>&1; then
-              if grep -qiE "syntax error|Expected token|Unexpected token|unterminated" /tmp/lint.txt; then echo "== $f"; grep -iE "syntax error|Expected token|Unexpected token|unterminated" /tmp/lint.txt; status=1; fi
-            fi
-          done
-          exit $status
+          python3 scripts/qmlcheck.py
       - name: build livemap.zip
         if: matrix.python == '3.12'
         run: scripts/package.sh

@@ -247,3 +247,22 @@ def test_no_property_set_twice_in_one_object():
                         objects.pop()
                     depth -= 1
     assert not bad, bad
+
+
+def test_qml_parses_with_qmldom():
+    """Qt's own parser over every QML file (scripts/qmlcheck.py): parse errors and a property or handler set twice
+    in one object - what plasmashell refuses at load. Skipped where qt6-declarative-dev-tools is not installed;
+    CI always has it."""
+    import importlib.util
+    import pytest
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("qmlcheck", Path("scripts/qmlcheck.py"))
+    qmlcheck = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(qmlcheck)
+    qmldom = qmlcheck.find_qmldom()
+    if not qmldom:
+        pytest.skip("qmldom (qt6-declarative-dev-tools) not installed")
+    problems = []
+    for f in sorted(Path(".").glob("livemap*/contents/ui/*.qml")):
+        problems += ["%s: %s" % (f, p) for p in qmlcheck.check(qmldom, str(f))]
+    assert not problems, problems

@@ -897,7 +897,7 @@ WallpaperItem {
         readonly property int corner: cfg.HintCorner          // 0 bottom right, 1 bottom left, 2 top right, 3 top left, 4 never
         // A notice, not a fixture: when the text changes it shows for 90 seconds and fades out. Nothing stays on
         // the desktop; Settings > Status has the detail for as long as it matters.
-        readonly property string text: lines.slice(0, 3).map(short).join("\n") + (lines.length > 3 ? "\n+" + (lines.length - 3) + " more (Settings > Status)" : "")
+        readonly property string text: lines.slice(0, 3).map(shortText).join("\n") + (lines.length > 3 ? "\n+" + (lines.length - 3) + " more (Settings > Status)" : "")
         property bool fresh: false
         onTextChanged: { if (text !== "") { fresh = true; hintsGone.restart() } }
         Timer { id: hintsGone; interval: 90 * 1000; onTriggered: hints.fresh = false }
@@ -913,7 +913,7 @@ WallpaperItem {
         width: note.implicitWidth + 12 * unit; height: note.implicitHeight + 6 * unit
         radius: 3 * unit
         color: Qt.rgba(0, 0.02, 0.06, 0.5)
-        function short(t) { return t.length > 64 ? t.substring(0, 62) + "\u2026" : t }
+        function shortText(t) { return t.length > 64 ? t.substring(0, 62) + "\u2026" : t }
         Text {
             id: note
             anchors.centerIn: parent

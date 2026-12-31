@@ -73,6 +73,9 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
+- CI: every QML file is parsed by Qt's own parser (`scripts/qmlcheck.py`, qmldom) and the build fails on a parse
+  error or a property set twice in one object - the mistake that twice broke the widget's load this week. Two
+  identifiers that are reserved words to the parser (`short`, `long`) renamed.
 - Widget: the rain radar is a proper popup now - it sits beside the widget instead of over its right edge, stays on
   its own desktop rather than floating above every window, and closes on the X, the Radar button or a click
   outside; its frame time names the zone ("10:30 pm PST") and says how long ago that was. The box's width follows the
