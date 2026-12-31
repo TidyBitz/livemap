@@ -570,7 +570,6 @@ PlasmoidItem {
     Connections { target: root.deskWindow; function onActiveChanged() { awayCheck.restart(); } }
     Connections { target: bubble; function onActiveChanged() { awayCheck.restart(); } }
     Timer { id: awayCheck; interval: 150; onTriggered: if (root.pinned && !(root.deskWindow && root.deskWindow.active) && !bubble.active) root.unpin() }
-    }
     function unpin() {
         if (!pinned) return;
         pinned = false; bubbleTimer.stop(); bubbleHide.stop(); pinShow.stop();
