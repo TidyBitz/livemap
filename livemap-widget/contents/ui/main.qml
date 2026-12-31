@@ -571,7 +571,12 @@ PlasmoidItem {
     // them. Nothing runs while no popup is open.
     property string deskAtPin: ""
     readonly property bool popupOpen: pinned || skyTab.radarOpen
-    readonly property string deskCmd: "d=$(qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.current 2>/dev/null || qdbus org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.current 2>/dev/null); echo \"$d\" # vdesk"
+    // busctl (systemd, on every Fedora/Ubuntu) first; then gdbus; then the qdbus tool under whichever of its names the
+    // distribution installs it (qdbus-qt6 on Fedora, qdbus6 on Debian, qdbus elsewhere)
+    readonly property string deskCmd: "d=$(busctl --user get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager current 2>/dev/null | sed 's/^s \"\\(.*\\)\"$/\\1/')"
+                                    + "; [ -n \"$d\" ] || d=$(gdbus call --session --dest org.kde.KWin --object-path /VirtualDesktopManager --method org.freedesktop.DBus.Properties.Get org.kde.KWin.VirtualDesktopManager current 2>/dev/null)"
+                                    + "; [ -n \"$d\" ] || for q in qdbus-qt6 qdbus6 qdbus /usr/lib64/qt6/bin/qdbus /usr/lib/qt6/bin/qdbus; do d=$($q org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.current 2>/dev/null) && [ -n \"$d\" ] && break; done"
+                                    + "; echo \"$d\" # vdesk"
     onPopupOpenChanged: { deskAtPin = ""; if (popupOpen) deskPoll.connectSource(root.deskCmd); }
     Timer { interval: 1000; running: root.popupOpen; repeat: true; onTriggered: deskPoll.connectSource(root.deskCmd + " " + Date.now()) }
     Exec {
@@ -579,8 +584,8 @@ PlasmoidItem {
         onNewData: function (source, data) {
             disconnectSource(source);
             var d = String(data.stdout || "").trim();
-            if (d === "") return;                                        // no KWin on the bus (another compositor): nothing to compare
-            if (root.deskAtPin === "") { root.deskAtPin = d; return; }
+            if (d === "") { if (root.deskAtPin === "") { root.deskAtPin = "?"; console.warn("livemap widget: the current virtual desktop could not be read (busctl, gdbus and qdbus all failed): popups will not close on a desktop switch"); } return; }
+            if (root.deskAtPin === "" || root.deskAtPin === "?") { root.deskAtPin = d; console.info("livemap widget: virtual desktop while the popup is open:", d.slice(0, 60)); return; }
             if (d !== root.deskAtPin) { root.unpin(); skyTab.radarOpen = false; }
         }
     }
