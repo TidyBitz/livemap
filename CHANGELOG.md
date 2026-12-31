@@ -50,6 +50,8 @@ release notes written at the time; their dates are the day the version was hande
 - Flight restrictions of one kind and place whose dates match fold into one row ("Security · Coyote Wells, CA · 2
   areas"): the FAA issues a NOTAM per strip along the border, and the bubble now draws every strip on one chart
   and lists every number. Notices for different days (Pasadena's two) stay apart.
+- A restriction's place written in capitals by the FAA ("ANDERSEN AFB, GU", "NE BRYAN, TX") is set in title case,
+  keeping the state, the service abbreviations and compass points: "Andersen AFB, GU", "NE Bryan, TX".
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a

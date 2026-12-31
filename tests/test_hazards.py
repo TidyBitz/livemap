@@ -305,3 +305,11 @@ def test_two_notams_for_one_place_and_dates_fold_into_one_row():
     assert len(folded) == 3
     cw = next(z for z in folded if "Coyote" in z["name"])
     assert cw["notams"] == ["6/2652", "6/2656"] and [a["label"] for a in cw["areas"]] == ["A", "B"] and cw["id"] == "tfr:6/2652+6/2656"
+
+
+def test_place_names_in_capitals_are_set_in_title_case():
+    tp = faa_tfr.tidy_place
+    assert tp("ANDERSEN AFB, GU") == "Andersen AFB, GU" and tp("NE BRYAN, TX") == "NE Bryan, TX" and tp("MAYPORT, FL") == "Mayport, FL"
+    assert tp("GRAND FORKS AFB, ND") == "Grand Forks AFB, ND" and tp("LIBBY AAF, AZ") == "Libby AAF, AZ" and tp("SAN ANGELO, TX") == "San Angelo, TX"
+    assert tp("Pasadena, CA") == "Pasadena, CA" and tp("Coyote Wells, CA") == "Coyote Wells, CA"           # already names: untouched
+    assert tp("WASHINGTON, DC") == "Washington, DC" and tp("PORT OF LOS ANGELES, CA") == "Port of Los Angeles, CA"

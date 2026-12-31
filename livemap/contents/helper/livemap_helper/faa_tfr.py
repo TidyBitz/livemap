@@ -45,6 +45,33 @@ BOILERPLATE = re.compile(
 SPACES = re.compile(r"\s+")
 
 
+KEEP_UPPER = {"AFB", "AAF", "SFB", "NAS", "MCAS", "NWS", "JB", "ANG", "ARB", "AFS", "NE", "NW", "SE", "SW", "N", "S", "E", "W", "DC", "USA", "II", "III", "IV"}
+SMALL_WORDS = {"of", "and", "the", "at", "on", "de", "la", "del"}
+
+
+def tidy_place(name):
+    """The FAA writes some places in capitals ("ANDERSEN AFB, GU", "NE BRYAN, TX") and others as names ("Pasadena,
+    CA"): a name in capitals is set in title case, keeping the state code after the comma, the service's
+    abbreviations (AFB, AAF, SFB, NAS) and compass points. A name already in mixed case is left as written."""
+    name = str(name or "").strip()
+    if not name or any(c.islower() for c in name):
+        return name
+    head, _, state = name.rpartition(",")
+    if not head or not (1 <= len(state.strip()) <= 3):
+        head, state = name, ""
+    words = []
+    for i, w in enumerate(head.split()):
+        core = w.strip("()")
+        if core in KEEP_UPPER or (len(core) <= 3 and core.isalpha() and core.isupper() and i > 0 and core in KEEP_UPPER):
+            words.append(w)
+        elif core.lower() in SMALL_WORDS and i > 0:
+            words.append(w.lower())
+        else:
+            words.append("-".join(part[:1].upper() + part[1:].lower() for part in w.split("-")).replace("'S", "'s"))
+    out = " ".join(words)
+    return out + (", " + state.strip().upper() if state else "")
+
+
 def tidy_notice(text):
     """The NOTAM without its boilerplate: the FDC header, the place, the reason, the restriction's own sentences,
     the window and the contact; the legal paragraph every security NOTAM repeats is dropped. The FAA's page has
@@ -122,14 +149,14 @@ def parse_detail(xml_text, notam_id, description="", tfr_type="", created="", as
     # window's start - never the time this helper read it, which would put every restriction at "just now"
     issued = _epoch(not_.findtext(".//dateIssued") or root.findtext(".//dateIssued") or "") or _epoch(created) or start
     if tfr_type and (tfr_type.upper() != SPACE or as_tfr):          # a flight restriction record (space operations too, when asked as one)
-        place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
+        place = tidy_place(re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip())
         return {"id": "tfr:" + notam_id, "kind": "tfr", "type": TYPE_WORDS.get(tfr_type.upper(), tfr_type.title()), "raw_type": tfr_type.upper(),
                 "name": clean(place)[:60], "areas": areas, "first": int(start), "last": int(end), "issued": int(issued),
                 "region": place.split(",")[0][:40], "state": place.split(",")[1].strip()[:2] if "," in place else "",
                 "lat": round(sum(p[0] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3), "lon": round(sum(p[1] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3),
                 "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(tidy_notice(text), 900)}
     kind = "reentry" if re.search(r"re-?entry|landing|recovery", (description + " " + text), re.I) and not re.search(r"launch", description + " " + text, re.I) else "launch"
-    place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
+    place = tidy_place(re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip())
     return {"id": "faa:" + notam_id, "kind": kind, "mission": clean(place)[:60] or "Launch", "areas": areas,
             "first": int(start), "last": int(end), "issued": int(issued), "region": place.split(",")[0][:40],
             "sources": [{"source": "faa", "ref": "FDC " + notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_")}],
