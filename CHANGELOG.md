@@ -29,6 +29,10 @@ release notes written at the time; their dates are the day the version was hande
   claims gets its own row under Launches, "Space debris · South Pacific". The map's zone labels say "space debris".
 - A launch zone tied to a known launch draws only the windows the flight can still use (none ending over 12 h
   before its time): NGA's 909/26 lit its 30 December boxes up after the launch had moved to 2 January.
+- A flight restriction's Notice row is the NOTAM without its boilerplate: the legal paragraph every security NOTAM
+  repeats (49 USC 40103(b)(3) through the deadly-force clause), the citations and the header are dropped; the
+  place, the restriction, the reason ("ROSE PARADE", "FIRE FIGHTING ACFT OPS"), the exceptions and whom to call
+  stay. About a third of the length. The FAA's page, linked from the bubble, has the whole text.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

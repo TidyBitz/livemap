@@ -24,6 +24,37 @@ TYPE_WORDS = {"SECURITY": "Security", "VIP": "VIP movement", "HAZARDS": "Hazard"
 TFRS = DATA / "tfr-zones.json"
 
 
+# the sentences every security NOTAM carries, word for word, from 49 USC 40103(b)(3) to the deadly-force clause -
+# none of it says anything about this restriction; what is left is the place, the reason, the exceptions, the
+# window and whom to call
+BOILERPLATE = re.compile(
+    r"^!FDC \S+ \S+ [A-Z]{2}\b|"                                      # the header: the NOTAM row carries the number
+    r"PURSUANT TO (?:49 USC|14 CFR|TITLE 14)(?: SECTION)? [\d.()A-Z-]+,? ?|"   # the citation alone; the sentence it opens is judged on its own
+    r"\bTEMPORARY FLIGHT RESTRICTIONS(?: ARE IN EFFECT)?\.|"
+    r"THE (?:FEDERAL AVIATION ADMINISTRATION|FAA) \(?FAA\)? ?CLASSIFIES THE AIRSPACE[^.]*\.|"
+    r"PILOTS WHO DO NOT ADHERE TO THE FOLLOWING PROC[^.]*\.|"
+    r"ANY OF THE FOLLOWING ADDITIONAL ACTIONS MAY ALSO BE TAKEN[^.]*\.|"
+    r"A\) THE FAA MAY TAKE ADMINISTRATIVE ACTION[^.]*\.|"
+    r"B\) THE UNITED STATES GOVERNMENT MAY PURSUE CRIMINAL CHARGES[^.]*\.|"
+    r"C\) THE UNITED STATES GOVERNMENT MAY USE DEADLY FORCE[^.]*\.|"
+    r"SPECIAL SECURITY INSTRUCTIONS[,.]?|"
+    r"THIS NOTAM (?:IS|WILL BE) (?:ISSUED|EFFECTIVE)[^.]*\.|"
+    r"(?:THIS|THE) TFR (?:IS|WILL BE) IN EFFECT[^.]*\.|"
+    r"\(?SEE (?:FDC|ALSO) [^.)]*\)?\.?|"
+    r"\.{2,}", re.I)
+SPACES = re.compile(r"\s+")
+
+
+def tidy_notice(text):
+    """The NOTAM without its boilerplate: the FDC header, the place, the reason, the restriction's own sentences,
+    the window and the contact; the legal paragraph every security NOTAM repeats is dropped. The FAA's page has
+    the whole text."""
+    out = BOILERPLATE.sub(" ", str(text or ""))
+    out = SPACES.sub(" ", out).replace(" .", ".").replace(" ,", ",").strip(" ,.;")
+    out = re.sub(r"(?<=[A-Z0-9])\. ?(?=[A-Z])", ". ", out)
+    return out
+
+
 def _alt_words(value, uom):
     """An altitude as the FAA gives it, in plain words: "17999 ft", or a flight level as "FL200 (20,000 ft)"."""
     v, u = str(value or "").strip(), str(uom or "").strip().upper()
@@ -96,7 +127,7 @@ def parse_detail(xml_text, notam_id, description="", tfr_type="", created="", as
                 "name": clean(place)[:60], "areas": areas, "first": int(start), "last": int(end), "issued": int(issued),
                 "region": place.split(",")[0][:40], "state": place.split(",")[1].strip()[:2] if "," in place else "",
                 "lat": round(sum(p[0] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3), "lon": round(sum(p[1] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3),
-                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(text, 1200)}
+                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(tidy_notice(text), 900)}
     kind = "reentry" if re.search(r"re-?entry|landing|recovery", (description + " " + text), re.I) and not re.search(r"launch", description + " " + text, re.I) else "launch"
     place = re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip()
     return {"id": "faa:" + notam_id, "kind": kind, "mission": clean(place)[:60] or "Launch", "areas": areas,
