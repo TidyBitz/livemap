@@ -272,3 +272,14 @@ def test_notice_without_its_boilerplate():
          "RESTRICTIONS ARE IN EFFECT. HOUSTON ARTCC TEL 281-230-5560 IS THE FAA CDN FACILITY.")
     out = faa_tfr.tidy_notice(h)
     assert "FIRE FIGHTING" in out and "HOUSTON ARTCC TEL 281-230-5560" in out and "PURSUANT" not in out and "ARE IN EFFECT" not in out
+
+
+def test_unnamed_notice_of_a_flown_rocket_keeps_no_backup_days():
+    """NGA's 907/26 named no mission; USSF-494 flew in its 30 Dec window, and the 31 Dec backup window lit up the
+    next evening. An unnamed zone is tied to the launch by pad and hour, so flown_at is set (0.59)."""
+    t0 = 1798594800                                                   # 30 Dec 2026 01:20Z, the window USSF-494 used
+    z = {"id": "nga:XII-907/26", "kind": "launch", "mission": "Rocket Launching", "sources": [{"source": "nga", "ref": "NAVAREA XII 907/26"}],
+         "areas": [{"label": "A", "ring": [[34.3, -120.6], [34.4, -120.7], [32.0, -119.1]], "windows": [[t0 + i * 86400 - 14 * 60 * i, t0 + i * 86400 + 4 * 3600] for i in range(3)]}]}
+    launches = [{"name": "Falcon 9 Block 5", "mission": "USSF-494", "net": t0 + 2 * 3600, "lat": 34.632, "lon": -120.611, "status": "Success"}]
+    hazards.mark_slipped([z], launches)
+    assert z.get("flown_at") == t0 + 2 * 3600 and z.get("net") == t0 + 2 * 3600 and not z["slipped"]

@@ -215,10 +215,16 @@ def mark_slipped(zones, launches, pad_h=12):
         toks = set()
         for name in z.get("mission", "").split(" / "):
             toks |= _mission_tokens(name)
-        known = [L for L in launches if _mission_tokens("%s %s" % (L.get("name", ""), L.get("mission", ""))) & toks]
+        windows = [w for a in z["areas"] for w in a["windows"]]
+        if toks:
+            known = [L for L in launches if _mission_tokens("%s %s" % (L.get("name", ""), L.get("mission", ""))) & toks]
+        else:
+            # no mission named (NGA's warnings, the FAA's TFRs, a classified flight's notice): the launch whose
+            # time falls in one of the windows from a pad near the areas - otherwise a flown rocket's backup days
+            # stayed lit (USSF-494's 31 Dec window, the morning after it flew)
+            known = [L for L in launches if _fits_launch(z, L, windows)]
         if not known:
             continue
-        windows = [w for a in z["areas"] for w in a["windows"]]
         nets = [L.get("net") or 0 for L in known]
         z["slipped"] = not any(w[0] - pad_h * 3600 <= net <= w[1] + pad_h * 3600 for w in windows for net in nets)
         if not z["slipped"]:
@@ -303,6 +309,18 @@ def fetch_all(log=lambda m: None):
     except (OSError, ValueError):
         launches = []
     mark_slipped(merged, launches)
+    # what an earlier read learned about a zone (that its rocket flew, which launch it belongs to) is kept once the
+    # launch has left The Space Devs' recent list - a notice runs for days after the flight
+    try:
+        before = {z["id"]: z for z in json.loads(ZONES.read_text(encoding="utf-8")).get("zones", []) if isinstance(z, dict) and z.get("id")}
+    except (OSError, ValueError, AttributeError):
+        before = {}
+    for z in merged:
+        old = before.get(z["id"])
+        if old:
+            for key in ("flown_at", "net", "slipped"):
+                if key not in z and key in old:
+                    z[key] = old[key]
     return {"zones": merged, "problems": problems, "sources": witnesses, "at": int(now), "v": SHAPE}
 
 
