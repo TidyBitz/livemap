@@ -554,11 +554,15 @@ PlasmoidItem {
     property bool pinned: false
     // A peek is a tooltip window (no focus, never in the way); a pinned bubble is an applet popup, like the radar's
     // window, so a click anywhere else - the desktop, another window, a menu - deactivates it and it lets go
+    // The pinned bubble is shown a few frames after the click, not in the same call: shown at once, the window is
+    // sized to a layout that has not settled (the picture and the facts still laying out), and a popup window on
+    // Wayland keeps that first size - a cut-short bubble with a scroll bar, until the next row re-made it.
     function bubbleNow(row, it) {
         pinned = false; bubbleFor(row, it); bubbleTimer.stop(); bubbleHide.stop();
         bubble.visible = false; bubble.type = PlasmaCore.Dialog.AppletPopup; bubble.hideOnWindowDeactivate = true;
-        bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; pinned = true; bubbleScroll.forceActiveFocus();
+        pinned = true; pinShow.restart();
     }
+    Timer { id: pinShow; interval: 80; onTriggered: if (root.pinned && root.bubbleRow) { bubbleScroll.contentY = 0; root.placeBubble(); bubble.visible = true; bubbleScroll.forceActiveFocus(); } }
     // A pinned bubble lets go when the user has gone elsewhere: when neither the desktop's window nor the bubble's
     // own is the active one (another window, a menu, another desktop). Checked a moment after either changes,
     // because activation moves from one to the other when the bubble opens.
@@ -591,7 +595,7 @@ PlasmoidItem {
     }
     function unpin() {
         if (!pinned) return;
-        pinned = false; bubbleTimer.stop(); bubbleHide.stop();
+        pinned = false; bubbleTimer.stop(); bubbleHide.stop(); pinShow.stop();
         bubble.visible = false; bubble.hideOnWindowDeactivate = false; bubble.type = PlasmaCore.Dialog.Tooltip;
         bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; selectedKey = "";
     }
