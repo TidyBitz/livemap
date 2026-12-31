@@ -156,19 +156,46 @@ ColumnLayout {
         repeat: true
         onTriggered: sky.radarFrame = (sky.radarFrame + 1) % sky.radarFrames.length
     }
+    // the box's width in the wallpaper's distance unit (Units page: km, miles or nautical miles), rounded to tens
+    function radarAcross() {
+        var km = 1500 * Math.cos((sky.radar.home ? sky.radar.home[0] : 40) * Math.PI / 180) / 0.79;
+        var unit = (sky.doc.units || [0, 0, 0, 0])[0];
+        return unit === 1 ? Math.round(km * 0.621371 / 10) * 10 + " miles" : unit === 2 ? Math.round(km * 0.539957 / 10) * 10 + " nautical miles" : Math.round(km / 10) * 10 + " km";
+    }
+    // the frame's time in this desktop's zone, named ("10:30 pm PST"), and how long ago that was by the widget's clock
     function radarTime(f) {
         if (!f) return "";
         var d = new Date(f.time * 1000);
-        return Qt.formatTime(d, ((sky.doc.units || [0, 0, 0, 0])[2]) ? "h:mm ap" : "HH:mm") + (f.nowcast ? " · forecast" : "");
+        var ago = Math.round((sky.tick / 1000 - f.time) / 60);
+        return Qt.formatTime(d, ((sky.doc.units || [0, 0, 0, 0])[2]) ? "h:mm ap" : "HH:mm") + " " + Qt.formatTime(d, "t")
+            + (f.nowcast ? " · forecast" : ago <= 0 ? " · now" : " · " + ago + " min ago");
     }
+    // The radar is a window the user opened with a click, so it stays while the pointer wanders and closes on the X,
+    // on the Radar button again, or on a click anywhere outside it (an applet popup: on its own desktop, not above
+    // every other window as a tooltip would be). It sits beside the widget, on the side away from the screen edge,
+    // through an anchor as wide as the tab (the way the Events bubble is placed); shown and hidden by hand rather
+    // than bound, because a popup that closes itself would break the binding.
+    Item { id: radarAnchor; parent: radarButton; height: parent.height; opacity: 0 }
+    function radarShow(on) {
+        if (!on) { radarDialog.visible = false; return; }
+        var left = sky.mapToItem(radarButton, 0, 0).x;
+        radarAnchor.x = left; radarAnchor.width = sky.width;
+        var win = sky.Window.window;
+        var mine = sky.mapToItem(null, sky.width / 2, 0).x;
+        radarDialog.location = win && mine > win.width / 2 ? PlasmaCore.Types.RightEdge : PlasmaCore.Types.LeftEdge;
+        radarDialog.visualParent = null; radarDialog.visualParent = radarAnchor;
+        radarDialog.visible = true;
+    }
+    onRadarOpenChanged: radarShow(radarOpen && active)
+    onActiveChanged: radarShow(radarOpen && active)
     PlasmaCore.Dialog {
         id: radarDialog
-        type: PlasmaCore.Dialog.Tooltip
+        type: PlasmaCore.Dialog.AppletPopup
         location: PlasmaCore.Types.LeftEdge
         backgroundHints: PlasmaCore.Dialog.SolidBackground
-        hideOnWindowDeactivate: false
-        visible: sky.radarOpen && sky.active
-        visualParent: radarButton
+        hideOnWindowDeactivate: true
+        visible: false
+        onVisibleChanged: if (!visible && sky.radarOpen) sky.radarOpen = false     // closed by a click outside: the button follows
         mainItem: ColumnLayout {
             id: radarColumn
             width: Kirigami.Units.gridUnit * 26
@@ -177,7 +204,9 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 PC3.Label { font.pointSize: sky.pt; text: "Rain radar · " + (sky.doc.name || "home"); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
-                PC3.Label { text: sky.radarTime(sky.radarFrames[sky.radarFrame]); opacity: 0.8; font.pointSize: sky.smallPt }
+                PC3.Label { text: sky.radarTime(sky.radarFrames[sky.radarFrame]); opacity: 0.8; font.pointSize: sky.smallPt
+                            PC3.ToolTip.text: "The frame's time, in this computer's time zone"; PC3.ToolTip.visible: hovered
+                            HoverHandler { id: radarTimeHover } property bool hovered: radarTimeHover.hovered }
                 PC3.ToolButton { icon.name: sky.radarPlaying ? "media-playback-pause" : "media-playback-start"; onClicked: sky.radarPlaying = !sky.radarPlaying
                                  Accessible.name: sky.radarPlaying ? "Pause the radar loop" : "Play the radar loop"; PC3.ToolTip.text: Accessible.name; PC3.ToolTip.visible: hovered; enabled: sky.radarFrames.length > 1 }
                 PC3.ToolButton {
@@ -228,7 +257,7 @@ ColumnLayout {
                 Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7; font.pointSize: sky.smallPt
                 text: sky.radarFrames.length === 0 ? ""
                     : (sky.radar.echoes > 0.002 ? "Rain or snow in the box over the last hour." : "Nothing on the radar in the last hour - either dry, or no weather service shares a radar for this area (the oceans, most of Africa and much of Asia have none).")
-                      + " About " + Math.round(1500 * Math.cos((sky.radar.home ? sky.radar.home[0] : 40) * Math.PI / 180) / 0.79) + " km across; the ring is home."
+                      + " About " + sky.radarAcross() + " across; the ring is home."
                       + (sky.radar.errors && sky.radar.errors.length > 0 ? " Some frames could not be fetched: " + sky.radar.errors[0] : "")
             }
             PC3.Label { text: "Radar: RainViewer · the national weather services' composites · a frame every 10 min"; opacity: 0.5; font.pointSize: sky.smallPt; Layout.fillWidth: true; wrapMode: Text.Wrap }
