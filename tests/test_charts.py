@@ -217,7 +217,7 @@ def test_scale_bar_follows_the_distance_unit(land, monkeypatch):
     monkeypatch.setattr(PIL.ImageDraw.ImageDraw, "text", spy)
     im = PIL.Image.new("RGB", (charts.W, charts.H), charts.SEA)
     charts.scale_bar(PIL.ImageDraw.Draw(im), 40.0, 7.0, charts._font(12), 100)
-    assert "60 mi" in drawn
+    assert "50 mi" in drawn                                                 # 100 km = 62 mi; 50 is the nearest round number
     monkeypatch.setattr(charts, "_UNIT", None)
     monkeypatch.setattr(common, "read_units", lambda: [2, 2, 0, 0])
     charts.scale_bar(PIL.ImageDraw.Draw(im), 40.0, 7.0, charts._font(12), 100)

@@ -548,14 +548,20 @@ PlasmoidItem {
     onHoverHighlightChanged: focusSend.restart()
     property string selectedKey: ""                    // the row last clicked, highlighted
     property var eventList: null                       // the Events list view (its id is out of reach from the feed handler: it lives in a nested scope)
-    function bubbleNow(row, it) { bubbleFor(row, it); bubbleTimer.stop(); bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; }
-    function bubbleFor(row, it) { bubbleHide.stop(); if (bubbleRow !== row) { bubbleBody.zoom = false; bubbleBody.grow = 0; } bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
+    // A click pins the bubble: it stays while the pointer wanders (reading a long notice, scrolling its box) and other
+    // rows' hovers do nothing; it lets go on a scroll of the list, a click on another row or on the widget's blank
+    // space, the bubble's own x, or Escape. Hover is a peek, a click is a pin - the same rule as the radar's.
+    property bool pinned: false
+    function bubbleNow(row, it) { pinned = false; bubbleFor(row, it); bubbleTimer.stop(); bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; pinned = true; }
+    function unpin() { if (!pinned) return; pinned = false; bubbleTimer.stop(); bubbleHide.stop(); bubble.visible = false; bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; selectedKey = ""; }
+    function bubbleFor(row, it) { if (pinned) return; bubbleHide.stop(); if (bubbleRow !== row) { bubbleBody.zoom = false; bubbleBody.grow = 0; } bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
-    function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
+    function bubbleAway(row) { if (pinned) return; if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
     // the pointer has left the widget altogether: unless it is heading for the bubble (out of the widget's side the
     // bubble is on), there is nothing to cross into, so the bubble goes at once rather than after the grace period
     function bubbleLeft(lastX) {
+        if (pinned) return;
         var towards = bubble.location === PlasmaCore.Types.RightEdge ? lastX < Kirigami.Units.gridUnit : lastX > full.width - Kirigami.Units.gridUnit;
         if (towards) { bubbleAway(bubbleRow); return; }
         bubbleTimer.stop(); bubbleHide.stop(); bubble.visible = false; bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0;
@@ -585,7 +591,7 @@ PlasmoidItem {
         bubble.visualParent = null;                                           // the same parent again would not move it
         bubble.visualParent = bubbleAnchor;
     }
-    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; } }
+    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered && !root.pinned) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; } }
     PlasmaCore.Dialog {
         id: bubble
         type: PlasmaCore.Dialog.Tooltip
@@ -632,6 +638,8 @@ PlasmoidItem {
                         color: bubbleBody.it.level >= 3 ? Kirigami.Theme.negativeTextColor : bubbleBody.it.level === 2 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
                     }
                     PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: bubbleBody.it.title || ""; textFormat: Text.PlainText; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                    PC3.ToolButton { visible: root.pinned; icon.name: "window-close"; onClicked: root.unpin(); Accessible.name: "Close"; PC3.ToolTip.text: "Close (or scroll the list, click another row, or press Escape)"; PC3.ToolTip.visible: hovered
+                                     Layout.preferredHeight: Kirigami.Units.iconSizes.small + 4; Layout.preferredWidth: Layout.preferredHeight }
                 }
                 PC3.Label { Layout.fillWidth: true; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: root.smallPt }
                 Image {
@@ -840,6 +848,8 @@ PlasmoidItem {
         readonly property bool fades: root.onDesktop && Plasmoid.configuration.FadeIdle && restOpacity < 1
         property bool idle: false
         onFadesChanged: if (!fades) idle = false
+        TapHandler { onTapped: root.unpin() }                 // a click on blank space (rows and buttons take their own) lets a pinned bubble go
+        Keys.onEscapePressed: root.unpin()
         HoverHandler {
             id: hover
             property real lastX: 0
@@ -961,7 +971,7 @@ PlasmoidItem {
                         property real keptY: 0
                         Component.onCompleted: root.eventList = list
                         onModelChanged: { var y = keptY; Qt.callLater(function () { if (y > 0) list.contentY = Math.min(y, Math.max(0, list.contentHeight - list.height)); }); }
-                        onContentYChanged: { root.bubbleAway(root.bubbleRow); listRest.restart(); root.selectedKey = ""; }   // the row under the pointer changed: no stale bubble, none until the list rests; the selection goes
+                        onContentYChanged: { root.unpin(); root.bubbleAway(root.bubbleRow); listRest.restart(); root.selectedKey = ""; }   // the row under the pointer changed: no stale bubble, none until the list rests; the selection goes
                         // The ring on the map must never outlive the hover. A row's own hoveredChanged is not enough: when the
                         // list is rebuilt under the pointer (a refresh, a countdown ticking, a sort), the hovered delegate is
                         // destroyed without saying goodbye, and the ring stayed on the map until another row was hovered.

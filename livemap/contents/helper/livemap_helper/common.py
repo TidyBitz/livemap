@@ -752,7 +752,7 @@ LONG_FACTS = ("Report", "Notice", "Alerts")                 # fact rows that car
 
 
 LONG_LEN = 6000                                              # a whole NOTAM or UKMTO report: the widget's bubble scrolls
-LONG_LIST = re.compile(r"^\d+ (counties|areas|county|area|regions|places)$|^.*(Warning|Watch|Advisory|Statement|alert)$")   # a bulleted list of places ("8 counties"): shown whole, in two columns
+LONG_LIST = re.compile(r"^\d+ (counties|areas|zones|county|area|zone|regions|places)$|^.*(Warning|Watch|Advisory|Statement|alert)$")   # a bulleted list of places ("8 counties"): shown whole, in two columns
 
 
 def utc_epoch(text, fmt="%Y-%m-%dT%H:%M:%S", length=19):

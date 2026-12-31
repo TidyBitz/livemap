@@ -73,9 +73,10 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
-- Widget: a click on a row selects it (highlighted) and opens its bubble at once; a second click on the selected row
-  opens the link, as does the bubble's last line or the row's link button; scrolling drops the selection - a click
-  no longer jumps to the browser.
+- Widget: a click on a row selects it (highlighted) and pins its bubble open - it stays while the pointer wanders
+  (reading a long notice, scrolling its box) and other rows' hovers do nothing; it lets go on a scroll of the list,
+  a click on another row or on blank space, the bubble's own x, or Escape. A second click on the selected row
+  opens the link, as does the bubble's last line or the row's link button - a click no longer jumps to the browser.
 - Widget: with the player's bar off (the default), the Live tab's stream is a plain picture: the pointer never reaches
   YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
   A "Player controls" box under the stream switches it (the settings page's copy of the switch is gone). The Live tab's

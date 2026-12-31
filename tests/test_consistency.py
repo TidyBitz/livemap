@@ -166,6 +166,7 @@ def test_clean_keeps_a_level_named_county_list_whole():
     row = clean(["Flood Warning", counties, None, "#ff8c00"])
     assert row[1] == counties and row[3] == "#ff8c00"
     assert clean(["Flood Watch", counties]) == ["Flood Watch", counties]
+    assert clean(["33 zones", counties]) == ["33 zones", counties] and clean(["21 areas", counties])[1] == counties
     assert clean(["Headline", "x" * 300])[1].endswith("\u2026")
 
 
