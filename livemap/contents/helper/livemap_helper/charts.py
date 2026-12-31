@@ -17,7 +17,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 9                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 10                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
