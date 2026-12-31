@@ -538,7 +538,16 @@ PlasmoidItem {
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
     function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
-    Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { bubbleScroll.contentY = 0; root.placeBubble(); bubble.visible = true; } }
+    // the pointer has left the widget altogether: unless it is heading for the bubble (out of the widget's side the
+    // bubble is on), there is nothing to cross into, so the bubble goes at once rather than after the grace period
+    function bubbleLeft(lastX) {
+        var towards = bubble.location === PlasmaCore.Types.RightEdge ? lastX < Kirigami.Units.gridUnit : lastX > full.width - Kirigami.Units.gridUnit;
+        if (towards) { bubbleAway(bubbleRow); return; }
+        bubbleTimer.stop(); bubbleHide.stop(); bubble.visible = false; bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0;
+    }
+    // no bubble while the list is moving under the wheel: it opens once the list has rested for a moment
+    Timer { id: listRest; interval: 400 }
+    Timer { id: bubbleTimer; interval: 550; onTriggered: { if (listRest.running) { bubbleTimer.restart(); return; } if (root.bubbleRow) { bubbleScroll.contentY = 0; root.placeBubble(); bubble.visible = true; } } }
     // The bubble sits beside the widget with the middle of its picture level with the row, so the pointer slides
     // straight across into the picture. Plasma places a dialog centred on its visual parent and keeps it on the
     // screen, and on Wayland only Plasma can place a window at all - so the bubble's visual parent is a row-wide,
@@ -778,7 +787,12 @@ PlasmoidItem {
         readonly property bool fades: root.onDesktop && Plasmoid.configuration.FadeIdle && restOpacity < 1
         property bool idle: false
         onFadesChanged: if (!fades) idle = false
-        HoverHandler { id: hover; onHoveredChanged: { if (hovered) full.idle = false; else root.bubbleAway(root.bubbleRow); } }
+        HoverHandler {
+            id: hover
+            property real lastX: 0
+            onPointChanged: if (hovered) lastX = point.position.x
+            onHoveredChanged: { if (hovered) full.idle = false; else root.bubbleLeft(lastX); }
+        }
         Timer { interval: Math.max(1, Plasmoid.configuration.IdleSeconds || 3) * 1000; running: full.fades && !hover.hovered; onTriggered: full.idle = true }
         opacity: !root.onDesktop ? 1 : full.fades ? (full.idle ? full.restOpacity : 1) : full.restOpacity
         Behavior on opacity { NumberAnimation { duration: full.idle ? 600 : 150; easing.type: Easing.InOutQuad } }
@@ -889,7 +903,7 @@ PlasmoidItem {
                         model: root.rows
                         spacing: 2
                         clip: true
-                        onContentYChanged: root.bubbleAway(root.bubbleRow)       // the row under the pointer changed: no stale bubble
+                        onContentYChanged: { root.bubbleAway(root.bubbleRow); listRest.restart(); }   // the row under the pointer changed: no stale bubble, none until the list rests
                         // The ring on the map must never outlive the hover. A row's own hoveredChanged is not enough: when the
                         // list is rebuilt under the pointer (a refresh, a countdown ticking, a sort), the hovered delegate is
                         // destroyed without saying goodbye, and the ring stayed on the map until another row was hovered.

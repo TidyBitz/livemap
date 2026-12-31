@@ -70,6 +70,8 @@ release notes written at the time; their dates are the day the version was hande
 - Widget: a space-debris notice that is a series of windows (a daily slot for a month) says so - "Windows 29 · daily
   10:26–11:06", "Next window …" or "This window …" - and the chart's key says "in force now" or "next window Thu
   14:00" instead of "not yet in force" beside a From date weeks ago.
+- Widget: no bubble opens while the list is moving under the wheel (it waits for the list to rest), and leaving the
+  widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
 - Widget: a space-debris row (an unclaimed re-entry notice) gets a sea chart in its bubble, like a maritime
