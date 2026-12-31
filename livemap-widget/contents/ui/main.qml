@@ -539,17 +539,19 @@ PlasmoidItem {
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
     function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
     Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { root.placeBubble(); bubble.visible = true; } }
-    // The bubble sits beside the widget with its top level with the row (the picture is at the top, so the pointer
-    // slides straight across to it). Plasma places a dialog centred on its visual parent and keeps it on the screen,
-    // and on Wayland only Plasma can place a window at all - so the bubble's visual parent is a one-pixel anchor
-    // moved to where the bubble's centre should be: half the bubble's height below the row's top.
+    // The bubble sits beside the widget with the middle of its picture level with the row, so the pointer slides
+    // straight across into the picture. Plasma places a dialog centred on its visual parent and keeps it on the
+    // screen, and on Wayland only Plasma can place a window at all - so the bubble's visual parent is a row-wide,
+    // one-pixel anchor moved to where the bubble's centre should be, worked out from where the picture sits.
     Item { id: bubbleAnchor; width: 1; height: 1; opacity: 0 }           // as wide as the row, so Plasma's flip to the other side lands beside the widget
     function placeBubble() {
         var row = root.bubbleRow;
         if (!row) return;
         var p = row.mapToItem(root, 0, 0);
         bubbleAnchor.x = Math.round(p.x); bubbleAnchor.width = Math.max(1, row.width);
-        bubbleAnchor.y = Math.round(p.y - Kirigami.Units.smallSpacing + bubble.height / 2);
+        // the picture's middle, measured in the bubble (a bubble with no picture: a little below its top)
+        var mid = picture.visible && picture.height > 0 ? picture.mapToItem(bubbleBody, 0, picture.height / 2).y : Kirigami.Units.gridUnit * 2;
+        bubbleAnchor.y = Math.round(p.y + row.height / 2 - mid + bubble.height / 2);
         bubble.visualParent = null;                                           // the same parent again would not move it
         bubble.visualParent = bubbleAnchor;
     }
