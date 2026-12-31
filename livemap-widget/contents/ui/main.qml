@@ -1418,8 +1418,13 @@ PlasmoidItem {
                 readonly property bool customPlayer: !!Plasmoid.configuration.LivePlayer && Plasmoid.configuration.LivePlayer !== defaultPlayer
                 property var players: []                   // ["mpv", "vlc"], those found on the PATH
                 property bool playersAsked: false
-                readonly property string playerCommand: customPlayer ? Plasmoid.configuration.LivePlayer : players.indexOf("mpv") >= 0 ? defaultPlayer : players.indexOf("vlc") >= 0 ? "vlc --one-instance" : ""
-                readonly property string playerName: customPlayer ? String(Plasmoid.configuration.LivePlayer).trim().split(/\s+/)[0].replace(/^.*\//, "") : players.indexOf("mpv") >= 0 ? "mpv" : players.indexOf("vlc") >= 0 ? "VLC" : ""
+                // the players as installed by the distribution, or as Flatpaks (io.mpv.Mpv, org.videolan.VLC), which are not on the PATH
+                readonly property string mpvArgs: " --ytdl --force-window=immediate --ontop --geometry=640x360-20-60 --title=\"ISS live\""
+                readonly property string playerCommand: customPlayer ? Plasmoid.configuration.LivePlayer
+                                                      : players.indexOf("mpv") >= 0 ? defaultPlayer : players.indexOf("flatpak:mpv") >= 0 ? "flatpak run io.mpv.Mpv" + mpvArgs
+                                                      : players.indexOf("vlc") >= 0 ? "vlc --one-instance" : players.indexOf("flatpak:vlc") >= 0 ? "flatpak run org.videolan.VLC --one-instance" : ""
+                readonly property string playerName: customPlayer ? String(Plasmoid.configuration.LivePlayer).trim().split(/\s+/)[0].replace(/^.*\//, "")
+                                                   : players.indexOf("mpv") >= 0 || players.indexOf("flatpak:mpv") >= 0 ? "mpv" : players.indexOf("vlc") >= 0 || players.indexOf("flatpak:vlc") >= 0 ? "VLC" : ""
                 Exec {
                     id: playerProbe
                     onNewData: function (source, data) { disconnectSource(source); liveTab.players = String(data.stdout || "").trim().split("\n").filter(function (x) { return x !== ""; }); }
@@ -1447,7 +1452,7 @@ PlasmoidItem {
                 onChosenUrlChanged: resolve(chosenUrl)
                 onVisibleChanged: {
                     if (visible) resolve(chosenUrl);
-                    if (visible && !playersAsked) { playersAsked = true; playerProbe.connectSource("for p in mpv vlc; do command -v $p >/dev/null 2>&1 && echo $p; done # players"); }
+                    if (visible && !playersAsked) { playersAsked = true; playerProbe.connectSource("for p in mpv vlc; do command -v $p >/dev/null 2>&1 && echo $p; done; if command -v flatpak >/dev/null 2>&1; then flatpak info io.mpv.Mpv >/dev/null 2>&1 && echo flatpak:mpv; flatpak info org.videolan.VLC >/dev/null 2>&1 && echo flatpak:vlc; fi # players"); }
                 }
                 readonly property string videoId: idOf(chosenUrl) || (channelLive ? (resolved[chosenUrl] || "") : "")
                 readonly property string playlist: (function () { var m = chosenUrl.match(/[?&]list=([\w-]{10,})/); return m ? m[1] : ""; })()
@@ -1574,7 +1579,7 @@ PlasmoidItem {
                             PC3.ToolTip.visible: hovered
                         }
                         PC3.Label { visible: liveTab.playerCommand === "" && liveTab.playersAsked; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
-                                    text: "No desktop player found (mpv or VLC); one can be named on the widget's settings page." }
+                                    text: "No desktop player found (mpv or VLC, as a package or a Flatpak); one can be named on the widget's settings page." }
                     }
                 }
                 Loader {

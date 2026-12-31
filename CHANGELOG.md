@@ -85,8 +85,8 @@ release notes written at the time; their dates are the day the version was hande
   row of buttons is tidied: Reload is an icon beside the ? above the stream, Open in browser on the right under it,
   and the desktop player, "Who is aboard" and the "no launch webcasts yet" note live in the ? notes; the stream's
   address sits in the row with the Player controls box. The player button offers whichever of mpv and VLC
-  is installed ("Open in mpv", "Open in VLC"), the settings page's command when one was set, and no button when
-  there is no player.
+  is installed - as a package or a Flatpak (io.mpv.Mpv, org.videolan.VLC) - ("Open in mpv", "Open in VLC"), the
+  settings page's command when one was set, and no button when there is no player.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
 - Widget: a flight restriction's notice is shown whole (it was cut at 900 characters), in a box of ten lines that
