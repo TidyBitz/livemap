@@ -315,9 +315,9 @@ def test_bubble_lists_counties_under_their_level():
                      {"event": "Flood Watch", "alert": "green", "count": 1, "counties": 2, "until": None, "places": ["B", "C"]}]}
     facts = facts_for("flood", it, {})["facts"]
     rows = dict((r[0], r[1]) for r in facts)
-    assert rows["Flood Warning"] == "\u2022 A\n\u2022 B" and rows["Flood Watch"] == "\u2022 C" and "3 counties" not in rows
-    dots = dict((r[0], r[3]) for r in facts if len(r) > 3)
-    assert dots["Flood Warning"] == "#ff8c00" and dots["Flood Watch"] == "#4aa3ff"       # the map's colours, as dots beside the names
+    # one list for every level (one box in the bubble): a heading line per level with the map's colour and its count
+    assert rows["3 counties"] == "#ff8c00 Flood Warning \u00b7 2 counties\n\u2022 A\n\u2022 B\n#4aa3ff Flood Watch \u00b7 1 county\n\u2022 C"
+    assert "Flood Warning" not in rows and "Flood Watch" not in rows
 
 
 # ---- earthquakes: EMSC merged with USGS ---------------------------------------------------------------------

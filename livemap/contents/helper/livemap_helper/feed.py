@@ -632,16 +632,21 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
         places = [str(p) for p in (it.get("places") or []) if p]
         events = [e for e in (it.get("events") or []) if e.get("places")]
         if len(events) > 1:
-            # the counties under each level, worst first; a county under a warning and a watch is listed under the
-            # warning only - where it stands now
-            listed = set()
+            # one list for every level, worst first, with a heading line per level (its map colour as a leading
+            # "#rrggbb", which the widget draws as a dot, and its count); a county under a warning and a watch is
+            # listed under the warning only - where it stands now. One box in the bubble, however many levels.
+            listed, lines, total = set(), [], 0
             for e in events:
                 mine = [c for c in e["places"] if c not in listed]
                 listed.update(mine)
                 if mine:
-                    # a fourth element: the level's colour on the map, for the dot beside the row's name
-                    rows.append([e["event"], "\u2022 " + "\n\u2022 ".join(mine),
-                                 None, "#%02x%02x%02x" % FLOOD_TONE.get(e.get("alert") or "green", FLOOD_TONE["green"])])
+                    unit = e.get("unit") or "counties"
+                    word = unit[:-1] if len(mine) == 1 and unit != "counties" else "county" if len(mine) == 1 else unit
+                    lines.append("#%02x%02x%02x %s \u00b7 %d %s" % (FLOOD_TONE.get(e.get("alert") or "green", FLOOD_TONE["green"]) + (e["event"], len(mine), word)))
+                    lines += ["\u2022 " + c for c in mine]
+                    total += len(mine)
+            if lines:
+                rows.append(["%d %s" % (total, (it.get("unit") or "counties") if total != 1 else "area"), "\n".join(lines)])
         elif places:
             unit = (it.get("unit") or "counties") if it.get("source") in (None, "nws") else "areas"
             rows.append(["%d %s" % (len(places), unit[:-1] if unit.endswith("s") and len(places) == 1 and unit != "counties" else "county" if len(places) == 1 else unit), "\u2022 " + "\n\u2022 ".join(places)])

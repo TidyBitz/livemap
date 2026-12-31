@@ -748,7 +748,8 @@ PlasmoidItem {
                             implicitHeight: Math.min(isList ? listGrid.implicitHeight : plain.implicitHeight, noteCap)
                             // a bulleted list (the counties of a flood watch, the areas of a tsunami bulletin) is laid out in
                             // two columns so forty names take twenty lines, not forty; anything else is one wrapping label
-                            readonly property bool isList: String(modelData[1]).indexOf("\u2022 ") === 0 && String(modelData[1]).indexOf("\n") > 0
+                            // a list may start with a heading line ("#rrggbb Flood Watch · 19 zones": the level's colour and name)
+                            readonly property bool isList: /^(\u2022 |#[0-9a-f]{6} )/.test(String(modelData[1])) && String(modelData[1]).indexOf("\n") > 0
                             readonly property var items: isList ? String(modelData[1]).split("\n").map(function (l) { return l.replace(/^\u2022 /, ""); }) : []
                             // A long text (a whole NOTAM, a UKMTO report) or a long list (sixty counties) is boxed at ten lines
                             // and scrolls inside the box, so the bubble keeps a sane height; when the box has reached its end the
@@ -801,10 +802,21 @@ PlasmoidItem {
                                 rowSpacing: 0; columnSpacing: Kirigami.Units.largeSpacing
                                 Repeater {
                                     model: factValue.items
-                                    delegate: PC3.Label {
+                                    delegate: RowLayout {
                                         required property var modelData
+                                        required property int index
+                                        readonly property bool heading: /^#[0-9a-f]{6} /.test(modelData)      // a level's line: dot, bold name, both columns
                                         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
-                                        text: "\u2022 " + modelData; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt; elide: Text.ElideNone
+                                        Layout.columnSpan: heading ? listGrid.columns : 1
+                                        Layout.topMargin: heading && index > 0 ? Kirigami.Units.smallSpacing : 0
+                                        spacing: Kirigami.Units.smallSpacing
+                                        Rectangle { visible: heading; width: 7; height: 7; radius: 3.5; color: heading ? modelData.substring(0, 7) : "transparent"; Layout.alignment: Qt.AlignVCenter }
+                                        PC3.Label {
+                                            Layout.fillWidth: true
+                                            text: heading ? modelData.substring(8) : "\u2022 " + modelData
+                                            font.bold: heading; opacity: heading ? 0.85 : 1
+                                            textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt; elide: Text.ElideNone
+                                        }
                                     }
                                 }
                             }

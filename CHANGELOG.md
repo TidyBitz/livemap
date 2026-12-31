@@ -123,6 +123,8 @@ release notes written at the time; their dates are the day the version was hande
 - Widget: the bubble scrolls (wheel) when it is taller than the screen allows, instead of running off the bottom;
   and it pops out on the side away from the screen edge the widget is against (a widget on the right gets it on
   its left) rather than over the list.
+- Widget: a flood with several levels lists every county in one box, under a heading per level (its map colour as a
+  dot, its count), worst first - one scroll box, not one per level.
 - Widget: a flood's per-level county list was cut short ("N…") - the level-named rows were treated as short facts.
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
