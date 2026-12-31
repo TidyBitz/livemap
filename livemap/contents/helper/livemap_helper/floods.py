@@ -249,9 +249,14 @@ def fetch_nws_floods():
         if lat is None:
             continue                               # nothing to place it by yet (zones still to fetch): next time
         counties = [c.strip() for c in str(pr.get("areaDesc") or "").split(";") if c.strip()]
+        # what the names are: NWS warnings cover counties (UGC ...C...), watches and advisories forecast zones
+        # ("Marin Coastal Range", UGC ...Z...) - the bubble says which, so a list of zones is not called counties
+        ugc = [str(c) for c in ((pr.get("geocode") or {}).get("UGC") or [])]
+        kinds = {c[2] for c in ugc if len(c) == 6 and c[2] in "CZ"}
+        unit = "zones" if kinds == {"Z"} else "areas" if len(kinds) > 1 else "counties"   # no codes at all: counties, as before
         onset = _nws_epoch(pr.get("onset") or pr.get("effective") or pr.get("sent"))
         out.append({"id": "nws:" + str(aid).split("/")[-1], "source": "nws", "event": event, "name": "; ".join(counties[:3]) + (", +%d" % (len(counties) - 3) if len(counties) > 3 else ""),
-                    "counties": len(counties), "places": counties[:60], "office": str(pr.get("senderName") or "").replace("NWS ", ""), "lat": round(lat, 3), "lon": round(lon, 3),
+                    "counties": len(counties), "places": counties[:60], "unit": unit, "office": str(pr.get("senderName") or "").replace("NWS ", ""), "lat": round(lat, 3), "lon": round(lon, 3),
                     "alert": level, "severity": pr.get("severity"), "since": "", "days": None, "hours": 0,
                     "onset": onset, "issued": _nws_epoch(pr.get("sent")) or onset, "until": ends, "headline": pr.get("headline") or "", "url": nws_alert_url(pr),
                     "people": [], "area": rings})
@@ -280,8 +285,12 @@ def group_nws(alerts):
             g = groups[k] = dict(a, members=[], area=[], counties_list=[], lats=[], lons=[], counties=0, places=[], events={})
             g["id"] = "nws:" + re.sub(r"[^A-Za-z0-9]+", "-", a["office"]).strip("-").lower()
         g["members"].append(a["id"])
-        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None, "places": []})
+        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None, "places": [], "unit": a.get("unit") or "counties"})
         ev["count"] += 1
+        if ev["unit"] != (a.get("unit") or "counties"):
+            ev["unit"] = "areas"
+        if g.get("unit") != (a.get("unit") or "counties"):
+            g["unit"] = "areas" if g.get("unit") else (a.get("unit") or "counties")
         ev["counties"] += a.get("counties") or 0
         for c in (a.get("places") or [c.strip() for c in a["name"].replace(", +", ";+").split(";") if c.strip() and not c.strip().startswith("+")]):
             if c not in ev["places"]:
@@ -316,7 +325,7 @@ def group_nws(alerts):
         g["counties"] = named if named else g["counties"]            # the named counties, each once (a county under a watch and a warning is one county); the alerts' counts only when none are named
         if len(g["places"]) < len(counties):
             g["places"] = counties
-        g["name"] = ("%d counties" % g["counties"] if g["counties"] > 2 else "; ".join(counties)) + (" \u00b7 " + g["office"] if g["office"] else "")
+        g["name"] = ("%d %s" % (g["counties"], g.get("unit") or "counties") if g["counties"] > 2 else "; ".join(counties)) + (" \u00b7 " + g["office"] if g["office"] else "")
         g["url"] = "https://www.weather.gov/alerts" if n > 1 and g.get("source") in (None, "nws") else g["url"]   # the office's alerts, by state, on NWS's own page
         # the events, worst first, as a list; the title names the worst and the rest after a plus, without the word
         # they share ("Flood Warning + Watch + Advisory"; "Coastal Flood Warning + Flood Watch")

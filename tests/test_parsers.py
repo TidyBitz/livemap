@@ -1002,3 +1002,21 @@ def test_spans_in_plain_units():
     from livemap_helper.feed import _span
     assert _span(0, 45 * 60) == "45 min" and _span(0, 4 * 3600 + 23 * 60) == "4 h 23 min" and _span(0, 2 * 86400 + 8 * 3600) == "2 days 8 h" and _span(0, 3 * 86400) == "3 days" and _span(0, 86400) == "1 day"
     assert _span(10, 5) == "" and _span(None, 5) == ""
+
+
+def test_nws_names_zones_as_zones_not_counties():
+    """A watch covers forecast zones ("Marin Coastal Range", UGC ...Z...), a warning counties (UGC ...C...): the
+    group and its events say which, and a mix is "areas"."""
+    from livemap_helper.feed import facts_for
+    a = lambda ev, alert, n, i, unit: {"id": "x%d" % i, "office": "San Francisco CA", "event": ev, "alert": alert, "counties": n, "unit": unit,
+                                       "name": "; ".join("P%d" % k for k in range(n)), "places": ["P%d" % k for k in range(n)], "area": [], "lat": 37.0, "lon": -122.0,
+                                       "until": 1800000000 + i, "onset": 1799990000, "issued": 1799990000, "headline": "", "url": "", "source": "nws"}
+    g = floods.group_nws([a("Flood Watch", "green", 19, 1, "zones")])[0]
+    assert g["unit"] == "zones" and g["name"].startswith("19 zones")
+    facts = facts_for("flood", dict(g, kind="flood"), {})["facts"]
+    assert any(r[0] == "19 zones" for r in facts)
+    g = floods.group_nws([a("Flood Warning", "orange", 3, 1, "counties"), a("Flood Watch", "green", 19, 2, "zones")])[0]
+    assert g["unit"] == "areas" and {e["event"]: e["unit"] for e in g["events"]} == {"Flood Warning": "counties", "Flood Watch": "zones"}
+    facts = facts_for("flood", dict(g, kind="flood"), {})["facts"]
+    alerts = next(r[1] for r in facts if r[0] == "Alerts")
+    assert "3 counties" in alerts and "19 zones" in alerts

@@ -380,6 +380,7 @@ PlasmoidItem {
                     var r = JSON.parse(data.stdout);
                     if (r.error) throw { helper: true, message: String(r.error) };   // keep the list we have; say what happened
                     console.info("livemap widget: feed answered", (r.items || []).length, "items in", Math.round((Date.now() - root.askedAt) / 100) / 10, "s", r.trace ? JSON.stringify(r.trace) : "");
+                    list.keptY = list.contentY;                       // the place in the list, put back once the new rows are laid out
                     root.items = r.items || [];
                     root.layers = r.layers === undefined ? null : r.layers;
                     root.cloudLevel = r.cloud_level === undefined || r.cloud_level === null ? -1 : r.cloud_level;
@@ -596,6 +597,7 @@ PlasmoidItem {
                 id: bubbleBody
                 readonly property var it: root.bubbleItem
                 readonly property var facts: it.facts || []
+                readonly property int firstTimeRow: { for (var i = 0; i < facts.length; i++) if (facts[i].length > 2 && facts[i][2]) return i; return -1; }
                 // only the helper's own copy (a file:// path) is shown: plasmashell never fetches from the internet itself.
                 // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
                 readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
@@ -704,15 +706,17 @@ PlasmoidItem {
                             required property int index
                             Layout.row: index; Layout.column: 1
                             Layout.fillWidth: true
-                            implicitHeight: isList ? listGrid.implicitHeight : Math.min(plain.implicitHeight, noteCap)
+                            implicitHeight: Math.min(isList ? listGrid.implicitHeight : plain.implicitHeight, noteCap)
                             // a bulleted list (the counties of a flood watch, the areas of a tsunami bulletin) is laid out in
                             // two columns so forty names take twenty lines, not forty; anything else is one wrapping label
                             readonly property bool isList: String(modelData[1]).indexOf("\u2022 ") === 0 && String(modelData[1]).indexOf("\n") > 0
                             readonly property var items: isList ? String(modelData[1]).split("\n").map(function (l) { return l.replace(/^\u2022 /, ""); }) : []
-                            // A long text (a whole NOTAM, a UKMTO report) is boxed at ten lines and scrolls inside the box, so
-                            // the bubble keeps a sane height; when the box has reached its end the wheel carries on to the bubble
+                            // A long text (a whole NOTAM, a UKMTO report) or a long list (sixty counties) is boxed at ten lines
+                            // and scrolls inside the box, so the bubble keeps a sane height; when the box has reached its end the
+                            // wheel carries on to the bubble. The box has a faint back, so the block reads as one thing.
                             readonly property real noteCap: Math.round(plain.font.pixelSize * 1.35 * 10)
-                            readonly property bool boxed: !isList && plain.implicitHeight > noteCap
+                            readonly property real fullHeight: isList ? listGrid.implicitHeight : plain.implicitHeight
+                            readonly property bool boxed: fullHeight > noteCap
                             property real offset: 0
                             onBoxedChanged: offset = 0
                             clip: boxed
@@ -720,7 +724,7 @@ PlasmoidItem {
                                 enabled: factValue.boxed
                                 onWheel: function (ev) {
                                     var step = (ev.angleDelta.y / 120) * plain.font.pixelSize * 1.35 * 3;           // three lines a notch
-                                    var max = plain.implicitHeight - factValue.noteCap;
+                                    var max = factValue.fullHeight - factValue.noteCap;
                                     var next = Math.max(0, Math.min(max, factValue.offset - step));
                                     if (next === factValue.offset)                                                   // at an end: the bubble scrolls on
                                         bubbleScroll.contentY = Math.max(0, Math.min(bubbleScroll.contentHeight - bubbleScroll.height, bubbleScroll.contentY - step));
@@ -728,25 +732,30 @@ PlasmoidItem {
                                         factValue.offset = next;
                                 }
                             }
+                            Rectangle { visible: factValue.boxed; anchors.fill: parent; radius: 3; color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.05) }
                             Rectangle {                                                                              // the box's own scroll mark
                                 visible: factValue.boxed; width: 3; radius: 1.5; opacity: 0.45; color: Kirigami.Theme.textColor
                                 anchors.right: parent.right
-                                height: Math.max(12, factValue.noteCap * factValue.noteCap / Math.max(1, plain.implicitHeight))
-                                y: (factValue.noteCap - height) * (factValue.offset / Math.max(1, plain.implicitHeight - factValue.noteCap))
+                                height: Math.max(12, factValue.noteCap * factValue.noteCap / Math.max(1, factValue.fullHeight))
+                                y: (factValue.noteCap - height) * (factValue.offset / Math.max(1, factValue.fullHeight - factValue.noteCap))
                             }
                             PC3.Label {
                                 id: plain
                                 visible: !factValue.isList
                                 width: parent.width - (factValue.boxed ? 8 : 0)
                                 y: -factValue.offset
-                                // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
-                                text: factValue.modelData[1] + (factValue.modelData.length > 2 && factValue.modelData[2] ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
+                                // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock; the
+                                // bubble's first time row names the zone ("… 3:16 pm PST"), since every time here is this computer's
+                                readonly property bool timed: factValue.modelData.length > 2 && !!factValue.modelData[2]
+                                text: factValue.modelData[1] + (timed && factValue.index === bubbleBody.firstTimeRow ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") : "")
+                                    + (timed ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
                                 textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
                             }
                             GridLayout {
                                 id: listGrid
                                 visible: factValue.isList
-                                width: parent.width
+                                width: parent.width - (factValue.boxed ? 8 : 0)
+                                y: -factValue.offset
                                 columns: factValue.items.length > 4 ? 2 : 1
                                 rowSpacing: 0; columnSpacing: Kirigami.Units.largeSpacing
                                 Repeater {
@@ -932,6 +941,10 @@ PlasmoidItem {
                         model: root.rows
                         spacing: 2
                         clip: true
+                        // a refresh hands the view a new array, and a ListView given a new model goes back to the top: the
+                        // place is kept by hand - the scroll position before, put back once the new rows are laid out
+                        property real keptY: 0
+                        onModelChanged: { var y = keptY; Qt.callLater(function () { if (y > 0) list.contentY = Math.min(y, Math.max(0, list.contentHeight - list.height)); }); }
                         onContentYChanged: { root.bubbleAway(root.bubbleRow); listRest.restart(); root.selectedKey = ""; }   // the row under the pointer changed: no stale bubble, none until the list rests; the selection goes
                         // The ring on the map must never outlive the hover. A row's own hoveredChanged is not enough: when the
                         // list is rebuilt under the pointer (a refresh, a countdown ticking, a sort), the hovered delegate is
@@ -1147,7 +1160,10 @@ PlasmoidItem {
                             // the selected row (clicked) in the highlight colour with a border, over the NEW / SOON tints
                             color: row.highlighted ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.28)
                                  : soon ? Qt.rgba(1, 0.7, 0.28, 0.16) : fresh ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12) : "transparent"
-                            border.width: row.highlighted ? 1 : 0; border.color: Kirigami.Theme.highlightColor
+                            // the row under the pointer gets a thin border (a wide list has blank space, and the pointer's row is
+                            // otherwise hard to tell); the selected row a solid one in the highlight colour
+                            border.width: row.highlighted || row.hovered ? 1 : 0
+                            border.color: row.highlighted ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.35)
                             radius: 3
                             Rectangle {                           // accent bar: new or imminent items get their colour on the left edge
                                 visible: fresh || soon

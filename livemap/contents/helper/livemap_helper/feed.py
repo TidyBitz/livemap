@@ -619,7 +619,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Event", it.get("event") or ""],
                 ["Area", it.get("name") or ""],
                 ["Issued by", extra.get("by") or ""],
-                ["Alerts", "\n".join("\u2022 %s \u00b7 %s%s" % (e["event"], "%d counties" % e["counties"] if e.get("counties", 0) > 1 else "%d alert%s" % (e["count"], "" if e["count"] == 1 else "s"),
+                ["Alerts", "\n".join("\u2022 %s \u00b7 %s%s" % (e["event"], "%d %s" % (e["counties"], e.get("unit") or "counties") if e.get("counties", 0) > 1 else "%d alert%s" % (e["count"], "" if e["count"] == 1 else "s"),
                                                         " \u00b7 until " + clock(e["until"], "%a") if e.get("until") else "")
                                      for e in it.get("events") or []) if len(it.get("events") or []) > 1 else ""],
                 _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
@@ -640,11 +640,11 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 listed.update(mine)
                 if mine:
                     # a fourth element: the level's colour on the map, for the dot beside the row's name
-                    rows.append([e["event"], "\u2022 " + "\n\u2022 ".join(mine[:40]) + ("\n\u2022 +%d more" % (len(mine) - 40) if len(mine) > 40 else ""),
+                    rows.append([e["event"], "\u2022 " + "\n\u2022 ".join(mine),
                                  None, "#%02x%02x%02x" % FLOOD_TONE.get(e.get("alert") or "green", FLOOD_TONE["green"])])
         elif places:
-            what = "county" if it.get("source") in (None, "nws") else "area"
-            rows.append(["%d %s" % (len(places), what if len(places) == 1 else ("counties" if what == "county" else "areas")), "\u2022 " + "\n\u2022 ".join(places[:40]) + ("\n\u2022 +%d more" % (len(places) - 40) if len(places) > 40 else "")])
+            unit = (it.get("unit") or "counties") if it.get("source") in (None, "nws") else "areas"
+            rows.append(["%d %s" % (len(places), unit[:-1] if unit.endswith("s") and len(places) == 1 and unit != "counties" else "county" if len(places) == 1 else unit), "\u2022 " + "\n\u2022 ".join(places)])
     elif kind == "tsunami":
         rows = [["Bulletin", it.get("event") or ""],
                 ["Severity", (it.get("severity") or "").title() if it.get("severity") else ""],
@@ -657,6 +657,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Area", it.get("place") or ""],
                 ["Vessel", " ".join(x for x in (it.get("vessel_type"), ("\u201c%s\u201d" % it["vessel"]) if it.get("vessel") else "",
                                                 ("(%s)" % it["flag"]) if it.get("flag") else "", ("IMO %s" % it["imo"]) if it.get("imo") else "") if x)],
+                ["UKMTO rating", "%s pin \u00b7 UKMTO's own grading of the report; the map's colour goes by the kind of incident" % it["pin"].lower() if it.get("pin") else ""],
                 ["Pirate control", "yes, vessel taken" if it.get("pirate_control") else ""],
                 ["Crew held", str(it["crew_held"]) if it.get("crew_held") else ""],
                 ["Position", _pos(it.get("lat"), it.get("lon")) or ("not shown" if it.get("pos_note") else "")],
@@ -986,7 +987,7 @@ def cmd_feed(args):
                       and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7]
             items.append({"kind": "maritime", "when": it["when"], "title": "%s \u00b7 %s" % (what, it.get("place") or "at sea"),
                           "detail": ("%s \u00b7 MDAT-GoG" % (it.get("category") or "Gulf of Guinea")) if it.get("issuer") == "MDAT-GoG"
-                                    else "%s%s \u00b7 %s %s" % (it.get("vessel_type") or "vessel", " \u00b7 %s pin" % it["pin"].lower() if it.get("pin") else (" \u00b7 %s" % it["category"] if it.get("category") else ""),
+                                    else "%s%s \u00b7 %s %s" % (it.get("vessel_type") or "vessel", (" \u00b7 %s" % it["category"] if it.get("category") else ""),
                                                                 it.get("issuer") or "UKMTO", it.get("number") or ""),
                           "url": it["url"], "lat": it["lat"], "lon": it["lon"], "level": it["level"], "nonew": it["level"] <= 1 and it["type"].lower() == "advisory",
                           "key": "maritime:%s" % it["id"], **facts_for("maritime", it, {"nearby": nearby_words(nearby, days)}), **picture})      # the photo after facts_for's empty image

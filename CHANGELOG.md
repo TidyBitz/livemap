@@ -85,7 +85,15 @@ release notes written at the time; their dates are the day the version was hande
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
 - Widget: a flight restriction's notice is shown whole (it was cut at 900 characters), in a box of ten lines that
   scrolls inside the bubble (the wheel carries on to the bubble at the box's end), so a long NOTAM or UKMTO
-  report does not make a very tall bubble.
+  report does not make a very tall bubble. A county list gets the same box, with a faint back, and is no longer cut
+  at forty names.
+- Widget: a refresh no longer sends the list back to the top; the place is kept.
+- Widget: the row under the pointer gets a thin border, so the pointer's row can be told in a wide list.
+- Widget: the bubble's first time row names the zone ("Wed 30 Dec 3:16 pm PST"): every time shown is this computer's.
+- Widget: NWS watches cover forecast zones, not counties ("Marin Coastal Range"): the list line, the Alerts row and the
+  per-level lists say "zones" (from the alert's own UGC codes), "counties" for county-based warnings, "areas" for a mix.
+- Widget: the maritime list line no longer says "red pin"/"yellow pin" beside a dot of another colour; UKMTO's pin is a
+  bubble row ("UKMTO rating"), explained as the service's own grading.
 - Widget: durations spell out days ("29 days", "2 days 8 h"); hours and minutes stay short.
 - Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -
   "Thu 6:26 pm" or "Thu 18:26"; they were always 24-hour. Times are in this computer's zone.
