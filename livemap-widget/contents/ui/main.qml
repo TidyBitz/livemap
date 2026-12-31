@@ -538,7 +538,7 @@ PlasmoidItem {
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
     function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
-    Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { root.placeBubble(); bubble.visible = true; } }
+    Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { bubbleScroll.contentY = 0; root.placeBubble(); bubble.visible = true; } }
     // The bubble sits beside the widget with the middle of its picture level with the row, so the pointer slides
     // straight across into the picture. Plasma places a dialog centred on its visual parent and keeps it on the
     // screen, and on Wayland only Plasma can place a window at all - so the bubble's visual parent is a row-wide,
@@ -549,9 +549,15 @@ PlasmoidItem {
         if (!row) return;
         var p = row.mapToItem(root, 0, 0);
         bubbleAnchor.x = Math.round(p.x); bubbleAnchor.width = Math.max(1, row.width);
-        // the picture's middle, measured in the bubble (a bubble with no picture: a little below its top)
-        var mid = picture.visible && picture.height > 0 ? picture.mapToItem(bubbleBody, 0, picture.height / 2).y : Kirigami.Units.gridUnit * 2;
-        bubbleAnchor.y = Math.round(p.y + row.height / 2 - mid + bubble.height / 2);
+        // the picture's middle, measured in the bubble's window (a bubble with no picture: a little below its top)
+        var mid = picture.visible && picture.height > 0 ? picture.mapToItem(bubbleScroll, 0, picture.height / 2).y : Kirigami.Units.gridUnit * 2;
+        bubbleAnchor.y = Math.round(p.y + row.height / 2 - Math.max(0, Math.min(bubble.height, mid)) + bubble.height / 2);
+        // which side of the screen the widget is on decides the side the bubble pops out at: Plasma lays a dialog
+        // on the side its location says the parent panel is, and a widget against the right edge needs the left
+        // (on a desktop the containment's window is the screen, so item coordinates in it are screen coordinates)
+        var screenW = root.Window.window ? root.Window.window.width : 0;
+        var mine = root.mapToItem(null, root.width / 2, 0).x;
+        bubble.location = screenW > 0 && mine > screenW / 2 ? PlasmaCore.Types.RightEdge : PlasmaCore.Types.LeftEdge;
         bubble.visualParent = null;                                           // the same parent again would not move it
         bubble.visualParent = bubbleAnchor;
     }
@@ -563,165 +569,176 @@ PlasmoidItem {
         backgroundHints: PlasmaCore.Dialog.SolidBackground   // opaque: a see-through bubble over the map is hard to read
         hideOnWindowDeactivate: false
         visible: false
-        mainItem: ColumnLayout {
-            id: bubbleBody
-            readonly property var it: root.bubbleItem
-            readonly property var facts: it.facts || []
-            // only the helper's own copy (a file:// path) is shown: plasmashell never fetches from the internet itself.
-            // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
-            readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
-            readonly property bool pictureComing: root.previewMode >= 2 && !!it.image && picture === ""
-            property bool hovered: false
-            property bool zoom: false                   // the pointer is on the picture: the bubble widens and the picture fills it
-            // how far the pointer has travelled across the picture, away from the side it came in on (the widget's
-            // side), 0..1: the bubble grows with it, up to twice its width, and holds the largest size reached until
-            // the pointer leaves the picture - so the near side of a chart can be looked at without it shrinking
-            property real grow: 0
-            // While the bubble is growing the text keeps the width it had, so the long rows (a NOTAM, forty counties)
-            // are not re-wrapped on every pointer move - that re-wrapping is what made the growth stutter; they settle
-            // to the new width once the pointer has rested for a moment. Shrinking lets go at once (held text would overflow).
-            property int heldWidth: 0
-            readonly property int textWidth: textSettle.running ? heldWidth : width
-            onZoomChanged: if (!zoom) textSettle.stop()
-            onGrowChanged: { if (zoom && grow > 0 && !textSettle.running) heldWidth = width; if (zoom && grow > 0) textSettle.restart(); }
-            Timer { id: textSettle; interval: 220 }
+        // The bubble scrolls when it is taller than the screen allows (a forty-county watch with the picture
+        // enlarged, on a laptop): the wheel over it moves the content, and the enlarged picture keeps its full size
+        mainItem: Flickable {
+            id: bubbleScroll
+            readonly property int maxHeight: Math.max(Kirigami.Units.gridUnit * 12, (root.Window.window ? root.Window.window.height : 100000) - Kirigami.Units.gridUnit * 3)
+            width: bubbleBody.width
+            height: Math.min(bubbleBody.implicitHeight, maxHeight)
+            contentWidth: width; contentHeight: bubbleBody.implicitHeight
+            clip: true; boundsBehavior: Flickable.StopAtBounds; interactive: contentHeight > height
+            QQC2.ScrollBar.vertical: PC3.ScrollBar { }
+            onHeightChanged: if (bubble.visible) root.placeBubble()          // taller or shorter (the enlarged picture): keep the picture at the row
             HoverHandler { onHoveredChanged: { bubbleBody.hovered = hovered; if (!hovered) bubbleHide.restart(); else bubbleHide.stop(); } }
-            width: Math.round(Kirigami.Units.gridUnit * (zoom ? 22 + 22 * grow : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
-            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            onHeightChanged: if (bubble.visible) root.placeBubble()          // taller or shorter (the enlarged picture): keep the top at the row
-            height: implicitHeight                     // the dialog takes the item's size, and a layout does not size itself
-            spacing: Kirigami.Units.smallSpacing
-            RowLayout {
-                Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth
+            ColumnLayout {
+                id: bubbleBody
+                readonly property var it: root.bubbleItem
+                readonly property var facts: it.facts || []
+                // only the helper's own copy (a file:// path) is shown: plasmashell never fetches from the internet itself.
+                // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
+                readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
+                readonly property bool pictureComing: root.previewMode >= 2 && !!it.image && picture === ""
+                property bool hovered: false
+                property bool zoom: false                   // the pointer is on the picture: the bubble widens and the picture fills it
+                // how far the pointer has travelled across the picture, away from the side it came in on (the widget's
+                // side), 0..1: the bubble grows with it, up to twice its width, and holds the largest size reached until
+                // the pointer leaves the picture - so the near side of a chart can be looked at without it shrinking
+                property real grow: 0
+                // While the bubble is growing the text keeps the width it had, so the long rows (a NOTAM, forty counties)
+                // are not re-wrapped on every pointer move - that re-wrapping is what made the growth stutter; they settle
+                // to the new width once the pointer has rested for a moment. Shrinking lets go at once (held text would overflow).
+                property int heldWidth: 0
+                readonly property int textWidth: textSettle.running ? heldWidth : width
+                onZoomChanged: if (!zoom) textSettle.stop()
+                onGrowChanged: { if (zoom && grow > 0 && !textSettle.running) heldWidth = width; if (zoom && grow > 0) textSettle.restart(); }
+                Timer { id: textSettle; interval: 220 }
+                width: Math.round(Kirigami.Units.gridUnit * (zoom ? 22 + 22 * grow : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
+                Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                height: implicitHeight                     // a layout does not size itself
                 spacing: Kirigami.Units.smallSpacing
-                Rectangle {
-                    Layout.preferredWidth: 9; Layout.preferredHeight: 9; radius: 5
-                    color: bubbleBody.it.level >= 3 ? Kirigami.Theme.negativeTextColor : bubbleBody.it.level === 2 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
-                }
-                PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: bubbleBody.it.title || ""; textFormat: Text.PlainText; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
-            }
-            PC3.Label { Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: root.smallPt }
-            Image {
-                id: picture
-                visible: bubbleBody.picture !== "" && status !== Image.Error
-                // A small bitmap (the package's satellite drawings are 384 px wide) is shown at its own size, centred,
-                // rather than stretched to a bubble that the Text size setting may have made wider than it; photographs
-                // and the helper's charts (720 px) fill the width as before.
-                readonly property bool small: !bubbleBody.zoom && status === Image.Ready && implicitWidth > 0 && implicitWidth < width * 0.85 && implicitWidth <= 400
-                Layout.fillWidth: true
-                Layout.preferredHeight: status === Image.Ready ? (small ? implicitHeight : Math.round(width * implicitHeight / Math.max(1, implicitWidth))) : Kirigami.Units.gridUnit * 4
-                source: bubbleBody.picture
-                fillMode: small ? Image.Pad : Image.PreserveAspectFit
-                // hovering the picture enlarges it: the bubble doubles in width and the picture fills it (a chart's
-                // roads and town names, a photo's detail); it shrinks back when the pointer leaves the picture
-                HoverHandler {
-                    id: pictureHover
-                    property int fromSide: 0                                  // 1: came in from the left edge (the widget is to the left), -1: from the right
-                    onHoveredChanged: {
-                        bubbleBody.zoom = hovered && picture.status === Image.Ready;
-                        if (hovered) { fromSide = point.position.x < picture.width / 2 ? 1 : -1; bubbleBody.grow = 0.35; }   // a first step at once, so the hint's promise is kept
+                RowLayout {
+                    Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth
+                    spacing: Kirigami.Units.smallSpacing
+                    Rectangle {
+                        Layout.preferredWidth: 9; Layout.preferredHeight: 9; radius: 5
+                        color: bubbleBody.it.level >= 3 ? Kirigami.Theme.negativeTextColor : bubbleBody.it.level === 2 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
                     }
-                    onPointChanged: {
-                        if (!hovered || picture.width <= 0) return;
-                        var x = point.position.x / picture.width;              // 0 at the left edge, 1 at the right
-                        var travelled = fromSide > 0 ? x : 1 - x;              // away from the side the pointer came in on
-                        bubbleBody.grow = Math.max(bubbleBody.grow, Math.min(1, Math.max(0, travelled * 1.6)));   // the full size two thirds of the way across; never back down while here
-                    }
+                    PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: bubbleBody.it.title || ""; textFormat: Text.PlainText; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                 }
-                smooth: true; mipmap: bubbleBody.zoom
-                horizontalAlignment: Image.AlignHCenter; verticalAlignment: Image.AlignVCenter
-                asynchronous: true
-                cache: true
-                sourceSize.width: Kirigami.Units.gridUnit * 44
-                PC3.BusyIndicator { anchors.centerIn: parent; visible: picture.status === Image.Loading; running: visible && bubble.visible }
-                // the hint, until the pointer has found it: fades once the picture is enlarged
-                Rectangle {
-                    anchors { left: parent.left; top: parent.top; margins: Kirigami.Units.smallSpacing }   // top left: the charts keep their key and scale bar at the bottom
-                    visible: picture.status === Image.Ready && !picture.small
-                    opacity: bubbleBody.zoom ? 0 : 0.75
-                    Behavior on opacity { NumberAnimation { duration: 160 } }
-                    radius: 3; color: "#000000"
-                    width: hint.implicitWidth + Kirigami.Units.smallSpacing * 2; height: hint.implicitHeight + 2
-                    PC3.Label { id: hint; anchors.centerIn: parent; text: "Hover to enlarge"; color: "#dddddd"; font.pointSize: Math.max(6, root.smallPt - 1) }
-                }
-            }
-            PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
-                        text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
-            PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
-                        // a photo from Commons links to its file page (the licence asks for the credit; the page has the rest)
-                        textFormat: bubbleBody.it.picture_url ? Text.StyledText : Text.PlainText
-                        text: bubbleBody.it.picture_url ? "<a href=\"" + bubbleBody.it.picture_url + "\" style=\"color:" + Kirigami.Theme.linkColor + "\">" + (bubbleBody.it.picture_note || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</a>" : (bubbleBody.it.picture_note || "")
-                        onLinkActivated: function (link) { root.openWeb(link) }
-                        HoverHandler { cursorShape: bubbleBody.it.picture_url ? Qt.PointingHandCursor : Qt.ArrowCursor } }
-            PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; font.pointSize: root.smallPt }
-            GridLayout {
-                Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth
-                columns: 2
-                rowSpacing: 1; columnSpacing: Kirigami.Units.largeSpacing
-                Repeater {
-                    model: bubbleBody.facts
-                    delegate: RowLayout {
-                        required property var modelData
-                        required property int index
-                        Layout.row: index; Layout.column: 0
-                        Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                        spacing: Kirigami.Units.smallSpacing
-                        // a row that names a level (the counties under a flood warning, under a watch) carries the level's
-                        // colour on the map as a fourth element: a dot beside the name, so the bubble reads like the map
-                        Rectangle { visible: modelData.length > 3 && !!modelData[3]; width: 7; height: 7; radius: 3.5; color: modelData.length > 3 && modelData[3] ? modelData[3] : "transparent"; Layout.alignment: Qt.AlignVCenter }
-                        PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: root.smallPt }
-                    }
-                }
-                Repeater {
-                    model: bubbleBody.facts
-                    delegate: Item {
-                        id: factValue
-                        required property var modelData
-                        required property int index
-                        Layout.row: index; Layout.column: 1
-                        Layout.fillWidth: true
-                        implicitHeight: isList ? listGrid.implicitHeight : plain.implicitHeight
-                        // a bulleted list (the counties of a flood watch, the areas of a tsunami bulletin) is laid out in
-                        // two columns so forty names take twenty lines, not forty; anything else is one wrapping label
-                        readonly property bool isList: String(modelData[1]).indexOf("\u2022 ") === 0 && String(modelData[1]).indexOf("\n") > 0
-                        readonly property var items: isList ? String(modelData[1]).split("\n").map(function (l) { return l.replace(/^\u2022 /, ""); }) : []
-                        PC3.Label {
-                            id: plain
-                            visible: !factValue.isList
-                            width: parent.width
-                            // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
-                            text: factValue.modelData[1] + (factValue.modelData.length > 2 && factValue.modelData[2] ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
-                            textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
+                PC3.Label { Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: root.smallPt }
+                Image {
+                    id: picture
+                    visible: bubbleBody.picture !== "" && status !== Image.Error
+                    // A small bitmap (the package's satellite drawings are 384 px wide) is shown at its own size, centred,
+                    // rather than stretched to a bubble that the Text size setting may have made wider than it; photographs
+                    // and the helper's charts (720 px) fill the width as before.
+                    readonly property bool small: !bubbleBody.zoom && status === Image.Ready && implicitWidth > 0 && implicitWidth < width * 0.85 && implicitWidth <= 400
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: status === Image.Ready ? (small ? implicitHeight : Math.round(width * implicitHeight / Math.max(1, implicitWidth))) : Kirigami.Units.gridUnit * 4
+                    source: bubbleBody.picture
+                    fillMode: small ? Image.Pad : Image.PreserveAspectFit
+                    // hovering the picture enlarges it: the bubble doubles in width and the picture fills it (a chart's
+                    // roads and town names, a photo's detail); it shrinks back when the pointer leaves the picture
+                    HoverHandler {
+                        id: pictureHover
+                        property int fromSide: 0                                  // 1: came in from the left edge (the widget is to the left), -1: from the right
+                        onHoveredChanged: {
+                            bubbleBody.zoom = hovered && picture.status === Image.Ready;
+                            if (hovered) { fromSide = point.position.x < picture.width / 2 ? 1 : -1; bubbleBody.grow = 0.35; }   // a first step at once, so the hint's promise is kept
                         }
-                        GridLayout {
-                            id: listGrid
-                            visible: factValue.isList
-                            width: parent.width
-                            columns: factValue.items.length > 4 ? 2 : 1
-                            rowSpacing: 0; columnSpacing: Kirigami.Units.largeSpacing
-                            Repeater {
-                                model: factValue.items
-                                delegate: PC3.Label {
-                                    required property var modelData
-                                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
-                                    text: "\u2022 " + modelData; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt; elide: Text.ElideNone
+                        onPointChanged: {
+                            if (!hovered || picture.width <= 0) return;
+                            var x = point.position.x / picture.width;              // 0 at the left edge, 1 at the right
+                            var travelled = fromSide > 0 ? x : 1 - x;              // away from the side the pointer came in on
+                            bubbleBody.grow = Math.max(bubbleBody.grow, Math.min(1, Math.max(0, travelled * 1.6)));   // the full size two thirds of the way across; never back down while here
+                        }
+                    }
+                    smooth: true; mipmap: bubbleBody.zoom
+                    horizontalAlignment: Image.AlignHCenter; verticalAlignment: Image.AlignVCenter
+                    asynchronous: true
+                    cache: true
+                    sourceSize.width: Kirigami.Units.gridUnit * 44
+                    PC3.BusyIndicator { anchors.centerIn: parent; visible: picture.status === Image.Loading; running: visible && bubble.visible }
+                    // the hint, until the pointer has found it: fades once the picture is enlarged
+                    Rectangle {
+                        anchors { left: parent.left; top: parent.top; margins: Kirigami.Units.smallSpacing }   // top left: the charts keep their key and scale bar at the bottom
+                        visible: picture.status === Image.Ready && !picture.small
+                        opacity: bubbleBody.zoom ? 0 : 0.75
+                        Behavior on opacity { NumberAnimation { duration: 160 } }
+                        radius: 3; color: "#000000"
+                        width: hint.implicitWidth + Kirigami.Units.smallSpacing * 2; height: hint.implicitHeight + 2
+                        PC3.Label { id: hint; anchors.centerIn: parent; text: "Hover to enlarge"; color: "#dddddd"; font.pointSize: Math.max(6, root.smallPt - 1) }
+                    }
+                }
+                PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                            text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
+                PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                            // a photo from Commons links to its file page (the licence asks for the credit; the page has the rest)
+                            textFormat: bubbleBody.it.picture_url ? Text.StyledText : Text.PlainText
+                            text: bubbleBody.it.picture_url ? "<a href=\"" + bubbleBody.it.picture_url + "\" style=\"color:" + Kirigami.Theme.linkColor + "\">" + (bubbleBody.it.picture_note || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</a>" : (bubbleBody.it.picture_note || "")
+                            onLinkActivated: function (link) { root.openWeb(link) }
+                            HoverHandler { cursorShape: bubbleBody.it.picture_url ? Qt.PointingHandCursor : Qt.ArrowCursor } }
+                PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; font.pointSize: root.smallPt }
+                GridLayout {
+                    Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth
+                    columns: 2
+                    rowSpacing: 1; columnSpacing: Kirigami.Units.largeSpacing
+                    Repeater {
+                        model: bubbleBody.facts
+                        delegate: RowLayout {
+                            required property var modelData
+                            required property int index
+                            Layout.row: index; Layout.column: 0
+                            Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                            spacing: Kirigami.Units.smallSpacing
+                            // a row that names a level (the counties under a flood warning, under a watch) carries the level's
+                            // colour on the map as a fourth element: a dot beside the name, so the bubble reads like the map
+                            Rectangle { visible: modelData.length > 3 && !!modelData[3]; width: 7; height: 7; radius: 3.5; color: modelData.length > 3 && modelData[3] ? modelData[3] : "transparent"; Layout.alignment: Qt.AlignVCenter }
+                            PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: root.smallPt }
+                        }
+                    }
+                    Repeater {
+                        model: bubbleBody.facts
+                        delegate: Item {
+                            id: factValue
+                            required property var modelData
+                            required property int index
+                            Layout.row: index; Layout.column: 1
+                            Layout.fillWidth: true
+                            implicitHeight: isList ? listGrid.implicitHeight : plain.implicitHeight
+                            // a bulleted list (the counties of a flood watch, the areas of a tsunami bulletin) is laid out in
+                            // two columns so forty names take twenty lines, not forty; anything else is one wrapping label
+                            readonly property bool isList: String(modelData[1]).indexOf("\u2022 ") === 0 && String(modelData[1]).indexOf("\n") > 0
+                            readonly property var items: isList ? String(modelData[1]).split("\n").map(function (l) { return l.replace(/^\u2022 /, ""); }) : []
+                            PC3.Label {
+                                id: plain
+                                visible: !factValue.isList
+                                width: parent.width
+                                // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
+                                text: factValue.modelData[1] + (factValue.modelData.length > 2 && factValue.modelData[2] ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
+                            }
+                            GridLayout {
+                                id: listGrid
+                                visible: factValue.isList
+                                width: parent.width
+                                columns: factValue.items.length > 4 ? 2 : 1
+                                rowSpacing: 0; columnSpacing: Kirigami.Units.largeSpacing
+                                Repeater {
+                                    model: factValue.items
+                                    delegate: PC3.Label {
+                                        required property var modelData
+                                        Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
+                                        text: "\u2022 " + modelData; textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt; elide: Text.ElideNone
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                PC3.Label { visible: bubbleBody.facts.length === 0; text: "Nothing more is known about this one."; opacity: 0.6; font.pointSize: root.smallPt }
+                // when this record last changed here (the feed's own bookkeeping) and when its source was last read
+                PC3.Label {
+                    Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; Layout.topMargin: Kirigami.Units.smallSpacing
+                    visible: !bubbleBody.it.pin
+                    textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: 0.55; font.pointSize: root.smallPt
+                    text: (bubbleBody.it.updated ? "Record updated " + root.ago(bubbleBody.it.updated) : "")
+                        + (bubbleBody.it.seen && bubbleBody.it.seen !== bubbleBody.it.updated ? " \u00b7 first seen " + root.ago(bubbleBody.it.seen) : "")
+                        + (root.ages[bubbleBody.it.kind] !== undefined ? (bubbleBody.it.updated ? " \u00b7 " : "") + "source " + root.asOf(bubbleBody.it.kind).replace("as of now", "read just now").replace("as of ", "read ") : "")
+                }
+                PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
             }
-            PC3.Label { visible: bubbleBody.facts.length === 0; text: "Nothing more is known about this one."; opacity: 0.6; font.pointSize: root.smallPt }
-            // when this record last changed here (the feed's own bookkeeping) and when its source was last read
-            PC3.Label {
-                Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; Layout.topMargin: Kirigami.Units.smallSpacing
-                visible: !bubbleBody.it.pin
-                textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: 0.55; font.pointSize: root.smallPt
-                text: (bubbleBody.it.updated ? "Record updated " + root.ago(bubbleBody.it.updated) : "")
-                    + (bubbleBody.it.seen && bubbleBody.it.seen !== bubbleBody.it.updated ? " \u00b7 first seen " + root.ago(bubbleBody.it.seen) : "")
-                    + (root.ages[bubbleBody.it.kind] !== undefined ? (bubbleBody.it.updated ? " \u00b7 " : "") + "source " + root.asOf(bubbleBody.it.kind).replace("as of now", "read just now").replace("as of ", "read ") : "")
-            }
-            PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
         }
     }
 
