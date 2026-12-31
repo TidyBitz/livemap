@@ -60,6 +60,9 @@ release notes written at the time; their dates are the day the version was hande
   Over the picture, the bubble grows as the pointer moves away from the widget's side - up to twice its width two
   thirds of the way across - and keeps the largest size reached until the pointer leaves, so the near side of a
   chart can be looked at without it shrinking; which side the widget is on is read from where the pointer came in.
+  While it grows the text keeps its width and settles once the pointer rests, so the long rows are not re-wrapped on
+  every pointer move.
+- Widget: a flood's per-level county list was cut short ("N…") - the level-named rows were treated as short facts.
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a

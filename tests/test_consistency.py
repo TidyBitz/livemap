@@ -156,3 +156,14 @@ def test_coverage_doc_is_the_generated_one():
     three sources and said flood warnings were US only). Regenerate: python3 livemap-helper.py coverage --markdown > docs/COVERAGE.md"""
     made = coverage.coverage_markdown(coverage.coverage(None))
     assert (ROOT / "docs" / "COVERAGE.md").read_text(encoding="utf-8").strip() == made.strip()
+
+
+def test_clean_keeps_a_level_named_county_list_whole():
+    """A per-level county row ("Flood Warning" + bulleted counties + colour) is a long list, not a 160-char fact:
+    the Boston bubble cut its warning counties at "N…" because the pattern only matched a level name on its own."""
+    from livemap_helper.common import clean
+    counties = "\u2022 " + "\n\u2022 ".join("County number %d, MA" % i for i in range(30))
+    row = clean(["Flood Warning", counties, None, "#ff8c00"])
+    assert row[1] == counties and row[3] == "#ff8c00"
+    assert clean(["Flood Watch", counties]) == ["Flood Watch", counties]
+    assert clean(["Headline", "x" * 300])[1].endswith("\u2026")
