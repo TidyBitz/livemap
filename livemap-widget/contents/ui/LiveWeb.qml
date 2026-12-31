@@ -24,8 +24,10 @@ WebEngineView {
         var src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1"
                 + (controls ? "" : "&controls=0")
                 + (playlist !== "" ? "&list=" + playlist : "");
+        // without the player's bar the stream is a picture: the pointer never reaches the iframe, so YouTube's hover
+        // overlays (the title bar, the share and watch-on-YouTube buttons, the pause glyph) never appear
         loadHtml("<!doctype html><html><head><meta name='referrer' content='origin'>"
-                 + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{width:100%;height:100%;border:0}</style></head>"
+                 + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{width:100%;height:100%;border:0" + (controls ? "" : ";pointer-events:none") + "}</style></head>"
                  + "<body><iframe src='" + src + "' allow='autoplay; encrypted-media; picture-in-picture' allowfullscreen referrerpolicy='origin'></iframe></body></html>",
                  "https://livemap.local/");
     }

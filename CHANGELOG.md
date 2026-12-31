@@ -73,8 +73,11 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
-- Widget: a click on a row selects it (highlighted) and opens its bubble at once; the link opens on a double-click,
-  from the bubble's last line, or from the row's link button - a click no longer jumps to the browser.
+- Widget: a click on a row selects it (highlighted) and opens its bubble at once; a second click on the selected row
+  opens the link, as does the bubble's last line or the row's link button; scrolling drops the selection - a click
+  no longer jumps to the browser.
+- Widget: with the player's bar off (the default), the Live tab's stream is a plain picture: the pointer never reaches
+  YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
 - Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -

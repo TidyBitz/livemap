@@ -747,7 +747,7 @@ PlasmoidItem {
                 }
                 PC3.Label {
                     visible: !!bubbleBody.it.url; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pointSize: root.smallPt
-                    text: "Open " + (root.webUrl(bubbleBody.it.url || "") || "") + " (click here, or double-click the row)"; textFormat: Text.PlainText
+                    text: "Open " + (root.webUrl(bubbleBody.it.url || "") || "") + " (click here, or the selected row again)"; textFormat: Text.PlainText
                     opacity: openHover.hovered ? 0.9 : 0.5; color: openHover.hovered ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
                     HoverHandler { id: openHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.openWeb(bubbleBody.it.url) }
@@ -906,7 +906,7 @@ PlasmoidItem {
                         model: root.rows
                         spacing: 2
                         clip: true
-                        onContentYChanged: { root.bubbleAway(root.bubbleRow); listRest.restart(); }   // the row under the pointer changed: no stale bubble, none until the list rests
+                        onContentYChanged: { root.bubbleAway(root.bubbleRow); listRest.restart(); root.selectedKey = ""; }   // the row under the pointer changed: no stale bubble, none until the list rests; the selection goes
                         // The ring on the map must never outlive the hover. A row's own hoveredChanged is not enough: when the
                         // list is rebuilt under the pointer (a refresh, a countdown ticking, a sort), the hovered delegate is
                         // destroyed without saying goodbye, and the ring stayed on the map until another row was hovered.
@@ -1127,13 +1127,16 @@ PlasmoidItem {
                                 color: accent
                             }
                         }
-                        // a click selects the row and opens its bubble at once (no waiting on the hover); the link opens on a
-                        // double-click, from the bubble's last line, or from the row's own link button
+                        // a click selects the row (highlighted) and opens its bubble at once; a second click on the selected
+                        // row opens the link; scrolling the list drops the selection
                         highlighted: root.selectedKey !== "" && root.selectedKey === modelData.key
-                        onClicked: { root.selectedKey = modelData.key || ""; if (root.previewMode > 0) root.bubbleNow(row, modelData); }
-                        onDoubleClicked: root.openWeb(modelData.url)
+                        onClicked: {
+                            if (highlighted) { root.openWeb(modelData.url); return; }
+                            root.selectedKey = modelData.key || "";
+                            if (root.previewMode > 0) root.bubbleNow(row, modelData);
+                        }
                         // a plain tooltip with the link when previews are off; otherwise the preview bubble, after a short hover
-                        PC3.ToolTip.text: (modelData.url ? "Double-click to open: " + modelData.url : "No link") + (modelData.lat !== null && modelData.lat !== undefined ? "\n" + Number(modelData.lat).toFixed(2) + ", " + Number(modelData.lon).toFixed(2) : "")
+                        PC3.ToolTip.text: (modelData.url ? "Click to select; click again to open: " + modelData.url : "No link") + (modelData.lat !== null && modelData.lat !== undefined ? "\n" + Number(modelData.lat).toFixed(2) + ", " + Number(modelData.lon).toFixed(2) : "")
                         PC3.ToolTip.visible: hovered && root.previewMode === 0
                         onHoveredChanged: {
                             if (hovered && root.previewMode > 0) root.bubbleFor(row, modelData);
