@@ -1118,7 +1118,10 @@ PlasmoidItem {
                         readonly property color accent: soon ? "#ffb347" : modelData.level >= 3 ? Kirigami.Theme.negativeTextColor
                                                       : modelData.level === 2 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
                         background: Rectangle {
-                            color: soon ? Qt.rgba(1, 0.7, 0.28, 0.16) : fresh ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12) : "transparent"
+                            // the selected row (clicked) in the highlight colour with a border, over the NEW / SOON tints
+                            color: row.highlighted ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.28)
+                                 : soon ? Qt.rgba(1, 0.7, 0.28, 0.16) : fresh ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12) : "transparent"
+                            border.width: row.highlighted ? 1 : 0; border.color: Kirigami.Theme.highlightColor
                             radius: 3
                             Rectangle {                           // accent bar: new or imminent items get their colour on the left edge
                                 visible: fresh || soon
