@@ -704,15 +704,41 @@ PlasmoidItem {
                             required property int index
                             Layout.row: index; Layout.column: 1
                             Layout.fillWidth: true
-                            implicitHeight: isList ? listGrid.implicitHeight : plain.implicitHeight
+                            implicitHeight: isList ? listGrid.implicitHeight : Math.min(plain.implicitHeight, noteCap)
                             // a bulleted list (the counties of a flood watch, the areas of a tsunami bulletin) is laid out in
                             // two columns so forty names take twenty lines, not forty; anything else is one wrapping label
                             readonly property bool isList: String(modelData[1]).indexOf("\u2022 ") === 0 && String(modelData[1]).indexOf("\n") > 0
                             readonly property var items: isList ? String(modelData[1]).split("\n").map(function (l) { return l.replace(/^\u2022 /, ""); }) : []
+                            // A long text (a whole NOTAM, a UKMTO report) is boxed at ten lines and scrolls inside the box, so
+                            // the bubble keeps a sane height; when the box has reached its end the wheel carries on to the bubble
+                            readonly property real noteCap: Math.round(plain.font.pixelSize * 1.35 * 10)
+                            readonly property bool boxed: !isList && plain.implicitHeight > noteCap
+                            property real offset: 0
+                            onBoxedChanged: offset = 0
+                            clip: boxed
+                            WheelHandler {
+                                enabled: factValue.boxed
+                                onWheel: function (ev) {
+                                    var step = (ev.angleDelta.y / 120) * plain.font.pixelSize * 1.35 * 3;           // three lines a notch
+                                    var max = plain.implicitHeight - factValue.noteCap;
+                                    var next = Math.max(0, Math.min(max, factValue.offset - step));
+                                    if (next === factValue.offset)                                                   // at an end: the bubble scrolls on
+                                        bubbleScroll.contentY = Math.max(0, Math.min(bubbleScroll.contentHeight - bubbleScroll.height, bubbleScroll.contentY - step));
+                                    else
+                                        factValue.offset = next;
+                                }
+                            }
+                            Rectangle {                                                                              // the box's own scroll mark
+                                visible: factValue.boxed; width: 3; radius: 1.5; opacity: 0.45; color: Kirigami.Theme.textColor
+                                anchors.right: parent.right
+                                height: Math.max(12, factValue.noteCap * factValue.noteCap / Math.max(1, plain.implicitHeight))
+                                y: (factValue.noteCap - height) * (factValue.offset / Math.max(1, plain.implicitHeight - factValue.noteCap))
+                            }
                             PC3.Label {
                                 id: plain
                                 visible: !factValue.isList
-                                width: parent.width
+                                width: parent.width - (factValue.boxed ? 8 : 0)
+                                y: -factValue.offset
                                 // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock
                                 text: factValue.modelData[1] + (factValue.modelData.length > 2 && factValue.modelData[2] ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
                                 textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt

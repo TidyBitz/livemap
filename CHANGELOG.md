@@ -83,7 +83,9 @@ release notes written at the time; their dates are the day the version was hande
   and the desktop player ("Open in mpv") and "Who is aboard" live in the ? notes.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
-- Widget: a flight restriction's notice is shown whole (it was cut at 900 characters): the bubble scrolls now.
+- Widget: a flight restriction's notice is shown whole (it was cut at 900 characters), in a box of ten lines that
+  scrolls inside the bubble (the wheel carries on to the bubble at the box's end), so a long NOTAM or UKMTO
+  report does not make a very tall bubble.
 - Widget: durations spell out days ("29 days", "2 days 8 h"); hours and minutes stay short.
 - Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -
   "Thu 6:26 pm" or "Thu 18:26"; they were always 24-hour. Times are in this computer's zone.
