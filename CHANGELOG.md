@@ -80,7 +80,9 @@ release notes written at the time; their dates are the day the version was hande
   YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
   A "Player controls" box under the stream switches it (the settings page's copy of the switch is gone). The Live tab's
   row of buttons is tidied: Reload is an icon beside the ? above the stream, Open in browser on the right under it,
-  and the desktop player ("Open in mpv") and "Who is aboard" live in the ? notes.
+  and the desktop player and "Who is aboard" live in the ? notes. The player button offers whichever of mpv and VLC
+  is installed ("Open in mpv", "Open in VLC"), the settings page's command when one was set, and no button when
+  there is no player.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
 - Widget: a flight restriction's notice is shown whole (it was cut at 900 characters), in a box of ten lines that

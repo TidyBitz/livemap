@@ -1335,6 +1335,19 @@ PlasmoidItem {
                 property string resolveNote: ""
                 property var retried: ({})
                 Timer { id: retryTimer; property string url: ""; interval: 4000; onTriggered: if (liveTab.chosenUrl === url) liveTab.resolve(url, true) }
+                // The desktop player: the settings page's command when the user changed it; otherwise whichever of mpv
+                // and VLC is installed (asked once, when the tab is first shown), and no button when neither is
+                readonly property string defaultPlayer: "mpv --ytdl --force-window=immediate --ontop --geometry=640x360-20-60 --title=\"ISS live\""
+                readonly property bool customPlayer: !!Plasmoid.configuration.LivePlayer && Plasmoid.configuration.LivePlayer !== defaultPlayer
+                property var players: []                   // ["mpv", "vlc"], those found on the PATH
+                property bool playersAsked: false
+                readonly property string playerCommand: customPlayer ? Plasmoid.configuration.LivePlayer : players.indexOf("mpv") >= 0 ? defaultPlayer : players.indexOf("vlc") >= 0 ? "vlc --one-instance" : ""
+                readonly property string playerName: customPlayer ? String(Plasmoid.configuration.LivePlayer).trim().split(/\s+/)[0].replace(/^.*\//, "") : players.indexOf("mpv") >= 0 ? "mpv" : players.indexOf("vlc") >= 0 ? "VLC" : ""
+                onVisibleChanged: if (visible && !playersAsked) { playersAsked = true; playerProbe.connectSource("for p in mpv vlc; do command -v $p >/dev/null 2>&1 && echo $p; done # players"); }
+                Exec {
+                    id: playerProbe
+                    onNewData: function (source, data) { disconnectSource(source); liveTab.players = String(data.stdout || "").trim().split("\n").filter(function (x) { return x !== ""; }); }
+                }
                 Exec {
                     id: liveExec
                     onNewData: function (source, data) {
@@ -1474,12 +1487,15 @@ PlasmoidItem {
                         // the desktop player, for whoever has one set up (the settings page names it; mpv needs yt-dlp for YouTube)
                         PC3.Button {
                             Layout.topMargin: Kirigami.Units.smallSpacing
-                            icon.name: "media-playback-start"; text: "Open in " + String(Plasmoid.configuration.LivePlayer || "mpv").trim().split(/\s+/)[0].replace(/^.*\//, "")   // the program's name, not the whole command line
+                            visible: liveTab.playerCommand !== ""
+                            icon.name: "media-playback-start"; text: "Open in " + liveTab.playerName
                             enabled: root.webUrl(liveTab.chosenUrl) !== ""
-                            onClicked: { exec.connectSource((Plasmoid.configuration.LivePlayer || "mpv") + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now()); liveTab.infoPinned = false; liveTab.infoOpen = false; }
-                            PC3.ToolTip.text: "Runs: " + (Plasmoid.configuration.LivePlayer || "mpv") + " <url>  (mpv needs yt-dlp for YouTube; the player is set on the widget's settings page)"
+                            onClicked: { exec.connectSource(liveTab.playerCommand + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now()); liveTab.infoPinned = false; liveTab.infoOpen = false; }
+                            PC3.ToolTip.text: "Runs: " + liveTab.playerCommand + " <url>  (mpv needs yt-dlp for YouTube; another command can be set on the widget's settings page)"
                             PC3.ToolTip.visible: hovered
                         }
+                        PC3.Label { visible: liveTab.playerCommand === "" && liveTab.playersAsked; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                                    text: "No desktop player found (mpv or VLC); one can be named on the widget's settings page." }
                     }
                 }
                 Loader {
