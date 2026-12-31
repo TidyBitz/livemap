@@ -97,7 +97,7 @@ release notes written at the time; their dates are the day the version was hande
 - Widget: the row under the pointer gets a soft tint in the theme's highlight colour (as Plasma's own lists), so the
   pointer's row can be told in a wide list.
 - Charts: the scale bars follow the wallpaper's distance unit (km, miles or nautical miles), as the radar's width does.
-- Widget: the bubble's first time row names the zone ("Wed 30 Dec 3:16 pm PST"): every time shown is this computer's.
+- Widget: the bubble's time rows name the zone ("Wed 30 Dec 3:16 pm PST"): every time shown is this computer's.
 - Widget: NWS watches cover forecast zones, not counties ("Marin Coastal Range"): the list line, the Alerts row and the
   per-level lists say "zones" (from the alert's own UGC codes), "counties" for county-based warnings, "areas" for a mix.
 - Widget: the maritime list line no longer says "red pin"/"yellow pin" beside a dot of another colour; UKMTO's pin is a

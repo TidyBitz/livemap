@@ -615,7 +615,6 @@ PlasmoidItem {
                 id: bubbleBody
                 readonly property var it: root.bubbleItem
                 readonly property var facts: it.facts || []
-                readonly property int firstTimeRow: { for (var i = 0; i < facts.length; i++) if (facts[i].length > 2 && facts[i][2]) return i; return -1; }
                 // only the helper's own copy (a file:// path) is shown: plasmashell never fetches from the internet itself.
                 // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
                 readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
@@ -767,11 +766,10 @@ PlasmoidItem {
                                 visible: !factValue.isList
                                 width: parent.width - (factValue.boxed ? 8 : 0)
                                 y: -factValue.offset
-                                // a time row carries its timestamp: "Sat 24 Oct 21:27 · 2 h ago", ticking with the widget's clock; the
-                                // bubble's first time row names the zone ("… 3:16 pm PST"), since every time here is this computer's
+                                // a time row carries its timestamp: "Sat 24 Oct 3:16 pm PST · 2 h ago", ticking with the widget's clock;
+                                // every time row names the zone, since every time here is this computer's (and the rows line up)
                                 readonly property bool timed: factValue.modelData.length > 2 && !!factValue.modelData[2]
-                                text: factValue.modelData[1] + (timed && factValue.index === bubbleBody.firstTimeRow ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") : "")
-                                    + (timed ? " \u00b7 " + root.ago(factValue.modelData[2]) : "")
+                                text: factValue.modelData[1] + (timed ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") + " \u00b7 " + root.ago(factValue.modelData[2]) : "")
                                 textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
                             }
                             GridLayout {
