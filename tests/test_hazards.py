@@ -291,3 +291,17 @@ def test_notice_no_launch_claims_is_an_orphan():
          "areas": [{"label": "A", "ring": [[34.3, -120.6], [34.4, -120.7], [32.0, -119.1]], "windows": [[1798594800, 1798609200], [1798681200, 1798695600]]}]}
     hazards.mark_slipped([z], [{"name": "Electron", "mission": "X", "net": 1798594800 + 3600, "lat": -39.26, "lon": 177.86, "status": "Go"}])
     assert z.get("orphan") is True and "net" not in z
+
+
+def test_two_notams_for_one_place_and_dates_fold_into_one_row():
+    """Coyote Wells, CA: 6/2652 and 6/2656, two strips, same kind, same dates -> one restriction with two areas and
+    both numbers; Pasadena's two notices on different days stay two (0.59)."""
+    from livemap_helper.feed import fold_tfrs
+    t = 1798600000
+    mk = lambda n, name, first, last: {"id": "tfr:" + n, "notam": n, "raw_type": "SECURITY", "type": "Security", "name": name, "first": first, "last": last, "issued": t,
+                                       "areas": [{"label": "A", "ring": [[32.7, -115.5], [32.7, -115.4], [32.6, -115.4]], "windows": [[first, last]]}]}
+    folded = fold_tfrs([mk("6/2652", "Coyote Wells, CA", t, t + 86400), mk("6/2656", "Coyote Wells, CA", t + 600, t + 86400 + 600),
+                        mk("6/5548", "Pasadena, CA", t + 86400, t + 90000), mk("6/5549", "Pasadena, CA", t + 2 * 86400, t + 180000)])
+    assert len(folded) == 3
+    cw = next(z for z in folded if "Coyote" in z["name"])
+    assert cw["notams"] == ["6/2652", "6/2656"] and [a["label"] for a in cw["areas"]] == ["A", "B"] and cw["id"] == "tfr:6/2652+6/2656"

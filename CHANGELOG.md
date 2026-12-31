@@ -47,6 +47,9 @@ release notes written at the time; their dates are the day the version was hande
   with an Alerts row in the bubble listing each event, its counties and its end. Half the rows on a wet day.
   Below, the counties are listed under their level, worst first, each with the level's map colour as a dot
   beside it; a county under a warning and a watch appears under the warning only - where it stands now.
+- Flight restrictions of one kind and place whose dates match fold into one row ("Security · Coyote Wells, CA · 2
+  areas"): the FAA issues a NOTAM per strip along the border, and the bubble now draws every strip on one chart
+  and lists every number. Notices for different days (Pasadena's two) stay apart.
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a

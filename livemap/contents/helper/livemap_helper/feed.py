@@ -667,12 +667,34 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Areas", "%d (%s)" % (len(areas), ", ".join(a.get("label") or "?" for a in areas)) if len(areas) > 1 else ""],
                 _at("From", it.get("first")),
                 _at("Until", it.get("last")),
-                ["NOTAM", "FDC %s \u00b7 FAA" % it["notam"] if it.get("notam") else ""],
+                ["NOTAM", ("FDC %s \u00b7 FAA" % " + ".join(it.get("notams") or [it["notam"]])) if it.get("notam") else ""],
                 ["Notice", it.get("text") or ""]]                    # the NOTAM as the FAA wrote it, whole (a LONG_FACTS row)
     return {"facts": [row for row in rows if row[1]], "image": image}
 
 
 # ------------------------------------------------------------------ feed -----
+def fold_tfrs(zones):
+    """The FAA issues one NOTAM per strip: Coyote Wells, CA has 6/2652 and 6/2656 for two stretches of the border,
+    same kind, same place, same dates. One row each is two rows that say the same thing, so restrictions of one
+    kind and place whose windows match within an hour fold into one - every area kept (re-lettered), every NOTAM
+    number listed, the chart drawing them all. Pasadena's two are different days and stay two."""
+    out, by_key = [], {}
+    for z in sorted(zones, key=lambda z: (z.get("notam") or z.get("id") or "")):
+        key = (z.get("raw_type"), (z.get("name") or "").strip().lower(), round((z.get("first") or 0) / 3600), round((z.get("last") or 0) / 3600))
+        m = by_key.get(key)
+        if m is None:
+            m = by_key[key] = dict(z, areas=list(z.get("areas") or []), notams=[z.get("notam")] if z.get("notam") else [])
+            out.append(m)
+            continue
+        for a in z.get("areas") or []:
+            m["areas"].append(dict(a, label=chr(ord("A") + len(m["areas"])) if len(m["areas"]) < 26 else a.get("label")))
+        if z.get("notam"):
+            m["notams"].append(z["notam"])
+        m["issued"] = max(m.get("issued") or 0, z.get("issued") or 0)
+        m["id"] = "tfr:" + "+".join(m["notams"]) if m["notams"] else m["id"]
+    return out
+
+
 RENEW_AFTER = 15 * 60                                       # a wallpaper read older than this is renewed by a widget refresh
 
 
@@ -1026,6 +1048,7 @@ def cmd_feed(args):
         budget = [6]                                               # six new charts a run; the rest next time
         standing = read_layers_int("tfr_standing", 0) if getattr(args, "on_map", False) else 0   # "On the map" follows the map's filter
         launch_list = [i for i in items if i.get("kind") == "launch"]
+        tfrs = fold_tfrs(tfrs)
         trace["tfr"] = {"file": str(TFRS), "zones": len(tfrs), "standing": standing, "kept": 0, "dropped": {}}
         for z in sorted(tfrs, key=lambda z: -(z.get("issued") or 0)):
             if (z.get("raw_type") or "") == "SPACE OPERATIONS":    # a launch's airspace: name the launch it serves
@@ -1056,7 +1079,7 @@ def cmd_feed(args):
                 if msg not in problems:
                     problems.append(msg)
             items.append({"kind": "tfr", "when": z.get("issued") or z.get("first") or now,
-                          "title": "%s \u00b7 %s" % (z.get("type") or "Flight restriction", z.get("name") or z.get("region") or ""),
+                          "title": "%s \u00b7 %s%s" % (z.get("type") or "Flight restriction", z.get("name") or z.get("region") or "", " \u00b7 %d areas" % len(z["areas"]) if len(z.get("notams") or []) > 1 else ""),
                           "detail": ("in force \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(z.get("first") or now))) + "until %s \u00b7 FAA" % time.strftime("%a %H:%M", time.localtime(z.get("last") or now)),
                           "url": z.get("url") or "https://tfr.faa.gov/", "lat": z.get("lat"), "lon": z.get("lon"),
                           "level": 2 if live and z.get("raw_type") in ("SECURITY", "VIP", "HAZARDS") else 1, "future": not live,
