@@ -33,6 +33,9 @@ release notes written at the time; their dates are the day the version was hande
   repeats (49 USC 40103(b)(3) through the deadly-force clause), the citations and the header are dropped; the
   place, the restriction, the reason ("ROSE PARADE", "FIRE FIGHTING ACFT OPS"), the exceptions and whom to call
   stay. About a third of the length. The FAA's page, linked from the bubble, has the whole text.
+- Widget: the bubble no longer closes the instant the pointer leaves the row - it can be crossed into - and hovering
+  its picture enlarges it: the bubble doubles in width and the chart or photo fills it, shrinking back when the
+  pointer leaves the picture.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

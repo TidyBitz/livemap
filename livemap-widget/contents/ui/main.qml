@@ -534,9 +534,12 @@ PlasmoidItem {
     // while a row stays hovered, the stamp is refreshed every minute
     Timer { interval: 60000; repeat: true; running: root.focusItem !== null; onTriggered: root.focusWrite(true) }
     onHoverHighlightChanged: focusSend.restart()
-    function bubbleFor(row, it) { bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
-    function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubble.visible = false; bubbleRow = null; } }
+    function bubbleFor(row, it) { bubbleHide.stop(); if (bubbleRow !== row) bubbleBody.zoom = false; bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
+    // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
+    // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
+    function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
     Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { bubble.visualParent = root.bubbleRow; bubble.visible = true; } }
+    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; } }
     PlasmaCore.Dialog {
         id: bubble
         type: PlasmaCore.Dialog.Tooltip
@@ -552,7 +555,11 @@ PlasmoidItem {
             // A picture the helper has not fetched yet (it fetches a few per feed run) shows as "fetching" until it has.
             readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
             readonly property bool pictureComing: root.previewMode >= 2 && !!it.image && picture === ""
-            width: Math.round(Kirigami.Units.gridUnit * 22 * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
+            property bool hovered: false
+            property bool zoom: false                   // the pointer is on the picture: the bubble widens to twice its width and the picture fills it
+            HoverHandler { onHoveredChanged: { bubbleBody.hovered = hovered; if (!hovered) bubbleHide.restart(); else bubbleHide.stop(); } }
+            width: Math.round(Kirigami.Units.gridUnit * (zoom ? 44 : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
+            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             height: implicitHeight                     // the dialog takes the item's size, and a layout does not size itself
             spacing: Kirigami.Units.smallSpacing
             RowLayout {
@@ -571,11 +578,15 @@ PlasmoidItem {
                 // A small bitmap (the package's satellite drawings are 384 px wide) is shown at its own size, centred,
                 // rather than stretched to a bubble that the Text size setting may have made wider than it; photographs
                 // and the helper's charts (720 px) fill the width as before.
-                readonly property bool small: status === Image.Ready && implicitWidth > 0 && implicitWidth < width * 0.85 && implicitWidth <= 400
+                readonly property bool small: !bubbleBody.zoom && status === Image.Ready && implicitWidth > 0 && implicitWidth < width * 0.85 && implicitWidth <= 400
                 Layout.fillWidth: true
                 Layout.preferredHeight: status === Image.Ready ? (small ? implicitHeight : Math.round(width * implicitHeight / Math.max(1, implicitWidth))) : Kirigami.Units.gridUnit * 4
                 source: bubbleBody.picture
                 fillMode: small ? Image.Pad : Image.PreserveAspectFit
+                // hovering the picture enlarges it: the bubble doubles in width and the picture fills it (a chart's
+                // roads and town names, a photo's detail); it shrinks back when the pointer leaves the picture
+                HoverHandler { id: pictureHover; onHoveredChanged: bubbleBody.zoom = hovered && picture.status === Image.Ready }
+                smooth: true; mipmap: bubbleBody.zoom
                 horizontalAlignment: Image.AlignHCenter; verticalAlignment: Image.AlignVCenter
                 asynchronous: true
                 cache: true
