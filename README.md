@@ -33,7 +33,7 @@ Earthquakes, storms and floods. Launches, flight restrictions and attacks on shi
 
 ## Install in a minute
 
-> **Which one to install.** The KDE Store and the [latest release](https://github.com/TidyBitz/livemap/releases/latest) carry the same build: the tagged version, which has run on a real desktop for a while and passed the checks before it was uploaded. That is the one to use. The code on `main` and on the branches is the next version in progress - fine to try, but it has not had that soak yet.
+> **Which one to install.** The KDE Store carries the tested release: a tagged version that has run on a real desktop for a while and passed the checks before it was uploaded. That is the one to use. The [releases here](https://github.com/TidyBitz/livemap/releases) are the same tagged builds; the code on `main` and on the branches is the next version in progress - fine to try, but it has not had that soak yet.
 
 **From inside Plasma** - no download: *Wallpaper type* › *Get New Plugins...* › search "Live World Map" › *Install*, then *Add Widgets* › *Get New Widgets...* › "Live World Map Events". The same two packages on the KDE Store: [wallpaper](https://store.kde.org/p/2382950/) · [widget](https://store.kde.org/p/2382952/).
 
