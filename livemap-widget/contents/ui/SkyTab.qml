@@ -147,6 +147,11 @@ ColumnLayout {
         }
     }
     onRadarOpenChanged: { if (radarOpen) radarFetch(); radarShow(radarOpen && active); }
+    // the radar closes when the user has gone elsewhere: neither the desktop's window nor the radar's is active
+    readonly property var deskWindow: sky.Window.window
+    Connections { target: sky.deskWindow; function onActiveChanged() { radarAway.restart(); } }
+    Connections { target: radarDialog; function onActiveChanged() { radarAway.restart(); } }
+    Timer { id: radarAway; interval: 150; onTriggered: if (sky.radarOpen && !(sky.deskWindow && sky.deskWindow.active) && !radarDialog.active) sky.radarOpen = false }
     Timer { interval: 10 * 60 * 1000; running: sky.radarOpen && sky.active; repeat: true; onTriggered: sky.radarFetch() }
     Timer { interval: 90000; running: sky.radarBusy; onTriggered: { sky.radarBusy = false; sky.radarProblem = sky.radarProblem || "The radar did not answer in time"; } }
     // the loop: half a second a frame, a longer hold on the newest

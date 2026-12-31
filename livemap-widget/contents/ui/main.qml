@@ -559,6 +559,13 @@ PlasmoidItem {
         bubble.visible = false; bubble.type = PlasmaCore.Dialog.AppletPopup; bubble.hideOnWindowDeactivate = true;
         bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; pinned = true; bubbleScroll.forceActiveFocus();
     }
+    // A pinned bubble lets go when the user has gone elsewhere: when neither the desktop's window nor the bubble's
+    // own is the active one (another window, a menu, another desktop). Checked a moment after either changes,
+    // because activation moves from one to the other when the bubble opens.
+    readonly property var deskWindow: root.Window.window
+    Connections { target: root.deskWindow; function onActiveChanged() { awayCheck.restart(); } }
+    Connections { target: bubble; function onActiveChanged() { awayCheck.restart(); } }
+    Timer { id: awayCheck; interval: 150; onTriggered: if (root.pinned && !(root.deskWindow && root.deskWindow.active) && !bubble.active) root.unpin() }
     function unpin() {
         if (!pinned) return;
         pinned = false; bubbleTimer.stop(); bubbleHide.stop();
