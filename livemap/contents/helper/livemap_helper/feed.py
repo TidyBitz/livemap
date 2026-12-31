@@ -599,8 +599,21 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 _at("Until", it.get("until")),
                 ["People exposed", extra.get("people") or ""],
                 ["Headline", it.get("headline") or ""]]
+        from .charts import FLOOD_TONE
         places = [str(p) for p in (it.get("places") or []) if p]
-        if places:
+        events = [e for e in (it.get("events") or []) if e.get("places")]
+        if len(events) > 1:
+            # the counties under each level, worst first; a county under a warning and a watch is listed under the
+            # warning only - where it stands now
+            listed = set()
+            for e in events:
+                mine = [c for c in e["places"] if c not in listed]
+                listed.update(mine)
+                if mine:
+                    # a fourth element: the level's colour on the map, for the dot beside the row's name
+                    rows.append([e["event"], "\u2022 " + "\n\u2022 ".join(mine[:40]) + ("\n\u2022 +%d more" % (len(mine) - 40) if len(mine) > 40 else ""),
+                                 None, "#%02x%02x%02x" % FLOOD_TONE.get(e.get("alert") or "green", FLOOD_TONE["green"])])
+        elif places:
             what = "county" if it.get("source") in (None, "nws") else "area"
             rows.append(["%d %s" % (len(places), what if len(places) == 1 else ("counties" if what == "county" else "areas")), "\u2022 " + "\n\u2022 ".join(places[:40]) + ("\n\u2022 +%d more" % (len(places) - 40) if len(places) > 40 else "")])
     elif kind == "tsunami":

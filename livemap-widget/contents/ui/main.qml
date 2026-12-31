@@ -618,12 +618,16 @@ PlasmoidItem {
                 rowSpacing: 1; columnSpacing: Kirigami.Units.largeSpacing
                 Repeater {
                     model: bubbleBody.facts
-                    delegate: PC3.Label {
+                    delegate: RowLayout {
                         required property var modelData
                         required property int index
                         Layout.row: index; Layout.column: 0
                         Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                        text: modelData[0]; opacity: 0.6; font.pointSize: root.smallPt
+                        spacing: Kirigami.Units.smallSpacing
+                        // a row that names a level (the counties under a flood warning, under a watch) carries the level's
+                        // colour on the map as a fourth element: a dot beside the name, so the bubble reads like the map
+                        Rectangle { visible: modelData.length > 3 && !!modelData[3]; width: 7; height: 7; radius: 3.5; color: modelData.length > 3 && modelData[3] ? modelData[3] : "transparent"; Layout.alignment: Qt.AlignVCenter }
+                        PC3.Label { text: modelData[0]; opacity: 0.6; font.pointSize: root.smallPt }
                     }
                 }
                 Repeater {

@@ -736,7 +736,7 @@ LONG_FACTS = ("Report", "Notice", "Alerts")                 # fact rows that car
 
 
 LONG_LEN = 1200
-LONG_LIST = re.compile(r"^\d+ (counties|areas|county|area|regions|places)$")   # a bulleted list of places ("8 counties"): shown whole, in two columns
+LONG_LIST = re.compile(r"^\d+ (counties|areas|county|area|regions|places)$|(Warning|Watch|Advisory|Statement|alert)$")   # a bulleted list of places ("8 counties"): shown whole, in two columns
 
 
 def utc_epoch(text, fmt="%Y-%m-%dT%H:%M:%S", length=19):
@@ -758,7 +758,7 @@ def clean(obj, maxlen=160):
     if isinstance(obj, dict):
         return {k: clean(v, maxlen) for k, v in obj.items()}
     if isinstance(obj, list):
-        if len(obj) in (2, 3) and isinstance(obj[0], str) and isinstance(obj[1], str) and (obj[0] in LONG_FACTS or LONG_LIST.match(obj[0])):
+        if len(obj) in (2, 3, 4) and isinstance(obj[0], str) and isinstance(obj[1], str) and (obj[0] in LONG_FACTS or LONG_LIST.match(obj[0])):
             return [obj[0], clean(obj[1], LONG_LEN)] + obj[2:]
         return [clean(v, maxlen) for v in obj]
     return obj

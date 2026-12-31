@@ -280,9 +280,12 @@ def group_nws(alerts):
             g = groups[k] = dict(a, members=[], area=[], counties_list=[], lats=[], lons=[], counties=0, places=[], events={})
             g["id"] = "nws:" + re.sub(r"[^A-Za-z0-9]+", "-", a["office"]).strip("-").lower()
         g["members"].append(a["id"])
-        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None})
+        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None, "places": []})
         ev["count"] += 1
         ev["counties"] += a.get("counties") or 0
+        for c in (a.get("places") or [c.strip() for c in a["name"].replace(", +", ";+").split(";") if c.strip() and not c.strip().startswith("+")]):
+            if c not in ev["places"]:
+                ev["places"].append(c)                              # this event's own counties, for the bubble's per-level lists
         if a.get("until") and (not ev["until"] or a["until"] > ev["until"]):
             ev["until"] = a["until"]
         if TIER_RANK.get(a.get("alert", "green"), 0) > TIER_RANK.get(g.get("alert", "green"), 0) or a["event"] == g["event"] and g["alert"] != a.get("alert"):

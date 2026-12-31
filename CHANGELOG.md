@@ -45,6 +45,8 @@ release notes written at the time; their dates are the day the version was hande
 - Floods: one item per forecast office (or country) rather than one per office and alert type: named for its
   worst alert with the others after it - "Flood Warning + Watch + Advisory · 20 counties · Boston/Norton MA" -
   with an Alerts row in the bubble listing each event, its counties and its end. Half the rows on a wet day.
+  Below, the counties are listed under their level, worst first, each with the level's map colour as a dot
+  beside it; a county under a warning and a watch appears under the warning only - where it stands now.
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a

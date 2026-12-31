@@ -307,6 +307,19 @@ def test_group_title_names_the_worst_event_then_the_rest():
     assert g["title_event"] == "Coastal Flood Warning + Flood Watch"
 
 
+def test_bubble_lists_counties_under_their_level():
+    """Each county under the worst level it is at: one under a warning and a watch is listed under the warning only."""
+    from livemap_helper.feed import facts_for
+    it = {"event": "Flood Warning", "alert": "orange", "name": "3 counties \u00b7 X", "source": "nws", "office": "X", "places": ["A", "B", "C"],
+          "events": [{"event": "Flood Warning", "alert": "orange", "count": 1, "counties": 2, "until": None, "places": ["A", "B"]},
+                     {"event": "Flood Watch", "alert": "green", "count": 1, "counties": 2, "until": None, "places": ["B", "C"]}]}
+    facts = facts_for("flood", it, {})["facts"]
+    rows = dict((r[0], r[1]) for r in facts)
+    assert rows["Flood Warning"] == "\u2022 A\n\u2022 B" and rows["Flood Watch"] == "\u2022 C" and "3 counties" not in rows
+    dots = dict((r[0], r[3]) for r in facts if len(r) > 3)
+    assert dots["Flood Warning"] == "#ff8c00" and dots["Flood Watch"] == "#4aa3ff"       # the map's colours, as dots beside the names
+
+
 # ---- earthquakes: EMSC merged with USGS ---------------------------------------------------------------------
 def test_emsc_parse_and_merge():
     from livemap_helper import quakes
