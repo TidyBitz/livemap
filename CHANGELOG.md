@@ -62,6 +62,8 @@ release notes written at the time; their dates are the day the version was hande
   chart can be looked at without it shrinking; which side the widget is on is read from where the pointer came in.
   While it grows the text keeps its width and settles once the pointer rests, so the long rows are not re-wrapped on
   every pointer move.
+- Widget: a space-debris row (an unclaimed re-entry notice) gets a sea chart in its bubble, like a maritime
+  incident's: the hazard strips in the launch layer's colour over the coast, with the window and a scale bar.
 - Widget: the bubble scrolls (wheel) when it is taller than the screen allows, instead of running off the bottom;
   and it pops out on the side away from the screen edge the widget is against (a widget on the right gets it on
   its left) rather than over the list.

@@ -17,7 +17,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 8                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 9                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -715,6 +715,84 @@ def tfr_chart(it, now=None, text=2, budget=None):
     img.save(tmp, "PNG")
     os.replace(tmp, out)
     _prune("tfr-")
+    return out
+
+
+# ---- space debris -------------------------------------------------------------------------------------------------
+
+DEBRIS_TONE = (255, 179, 71)                                         # #ffb347: the launch layer's default zone colour
+
+
+def debris_span(z):
+    """The chart's width in degrees: twice the hazard areas' extent, between 6° and 40° (a stage's re-entry strip
+    can run a thousand miles)."""
+    pts = [p for a in (z.get("areas") or []) for p in (a.get("ring") or [])]
+    if not pts:
+        return SPAN_LON
+    lon0 = sum(p[1] for p in pts) / len(pts)
+    lons = [((p[1] - lon0 + 180) % 360 - 180) for p in pts]
+    lats = [p[0] for p in pts]
+    extent = max(max(lons) - min(lons), (max(lats) - min(lats)) / 0.6, 1.0)
+    return max(6.0, min(40.0, 2.0 * extent))
+
+
+def debris_chart(z, now=None, text=2, budget=None):
+    """The sea around a space-debris hazard area (an unclaimed re-entry notice): every area's strip in the launch
+    layer's colour, full while live and fainter before, over the coast, like the maritime chart. Returns the png
+    path or None; cached by the record and its state, `budget` as for tfr_chart."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    land = _land()
+    areas = [a for a in (z.get("areas") or []) if len(a.get("ring") or []) >= 3]
+    if not land or not areas:
+        return None
+    now = now or time.time()
+    pts = [p for a in areas for p in a["ring"]]
+    lon0 = sum(p[1] for p in pts) / len(pts)
+    lon0 = sum(((p[1] - lon0 + 180) % 360 - 180) for p in pts) / len(pts) + lon0   # the mean on the circle (a strip across the date line)
+    lon0 = (lon0 + 180) % 360 - 180
+    lat0 = sum(p[0] for p in pts) / len(pts)
+    k = TEXT_SCALE[max(0, min(3, int(text)))]
+    windows = [w for a in areas for w in (a.get("windows") or [])]
+    live = any(w[0] <= now <= w[1] for w in windows)
+    span_lon = debris_span(z)
+    span_lat = span_lon * 0.6
+    key = hashlib.sha1(json.dumps([CHART_V, z.get("id"), [a["ring"] for a in areas], live, k], sort_keys=True).encode()).hexdigest()[:12]
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    out = PICTURES / ("debris-%s.png" % key)
+    if out.exists():
+        return out
+    if budget is not None:
+        if budget[0] <= 0:
+            return None
+        budget[0] -= 1
+    img, d, xy = _base(lat0, lon0, span_lon, span_lat, k, land, detail=span_lon < 12)
+    fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fill_layer)
+    for a in areas:
+        fd.polygon([xy(p[0], p[1]) for p in a["ring"]], fill=DEBRIS_TONE + (70 if live else 40,), outline=DEBRIS_TONE + (240 if live else 150,))
+    img.paste(fill_layer, (0, 0), fill_layer)
+    d = ImageDraw.Draw(img)
+    small = _font(round(12 * k))
+    # a scale bar: nautical miles, as on the maritime chart
+    nm = 500 if span_lon >= 20 else 200 if span_lon >= 10 else 100
+    bar = nm / 60 / max(0.2, math.cos(math.radians(lat0))) / span_lon * W
+    d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
+    d.text((16, H - 34), "%d nm" % nm, fill=INK, font=small)
+    word = "space debris area" + ("" if live else " (not yet in force)")
+    tw = d.textlength(word, font=small)
+    x = W - 16 - tw
+    d.text((x, H - 22), word, fill=INK, font=small, anchor="lm")
+    d.rectangle([x - 20, H - 27, x - 10, H - 17], fill=DEBRIS_TONE)
+    if windows:
+        lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
+        d.text((W - 16, H - 42), "%s \u2013 %s" % (time.strftime("%a %d %b %H:%M", time.localtime(lo)), time.strftime("%a %d %b %H:%M", time.localtime(hi))), fill=INK, font=small, anchor="rm")
+    tmp = out.with_name(out.name + ".%d.part" % os.getpid())
+    img.save(tmp, "PNG")
+    os.replace(tmp, out)
+    _prune("debris-")
     return out
 
 

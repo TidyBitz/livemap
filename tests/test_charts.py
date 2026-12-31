@@ -140,3 +140,21 @@ def test_alert_chart_fills_the_oblast_and_counts_the_others(land):
     assert px[0] > px[2] + 40                                         # this oblast: filled red
     assert charts.alert_chart(r, regions, alerts, now=1700000000) == path   # cached by the set under alert
     assert charts.alert_chart(r, regions, {"UA-05": {"status": "A"}}, now=1700000000) != path
+
+
+def test_debris_chart_draws_the_strip_and_keeps_to_its_budget(land):
+    """An unclaimed re-entry notice gets a sea chart like a maritime incident's: the strip in the launch layer's
+    colour, cached by record and state, and the per-run budget counts only new drawings."""
+    import time
+    now = time.time()
+    z = {"id": "nga:3836/26", "kind": "reentry", "areas": [{"ring": [[-30.0, 70.0], [-37.0, 86.0], [-41.0, 95.5], [-35.0, 79.5]],
+                                                            "windows": [[now - 3600, now + 7200]]}]}
+    budget = [1]
+    out = charts.debris_chart(z, now, budget=budget)
+    assert out and out.name.startswith("debris-") and budget == [0]
+    img = PIL.Image.open(out).convert("RGB")
+    assert any(abs(px[0] - 255) < 60 and px[2] < 120 and px[0] > px[2] + 60 for px in [img.getpixel((x, y)) for x in range(100, 620, 20) for y in range(80, 340, 20)])
+    assert charts.debris_chart(z, now, budget=[0]) == out            # cached: free
+    assert charts.debris_chart({"id": "x", "areas": [{"ring": [[-30.0, 70.0], [-37.0, 86.0], [-41.0, 95.5]], "windows": []}]}, now, budget=[0]) is None
+    assert charts.debris_chart({"id": "y", "areas": []}, now) is None
+    assert 6.0 <= charts.debris_span(z) <= 40.0

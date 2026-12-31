@@ -1039,6 +1039,8 @@ def cmd_feed(args):
     try:
         from .hazards import ZONES as _ZONES, SOURCE_WORDS
         zs = json.loads(_ZONES.read_text(encoding="utf-8")).get("zones", []) if _ZONES.exists() else []
+        from .charts import debris_chart
+        debris_budget = [4]                                        # four new charts a run; the rest next time
         for z in zs:
             if z.get("kind") != "reentry":
                 continue
@@ -1051,11 +1053,21 @@ def cmd_feed(args):
             who = " + ".join(SOURCE_WORDS.get(x["source"], x["source"]) for x in z.get("sources", []))
             live = any(w[0] <= now <= w[1] for w in windows)
             ring = z["areas"][0].get("ring") or [[0, 0]]
+            pic = ""
+            try:                                                   # the sea chart of the strips, like a maritime incident's
+                path = debris_chart(z, now, text=getattr(args, "text", 2), budget=debris_budget)
+                if path:
+                    pic = "file://" + str(path)
+            except Exception as e:                                 # noqa: BLE001 - a chart is a nicety
+                msg = "debris chart: %s" % str(e)[:80]
+                if msg not in problems:
+                    problems.append(msg)
             items.append({"kind": "launch", "when": z.get("issued") or lo, "title": "Space debris \u00b7 %s" % (z.get("region") or "open ocean"),
                           "detail": ("%s \u00b7 " % who) + ("live \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(lo))) + "until %s" % time.strftime("%a %H:%M", time.localtime(hi)) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
                           "url": next((x.get("url") for x in z.get("sources", []) if x.get("url")), "https://msi.nga.mil/NavWarnings"),
                           "lat": ring[len(ring) // 2][0], "lon": ring[len(ring) // 2][1], "level": 2 if live else 1, "future": not live,
-                          "key": "debris:%s" % z.get("id"), "image": "",
+                          "key": "debris:%s" % z.get("id"), "image": pic, "picture_url": "",
+                          "picture_note": "The sea around the hazard areas, in the launch layer's colour" if pic else "",
                           "facts": [["What", "A hazard area for falling space debris: where a spent rocket stage or a re-entering object is expected to come down"],
                                     ["Source", " \u00b7 ".join("%s %s" % (SOURCE_WORDS.get(x["source"], x["source"]), x.get("ref", "")) for x in z.get("sources", []))],
                                     _at("From", lo), _at("Until", hi), _duration(lo, hi),
