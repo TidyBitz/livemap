@@ -89,6 +89,9 @@ release notes written at the time; their dates are the day the version was hande
   scrolls inside the bubble (the wheel carries on to the bubble at the box's end), so a long NOTAM or UKMTO
   report does not make a very tall bubble. A county list gets the same box, with a faint back, and is no longer cut
   at forty names.
+- Widget: when the helper's answer cannot be read, the Sources line says so in one calm sentence (what, how big, the
+  parser's reason) and points to the journal, where the exception and the answer's head and tail are logged - no
+  screenful of raw JSON in red.
 - Widget: a refresh no longer sends the list back to the top; the place is kept.
 - Widget: the row under the pointer gets a thin border, so the pointer's row can be told in a wide list.
 - Widget: the bubble's first time row names the zone ("Wed 30 Dec 3:16 pm PST"): every time shown is this computer's.

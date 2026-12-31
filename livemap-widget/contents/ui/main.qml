@@ -372,7 +372,10 @@ PlasmoidItem {
                     if (pr.error) throw new Error(pr.error);              // the helper's own last line: stopped by its watchdog, or a crash
                     root.pastItems = pr.items || [];
                     root.historyFrom = pr.history_from || 0;
-                } catch (e) { root.softFail("The helper did not answer: " + String(data.stderr || data.stdout).trim().split("\n").pop()); }
+                } catch (e) {
+                    console.warn("livemap widget: past events failed:", String(e && e.message ? e.message : e).slice(0, 120), "| stdout tail:", String(data.stdout || "").slice(-300).replace(/\n/g, " "), "| stderr:", String(data.stderr || "").slice(-300));
+                    root.softFail("The helper did not answer for past events (" + String(e && e.message ? e.message : e).slice(0, 80) + "). Details: journalctl --user -b | grep \"livemap widget\"");
+                }
             } else if (source.indexOf('" feed ') >= 0) {
                 root.busy = false;
                 root.lateRetries = 0;
@@ -399,9 +402,17 @@ PlasmoidItem {
                     root.nowSec = Date.now() / 1000;
                     root.alertCheck();
                 } catch (e) {
-                    var why = e && e.helper ? e.message : String(data.stderr || data.stdout).trim().split("\n").pop();
-                    console.warn("livemap widget: feed failed after", Math.round((Date.now() - root.askedAt) / 100) / 10, "s:", why.slice(0, 160));
-                    root.softFail("The helper did not answer: " + why);
+                    // the helper's own error line is shown as it is; anything else (an answer that could not be read, a
+                    // crash's traceback) is said in one calm line, with the detail in the journal - never a screenful
+                    // of red: `journalctl --user -b | grep "livemap widget"` has the exception and the answer's head and tail
+                    var out = String(data.stdout || ""), err = String(data.stderr || "").trim();
+                    var why = e && e.helper ? e.message
+                            : err !== "" ? "the helper stopped with an error (" + err.split("\n").pop().slice(0, 120) + ")"
+                            : out.trim() === "" ? "no answer (empty output)"
+                            : "its answer could not be read (" + Math.round(out.length / 1024) + " KB, " + String(e && e.message ? e.message : e).slice(0, 80) + ")";
+                    console.warn("livemap widget: feed failed after", Math.round((Date.now() - root.askedAt) / 100) / 10, "s:", why,
+                                 "| stdout head:", out.slice(0, 300).replace(/\n/g, " "), "| stdout tail:", out.slice(-300).replace(/\n/g, " "), "| stderr:", err.slice(-300));
+                    root.softFail("The helper did not answer: " + why + ". Details: journalctl --user -b | grep \"livemap widget\"");
                 }
             } else if (source.indexOf('" mode ') >= 0) {
                 try { root.mode = JSON.parse(data.stdout); } catch (e) {}
@@ -1343,7 +1354,6 @@ PlasmoidItem {
                 property bool playersAsked: false
                 readonly property string playerCommand: customPlayer ? Plasmoid.configuration.LivePlayer : players.indexOf("mpv") >= 0 ? defaultPlayer : players.indexOf("vlc") >= 0 ? "vlc --one-instance" : ""
                 readonly property string playerName: customPlayer ? String(Plasmoid.configuration.LivePlayer).trim().split(/\s+/)[0].replace(/^.*\//, "") : players.indexOf("mpv") >= 0 ? "mpv" : players.indexOf("vlc") >= 0 ? "VLC" : ""
-                onVisibleChanged: if (visible && !playersAsked) { playersAsked = true; playerProbe.connectSource("for p in mpv vlc; do command -v $p >/dev/null 2>&1 && echo $p; done # players"); }
                 Exec {
                     id: playerProbe
                     onNewData: function (source, data) { disconnectSource(source); liveTab.players = String(data.stdout || "").trim().split("\n").filter(function (x) { return x !== ""; }); }
@@ -1369,7 +1379,10 @@ PlasmoidItem {
                     }
                 }
                 onChosenUrlChanged: resolve(chosenUrl)
-                onVisibleChanged: if (visible) resolve(chosenUrl)
+                onVisibleChanged: {
+                    if (visible) resolve(chosenUrl);
+                    if (visible && !playersAsked) { playersAsked = true; playerProbe.connectSource("for p in mpv vlc; do command -v $p >/dev/null 2>&1 && echo $p; done # players"); }
+                }
                 readonly property string videoId: idOf(chosenUrl) || (channelLive ? (resolved[chosenUrl] || "") : "")
                 readonly property string playlist: (function () { var m = chosenUrl.match(/[?&]list=([\w-]{10,})/); return m ? m[1] : ""; })()
                 property bool playHere: false              // "Play here" on the placeholder: embed for this popup session
