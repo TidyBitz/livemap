@@ -521,7 +521,14 @@ PlasmoidItem {
     property var focusItem: null
     property string focusLast: ""
     function focusOn(it) { if (!hoverHighlight) return; focusItem = it; focusSend.restart(); }
-    function focusOff(it) { if (focusItem === it || it === null) { focusItem = null; focusSend.restart(); } }
+    // The ring stays as long as the event's bubble shows: crossing from the row into the bubble (or pinning it)
+    // is still looking at that event, so the row's goodbye and the list's are ignored while the bubble is up;
+    // the bubble going away (bubbleHide, unpin) clears the ring itself.
+    function focusOff(it) {
+        if (bubble.visible && bubbleRow !== null && (it === null || it === bubbleItem)) return;
+        if (focusItem === it || it === null) { focusItem = null; focusSend.restart(); }
+    }
+    function focusClear() { if (focusItem !== null) { focusItem = null; focusSend.restart(); } }
     function focusWrite(force) {
         var it = focusItem;
         var doc = { open: root.inFront && root.hoverHighlight, at: Math.round(Date.now() / 1000) };
@@ -613,7 +620,7 @@ PlasmoidItem {
         bubble.visualParent = null;                                           // the same parent again would not move it
         bubble.visualParent = bubbleAnchor;
     }
-    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered && !root.pinned) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; } }
+    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered && !root.pinned) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; if (!full.hovered) root.focusClear(); } }
     PlasmaCore.Dialog {
         id: bubble
         type: PlasmaCore.Dialog.Tooltip
