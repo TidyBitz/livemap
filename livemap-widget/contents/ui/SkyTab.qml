@@ -37,7 +37,7 @@ ColumnLayout {
         busy = true;
         exec.connectSource(helperShell + "sky" + (fresh ? " --fresh" : "") + " # " + Date.now());
     }
-    onActiveChanged: if (active) refresh(false)
+    onActiveChanged: { if (active) refresh(false); radarShow(radarOpen && active); }
     Timer { interval: 20 * 60 * 1000; running: sky.active; repeat: true; onTriggered: sky.refresh(true) }
     Timer { interval: 60 * 1000; running: sky.active && sky.ready; repeat: true; onTriggered: sky.tick = Date.now() }   // the now line moves, the ages age
     property real tick: Date.now()
@@ -146,7 +146,7 @@ ColumnLayout {
             } catch (e) { sky.radarProblem = "The helper did not answer properly"; }
         }
     }
-    onRadarOpenChanged: if (radarOpen) radarFetch()
+    onRadarOpenChanged: { if (radarOpen) radarFetch(); radarShow(radarOpen && active); }
     Timer { interval: 10 * 60 * 1000; running: sky.radarOpen && sky.active; repeat: true; onTriggered: sky.radarFetch() }
     Timer { interval: 90000; running: sky.radarBusy; onTriggered: { sky.radarBusy = false; sky.radarProblem = sky.radarProblem || "The radar did not answer in time"; } }
     // the loop: half a second a frame, a longer hold on the newest
@@ -186,8 +186,6 @@ ColumnLayout {
         radarDialog.visualParent = null; radarDialog.visualParent = radarAnchor;
         radarDialog.visible = true;
     }
-    onRadarOpenChanged: radarShow(radarOpen && active)
-    onActiveChanged: radarShow(radarOpen && active)
     PlasmaCore.Dialog {
         id: radarDialog
         type: PlasmaCore.Dialog.AppletPopup

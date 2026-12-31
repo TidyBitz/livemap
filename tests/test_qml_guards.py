@@ -218,3 +218,32 @@ def test_no_property_set_twice_on_one_line():
                 if dup:
                     bad.append("%s:%d %s" % (path, n, ", ".join(sorted(dup))))
     assert not bad, bad
+
+
+def test_no_property_set_twice_in_one_object():
+    """The multi-line version of the check above: within one object (tracked by brace depth), a property or
+    signal handler that starts a line may appear once. SkyTab had two onActiveChanged handlers once (one old,
+    one added) and the widget would not load."""
+    import re
+    from pathlib import Path
+    starter = re.compile(r"^\s*((?:Layout|anchors|font)\.\w+|[a-z]\w*)\s*:(?!:)")
+    bad = []
+    for path in Path(".").glob("livemap*/contents/ui/*.qml"):
+        depth, objects, seen = 0, [0], {}                                  # objects: an id per open brace level
+        counter = 0
+        for n, raw in enumerate(path.read_text().splitlines(), 1):
+            line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', raw.split("//")[0])
+            m = starter.match(line)
+            if m and m.group(1) not in ("case", "default", "else"):
+                key = (objects[-1], m.group(1))
+                if key in seen:
+                    bad.append("%s:%d %s (also line %d)" % (path, n, m.group(1), seen[key]))
+                seen[key] = n
+            for ch in line:
+                if ch == "{":
+                    counter += 1; objects.append(counter); depth += 1
+                elif ch == "}":
+                    if len(objects) > 1:
+                        objects.pop()
+                    depth -= 1
+    assert not bad, bad
