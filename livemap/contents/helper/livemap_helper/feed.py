@@ -11,7 +11,7 @@ import urllib.request
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
 from .alerts import alert_history, fetch_air_alerts, ua_regions
 from .charts import placed
-from .common import DATA, EVENTS, PKG, HISTORY, read_layers_str, HISTORY_DAYS, VERSION, _age, area_text, emit, last_good, \
+from .common import clock, DATA, EVENTS, PKG, HISTORY, read_layers_str, HISTORY_DAYS, VERSION, _age, area_text, emit, last_good, \
     on_battery, read_fire_focus, read_fire_sources, read_flood_level, read_layers, read_layers_flag, read_layers_int, read_units, \
     wind_text, dist_text, speed_text, fetch_json, UA, read_layers_list, write_json
 from .fires import INCIDENT_SOURCES, cluster_hotspots, fetch_fires, fetch_hotspots, hotspot_source, incidents_cached, \
@@ -36,9 +36,8 @@ def _pos(lat, lon):
 
 
 def _when(ts):
-    import time
     try:
-        return time.strftime("%a %d %b %H:%M", time.localtime(float(ts)))
+        return clock(float(ts), "%a %d %b")
     except (TypeError, ValueError, OverflowError):
         return ""
 
@@ -155,7 +154,7 @@ def sat_facts(short, tles, crews=None, units=(0, 0), passes=None, cloud=None):
         rows.append(["Aboard (%d)" % len(crew) if i == 0 else " ", "%s \u00b7 %s%s%s" % (c["name"], c.get("country") or c.get("agency") or "", " " + c["flag"] if c.get("flag") else "", " \u00b7 " + stay if stay else "")])
     if passes:                                             # the next three over the home place
         for i, p in enumerate(passes[:3]):
-            rows.append(["Over you" if i == 0 else " ", "%s \u00b7 %s%s" % (time.strftime("%a %H:%M", time.localtime(p["rise"])), pass_text(p), "" if p.get("visible") else " \u00b7 in daylight, not visible")])
+            rows.append(["Over you" if i == 0 else " ", "%s \u00b7 %s%s" % (clock(p["rise"], "%a"), pass_text(p), "" if p.get("visible") else " \u00b7 in daylight, not visible")])
         if cloud is not None:
             rows.append(["Cloud now", "%d %% over your home (from the cloud image; a hint, not a forecast)" % cloud])
     return {"facts": [[k, v] for k, v in rows if v], "image": sat_picture(short)}
@@ -620,7 +619,7 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Area", it.get("name") or ""],
                 ["Issued by", extra.get("by") or ""],
                 ["Alerts", "\n".join("\u2022 %s \u00b7 %s%s" % (e["event"], "%d counties" % e["counties"] if e.get("counties", 0) > 1 else "%d alert%s" % (e["count"], "" if e["count"] == 1 else "s"),
-                                                        " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(e["until"])) if e.get("until") else "")
+                                                        " \u00b7 until " + clock(e["until"], "%a") if e.get("until") else "")
                                      for e in it.get("events") or []) if len(it.get("events") or []) > 1 else ""],
                 _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
                 _at("From", it.get("onset")),
@@ -907,8 +906,8 @@ def cmd_feed(args):
             starts = a.get("onset") if (a.get("onset") or 0) > now + 600 else None
             items.append({"kind": "flood", "when": a.get("issued") or a.get("onset") or now, "title": "%s \u00b7 %s" % (a.get("title_event") or a["event"], a["name"]),
                           "detail": "%s%s%s%s" % ({"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS"), "" if a.get("count") or a.get("source") not in (None, "nws") else " " + a["office"],
-                                                   " \u00b7 from " + time.strftime("%a %H:%M", time.localtime(starts)) if starts else "",
-                                                   " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(a["until"])) if a.get("until") else ""),
+                                                   " \u00b7 from " + clock(starts, "%a") if starts else "",
+                                                   " \u00b7 until " + clock(a["until"], "%a") if a.get("until") else ""),
                           "url": a["url"], "lat": a["lat"], "lon": a["lon"], "level": 3 if a["alert"] == "red" else 2 if a["alert"] == "orange" else 1, "key": a["id"],
                           **facts_for("flood", a, {"by": {"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS" + (" " + a["office"] if a.get("office") else ""))})})
             flood_items[-1] = (items[-1], a)
@@ -1059,18 +1058,18 @@ def cmd_feed(args):
             live = any(w[0] <= now <= w[1] for w in windows)
             # a notice is often a series of windows (a daily slot for a month): say which one is on or next
             nxt = next((w for w in windows if w[0] > now), None)
-            when_word = ("live \u00b7 " if live else "next %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(nxt[0])) if nxt else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(lo)))
+            when_word = ("live \u00b7 " if live else "next %s \u00b7 " % clock(nxt[0], "%a") if nxt else "from %s \u00b7 " % clock(lo, "%a"))
             series = []
             if len(windows) > 1:
-                starts = {time.strftime("%H:%M", time.localtime(w[0])) for w in windows}
-                ends = {time.strftime("%H:%M", time.localtime(w[1])) for w in windows}
+                starts = {clock(w[0]) for w in windows}
+                ends = {clock(w[1]) for w in windows}
                 daily = len(starts) == 1 and len(ends) == 1 and len(windows) >= 3
                 series.append(["Windows", "%d%s" % (len(windows), " \u00b7 daily %s\u2013%s" % (next(iter(starts)), next(iter(ends))) if daily else "")])
                 on = next((w for w in windows if w[0] <= now <= w[1]), None)
                 if on:
-                    series.append(_at("This window", on[0], " \u00b7 until %s" % time.strftime("%H:%M", time.localtime(on[1]))))
+                    series.append(_at("This window", on[0], " \u00b7 until %s" % clock(on[1])))
                 elif nxt:
-                    series.append(_at("Next window", nxt[0], " \u00b7 until %s" % time.strftime("%H:%M", time.localtime(nxt[1]))))
+                    series.append(_at("Next window", nxt[0], " \u00b7 until %s" % clock(nxt[1])))
             ring = z["areas"][0].get("ring") or [[0, 0]]
             pic = ""
             try:                                                   # the sea chart of the strips, like a maritime incident's
@@ -1082,7 +1081,7 @@ def cmd_feed(args):
                 if msg not in problems:
                     problems.append(msg)
             items.append({"kind": "launch", "when": z.get("issued") or lo, "title": "Space debris \u00b7 %s" % (z.get("region") or "open ocean"),
-                          "detail": ("%s \u00b7 " % who) + when_word + "until %s" % time.strftime("%a %d %b" if hi - now > 6 * 86400 else "%a %H:%M", time.localtime(hi)) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
+                          "detail": ("%s \u00b7 " % who) + when_word + "until %s" % (time.strftime("%a %d %b", time.localtime(hi)) if hi - now > 6 * 86400 else clock(hi, "%a")) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
                           "url": next((x.get("url") for x in z.get("sources", []) if x.get("url")), "https://msi.nga.mil/NavWarnings"),
                           "lat": ring[len(ring) // 2][0], "lon": ring[len(ring) // 2][1], "level": 2 if live else 1, "future": not live,
                           "key": "debris:%s" % z.get("id"), "image": pic, "picture_url": "", "chart_pending": not pic,
@@ -1136,7 +1135,7 @@ def cmd_feed(args):
                     problems.append(msg)
             items.append({"kind": "tfr", "when": z.get("issued") or z.get("first") or now,
                           "title": "%s \u00b7 %s%s" % (z.get("type") or "Flight restriction", z.get("name") or z.get("region") or "", " \u00b7 %d areas" % len(z["areas"]) if len(z.get("notams") or []) > 1 else ""),
-                          "detail": ("in force \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(z.get("first") or now))) + "until %s \u00b7 FAA" % time.strftime("%a %H:%M", time.localtime(z.get("last") or now)),
+                          "detail": ("in force \u00b7 " if live else "from %s \u00b7 " % clock(z.get("first") or now, "%a")) + "until %s \u00b7 FAA" % clock(z.get("last") or now, "%a"),
                           "url": z.get("url") or "https://tfr.faa.gov/", "lat": z.get("lat"), "lon": z.get("lon"),
                           "level": 2 if live and z.get("raw_type") in ("SECURITY", "VIP", "HAZARDS") else 1, "future": not live, "chart_pending": not pic,
                           "key": "tfr:%s" % (z.get("notam") or z.get("id")), **facts_for("tfr", z, None), "image": pic,
@@ -1182,7 +1181,7 @@ def cmd_feed(args):
                      _at("Sets", p["set"]), ["Towards", p["set_dir"]], ["Visible for", "%d min" % round(p["visible_seconds"] / 60) if p.get("visible") else "not visible: daylight"]]
             if cloud is not None:
                 facts.append(["Cloud now", "%d %% over your home" % cloud])
-            items.append({"kind": "sat", "when": p["rise"], "title": "%s over you at %s \u00b7 %s" % (p["sat"], time.strftime("%H:%M", time.localtime(p["rise"])), pass_text(p)),
+            items.append({"kind": "sat", "when": p["rise"], "title": "%s over you at %s \u00b7 %s" % (p["sat"], clock(p["rise"]), pass_text(p)),
                           "detail": "look %s, it climbs to %d\u00b0 in the %s" % (p["rise_dir"], p["max_el"], p["peak_dir"]) + ("" if p.get("visible") else " \u00b7 daylight, not visible"),
                           "url": "https://spotthestation.nasa.gov/", "lat": None, "lon": None, "level": 2 if p.get("visible") else 1, "future": True,
                           "key": "pass:%s:%d" % (p["sat"], p["rise"]), "facts": [r for r in facts if r[1]], "image": sat_picture(p["sat"])})

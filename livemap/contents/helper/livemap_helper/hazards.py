@@ -31,7 +31,7 @@ import json
 import re
 import time
 
-from .common import DATA, emit, last_good, write_json
+from .common import DATA, clock, emit, last_good, write_json
 
 ZONES = DATA / "hazard-zones.json"
 ADAPTERS = {}                                                       # name -> (fetch(), kept_hours)
@@ -207,7 +207,7 @@ def zones_for_launch(launch, zones, now):
         who = " + ".join(SOURCE_WORDS.get(s["source"], s["source"]) for s in z["sources"]) or "notice"
         letters = ", ".join(a["label"] for a in z["areas"] if a.get("label"))
         # local times, like every other time in the widget; the day when the window is not today's
-        day = lambda t: time.strftime("%a %H:%M" if abs(t - now) > 12 * 3600 else "%H:%M", time.localtime(t))   # noqa: E731
+        day = lambda t: clock(t, "%a" if abs(t - now) > 12 * 3600 else "")   # noqa: E731
         when = ("live " if now_live else "") + "%s\u2013%s" % (day(lo), day(hi)) + (" (%s)" % _span(lo, hi) if _span(lo, hi) else "")
         if hi < now:
             when = "ended %s" % day(hi)

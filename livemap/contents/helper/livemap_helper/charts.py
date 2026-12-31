@@ -13,7 +13,7 @@ import os
 import re
 import time
 
-from .common import BORDERS, DATA, write_json
+from .common import clock, BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
@@ -884,7 +884,7 @@ def debris_chart(z, now=None, text=2, budget=None):
     d.line([(16, H - 18), (16 + bar, H - 18)], fill=INK, width=2)
     d.text((16, H - 34), "%d nm" % nm, fill=INK, font=small)
     nxt = min((w[0] for w in windows if w[0] > now), default=None)
-    word = "space debris area" + (" (in force now)" if live else " (next window %s)" % time.strftime("%a %H:%M", time.localtime(nxt)) if nxt
+    word = "space debris area" + (" (in force now)" if live else " (next window %s)" % clock(nxt, "%a") if nxt
                                   else " (over)" if windows else "")
     tw = d.textlength(word, font=small)
     x = W - 16 - tw
@@ -893,7 +893,7 @@ def debris_chart(z, now=None, text=2, budget=None):
     _inset(img, lat0, lon0, span_lon, span_lat, land)
     if windows:
         lo, hi = min(w[0] for w in windows), max(w[1] for w in windows)
-        span = "%s \u2013 %s" % (time.strftime("%a %d %b %H:%M", time.localtime(lo)), time.strftime("%a %d %b %H:%M", time.localtime(hi)))
+        span = "%s \u2013 %s" % (clock(lo, "%a %d %b"), clock(hi, "%a %d %b"))
         if len(windows) > 1:
             span += " \u00b7 %d windows" % len(windows)
         d.text((W - 16, H - 42), span, fill=INK, font=small, anchor="rm")

@@ -7,7 +7,7 @@ import urllib.request
 # Python tries a host's addresses one after another and waits for each to time out. On a network
 # where IPv6 is advertised but does not actually work, that turned every download into a ~50 s
 # wait (seen in the field). Trying IPv4 first fixes that; IPv6 stays available as the fallback.
-from .common import DATA, MAX_BODY, NWS_UA, VERSION, _nws_get, _split, emit, last_good, remember_events, utc_epoch, \
+from .common import clock, DATA, MAX_BODY, NWS_UA, VERSION, _nws_get, _split, emit, last_good, remember_events, utc_epoch, \
     stale_note, fetch_json, write_json
 from .storms import gdacs_list
 
@@ -386,12 +386,11 @@ def cmd_nws_floods(args):
     except Exception as e:
         note = note or "US flood alerts: %s" % e
     if args.table:
-        import time
         print(note or "%d active official flood alerts (sources %d)" % (len(alerts), args.sources))
         for a in sorted(alerts, key=lambda a: ("green", "orange", "red").index(a["alert"]), reverse=True):
             print("  %-22s %-7s %-44s %s  until %s  %d rings  first seen %s" % (
                 a["event"][:22], a["alert"], a["name"][:44], "" if not args.each else a["office"][:18],
-                time.strftime("%a %H:%M", time.localtime(a["until"])) if a.get("until") else "?", len(a["area"]),
+                clock(a["until"], "%a") if a.get("until") else "?", len(a["area"]),
                 "%.1f h ago" % a["first_hours"] if a.get("first_hours") is not None else "unknown"))
     else:
         emit({"alerts": alerts, "note": note})

@@ -472,6 +472,22 @@ def read_units():
         return [0, 0]
 
 
+_CLOCK12 = None
+
+
+def clock(ts, prefix=""):
+    """A local time for the widget's text in the wallpaper's clock (Units page: 24-hour "18:26", 12-hour
+    "6:26 pm"), with an optional strftime prefix for the day or date: clock(t, "%a") -> "Thu 18:26" or
+    "Thu 6:26 pm". The clock choice is read once per process."""
+    global _CLOCK12
+    if _CLOCK12 is None:
+        u = read_units()
+        _CLOCK12 = bool(u[2]) if len(u) > 2 else False
+    lt = time.localtime(float(ts))
+    hhmm = time.strftime("%I:%M %p", lt).lstrip("0").lower() if _CLOCK12 else time.strftime("%H:%M", lt)
+    return (time.strftime(prefix, lt) + " " + hhmm) if prefix else hhmm
+
+
 def read_fire_focus():
     """The wallpaper's "Wildfire focus" (0 everything, 1 near people, 2 orange and red events only), for the feed."""
     try:

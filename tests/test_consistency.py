@@ -167,3 +167,19 @@ def test_clean_keeps_a_level_named_county_list_whole():
     assert row[1] == counties and row[3] == "#ff8c00"
     assert clean(["Flood Watch", counties]) == ["Flood Watch", counties]
     assert clean(["Headline", "x" * 300])[1].endswith("\u2026")
+
+
+def test_clock_follows_the_wallpapers_units(monkeypatch):
+    """Bubble times come out in the wallpaper's clock: 24-hour by default, 12-hour when the Units page says so."""
+    import time
+    from livemap_helper import common
+    t = time.mktime((2026, 12, 30, 18, 26, 0, 0, 0, -1))
+    monkeypatch.setattr(common, "_CLOCK12", None)
+    monkeypatch.setattr(common, "read_units", lambda: [1, 1, 1, 2])
+    assert common.clock(t) == "6:26 pm" and common.clock(t, "%a") == "Wed 6:26 pm"
+    monkeypatch.setattr(common, "_CLOCK12", None)
+    monkeypatch.setattr(common, "read_units", lambda: [0, 0, 0, 0])
+    assert common.clock(t, "%a %d %b") == "Wed 30 Dec 18:26"
+    monkeypatch.setattr(common, "_CLOCK12", None)
+    monkeypatch.setattr(common, "read_units", lambda: [0, 0])           # an older wallpaper: two values
+    assert common.clock(t) == "18:26"

@@ -73,6 +73,8 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
+- Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -
+  "Thu 6:26 pm" or "Thu 18:26"; they were always 24-hour. Times are in this computer's zone.
 - CI: every QML file is parsed by Qt's own parser (`scripts/qmlcheck.py`, qmldom) and the build fails on a parse
   error or a property set twice in one object - the mistake that twice broke the widget's load this week. Two
   identifiers that are reserved words to the parser (`short`, `long`) renamed.
