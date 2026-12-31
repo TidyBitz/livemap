@@ -1414,6 +1414,15 @@ PlasmoidItem {
                             onLinkActivated: function (link) { root.openWeb(link) }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                         }
+                        // the desktop player, for whoever has one set up (the settings page names it; mpv needs yt-dlp for YouTube)
+                        PC3.Button {
+                            Layout.topMargin: Kirigami.Units.smallSpacing
+                            icon.name: "media-playback-start"; text: "Open in " + (Plasmoid.configuration.LivePlayer || "mpv")
+                            enabled: root.webUrl(liveTab.chosenUrl) !== ""
+                            onClicked: { exec.connectSource((Plasmoid.configuration.LivePlayer || "mpv") + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now()); liveTab.infoPinned = false; liveTab.infoOpen = false; }
+                            PC3.ToolTip.text: "Runs: " + (Plasmoid.configuration.LivePlayer || "mpv") + " <url>  (mpv needs yt-dlp for YouTube; the player is set on the widget's settings page)"
+                            PC3.ToolTip.visible: hovered
+                        }
                     }
                 }
                 Loader {
@@ -1458,13 +1467,6 @@ PlasmoidItem {
                     PC3.ToolButton {
                         icon.name: "internet-web-browser"; text: "Open in browser"; display: PC3.AbstractButton.TextBesideIcon
                         enabled: root.webUrl(liveTab.chosenUrl) !== ""; onClicked: root.openWeb(liveTab.chosenUrl)
-                    }
-                    PC3.ToolButton {
-                        icon.name: "media-playback-start"; Accessible.name: "Open in a player"
-                        enabled: root.webUrl(liveTab.chosenUrl) !== ""
-                        onClicked: exec.connectSource((Plasmoid.configuration.LivePlayer || "mpv") + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now())
-                        PC3.ToolTip.text: "Open in a player - runs: " + (Plasmoid.configuration.LivePlayer || "mpv") + " <url>  (mpv needs yt-dlp for YouTube; the player is set on the settings page)"
-                        PC3.ToolTip.visible: hovered
                     }
                 }
                 PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
