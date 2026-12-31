@@ -17,7 +17,7 @@ from .common import clock, BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 15                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 16                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -496,6 +496,7 @@ def flood_span(it):
 # the map's own flood colours: red and orange for the warnings in the alert colours, the map's default flood blue
 # for the watch tier ("green" in the sources' own words - GDACS's seasonal high water, a watch or advisory)
 FLOOD_TONE = {"red": (255, 59, 59), "orange": (255, 140, 0), "green": (74, 163, 255)}   # #4aa3ff: the map's default FloodColor
+FLOOD_RANK = {"green": 0, "orange": 1, "red": 2}
 FLOOD_WORD = {"red": "severe", "orange": "warning", "green": "watch"}
 RIVER, LAKE = (70, 120, 170), (30, 60, 95)
 ROAD, ROAD_MINOR = (150, 140, 120), (100, 96, 88)                   # warm greys: a highway reads against the blue-grey land without shouting
@@ -623,7 +624,7 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     span_lat = span_lon * 0.6
     near = [(float(n["lat"]), float(n["lon"]), str(n.get("alert") or "green")) for n in neighbours
             if n is not it and placed(n) and abs(float(n["lat"]) - lat0) < span_lat and abs((float(n["lon"]) - lon0 + 180) % 360 - 180) < span_lon]
-    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], it.get("id") or it.get("key"), it.get("alert"), len(rings), round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
+    key = hashlib.sha1(json.dumps([CHART_V, _distance_unit()[0], it.get("id") or it.get("key"), it.get("alert"), len(rings), [len(e.get("area") or []) for e in it.get("events") or []], round(span_lon, 2), sorted(near), radar_frame[0] if radar_frame else 0, k], sort_keys=True).encode()).hexdigest()[:12]
     PICTURES.mkdir(parents=True, exist_ok=True)
     out = PICTURES / ("flood-%s.png" % key)
     note_radar = ""
@@ -644,15 +645,23 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     for _name, part in lines:
         if any(inside(p[0], p[1]) for p in part[::max(1, len(part) // 50)]):
             d.line([xy(p[1], p[0]) for p in part], fill=RIVER, width=1)
-    # the flood's area: filled in its alert colour, outlined; the rivers show through
+    # the flood's areas: filled in their alert colours, outlined; the rivers show through. An office's folded
+    # alerts carry an area per level, drawn watches first and the worst on top, each in its own colour; a single
+    # alert's area is drawn in the item's colour
     tone = FLOOD_TONE.get(str(it.get("alert") or "green"), FLOOD_TONE["green"])
-    if rings:
+    levels = [(str(e.get("alert") or "green"), [r for r in (pairs(r) for r in e.get("area") or []) if len(r) >= 3])
+              for e in it.get("events") or [] if e.get("area")]
+    levels = [(lv, rs) for lv, rs in levels if rs] or ([(str(it.get("alert") or "green"), rings)] if rings else [])
+    levels.sort(key=lambda lr: FLOOD_RANK.get(lr[0], 0))
+    if levels:
         fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         fd = ImageDraw.Draw(fill_layer)
-        for ring in rings:
-            pts = [xy(p[1], p[0]) for p in ring]
-            if len(pts) >= 3:
-                fd.polygon(pts, fill=tone + (70,), outline=tone + (230,))
+        for lv, rs in levels:
+            t = FLOOD_TONE.get(lv, FLOOD_TONE["green"])
+            for ring in rs:
+                pts = [xy(p[1], p[0]) for p in ring]
+                if len(pts) >= 3:
+                    fd.polygon(pts, fill=t + (70,), outline=t + (230,))
         img.paste(fill_layer, (0, 0), fill_layer)
         d = ImageDraw.Draw(img)
     # rain now
@@ -680,7 +689,12 @@ def flood_chart(it, neighbours, radar_frame=None, text=2):
     scale_bar(d, lat0, span_lon, small, 100 if span_lon >= 4 else 50 if span_lon >= 2.5 else 20)
     x = W - 16
     this_level = str(it.get("alert") or "green")
-    entries = [((150, 190, 240), "rain now", "box"), (tone, "this %s's area" % {"red": "warning", "orange": "warning", "green": "watch"}.get(this_level, "flood"), "box")]
+    entries = [((150, 190, 240), "rain now", "box")]
+    if len(levels) > 1:                                               # a box per level drawn, worst first
+        for lv, _rs in sorted(levels, key=lambda lr: -FLOOD_RANK.get(lr[0], 0)):
+            entries.append((FLOOD_TONE[lv], {"red": "severe warning", "orange": "warning", "green": "watch"}[lv] + " area", "box"))
+    else:
+        entries.append((tone, "this %s's area" % {"red": "warning", "orange": "warning", "green": "watch"}.get(this_level, "flood"), "box"))
     if near:                                                          # the other floods in view: a dot per tier that is there
         for lvl in ("red", "orange", "green"):
             if any(a == lvl for _la, _lo, a in near):

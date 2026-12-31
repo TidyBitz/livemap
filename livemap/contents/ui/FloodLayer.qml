@@ -155,17 +155,32 @@ Item {
     onNwsEachChanged: if (helper !== "" && wantWarnings) askNws()
     onWarnSourcesChanged: if (helper !== "" && wantWarnings) askNws()
 
+    // The areas to fill: an office's folded alerts carry an area per level (a watch's zones, a warning's
+    // polygon), each drawn in its own colour, watches first and the worst on top; a single alert's area is
+    // drawn in the item's colour. One part per level, flat, since a Repeater makes Items and a ShapePath is not one.
+    readonly property var areaParts: {
+        var parts = [];
+        if (!showArea) return parts;
+        for (var i = 0; i < shown.length; i++) {
+            var fl = shown[i], evs = fl.events || [], any = false;
+            for (var j = 0; j < evs.length; j++)
+                if (evs[j].area && evs[j].area.length > 0) { parts.push({ flood: fl, alert: evs[j].alert || "green", area: evs[j].area }); any = true; }
+            if (!any && fl.area && fl.area.length > 0) parts.push({ flood: fl, alert: fl.alert, area: fl.area });
+        }
+        parts.sort(function (a, b) { return levelOf(a) - levelOf(b); });
+        return parts;
+    }
     Repeater {                                    // the affected areas, under every mark
-        model: overlay.showArea ? overlay.shown : []
+        model: overlay.areaParts
         Shape {
             id: area
             required property var modelData
             required property int index
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
-            readonly property color tone: Geo.mix(overlay.inkOf(modelData), overlay.agedColor, overlay.agedOf(modelData))
+            readonly property color tone: Geo.mix(overlay.inkOf(modelData), overlay.agedColor, overlay.agedOf(modelData.flood))
             ShapePath {
-                fillColor: Qt.rgba(area.tone.r, area.tone.g, area.tone.b, overlay.areaOpacity * (1 - 0.5 * overlay.agedOf(area.modelData)))
+                fillColor: Qt.rgba(area.tone.r, area.tone.g, area.tone.b, overlay.areaOpacity * (1 - 0.5 * overlay.agedOf(area.modelData.flood)))
                 strokeColor: Qt.rgba(area.tone.r, area.tone.g, area.tone.b, Math.min(1, overlay.areaOpacity * 2.5))
                 strokeWidth: Math.max(1, 0.8 * overlay.unit)
                 PathMultiline { paths: overlay.project(area.modelData.area || [], overlay.width, overlay.height) }

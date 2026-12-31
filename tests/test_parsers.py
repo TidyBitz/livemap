@@ -1025,3 +1025,21 @@ def test_nws_names_zones_as_zones_not_counties():
     g = floods.group_nws([a("Flash Flood Warning", "red", 1, 1, "counties"), dict(a("Flash Flood Warning", "red", 1, 2, "counties"), places=["P0"]), a("Flood Watch", "green", 3, 3, "zones")])[0]
     alerts = next(r[1] for r in facts_for("flood", dict(g, kind="flood"), {})["facts"] if r[0] == "Alerts")
     assert "Flash Flood Warning \u00b7 1 county \u00b7 2 alerts" in alerts and "Flood Watch \u00b7 3 zones" in alerts
+
+
+def test_group_keeps_each_levels_area_and_labels_the_envelope():
+    """An office's folded alerts: every level keeps its own rings (the chart and the map colour each as itself), the
+    union stays on the group for the wallpaper, and the bubble's time rows say they are the envelope, not one alert's."""
+    from livemap_helper.feed import facts_for
+    ring = lambda k: [[-122.0 + k, 37.0, -122.0 + k, 37.5, -121.5 + k, 37.5, -122.0 + k, 37.0]]
+    a = lambda ev, alert, i: {"id": "x%d" % i, "office": "San Francisco CA", "event": ev, "alert": alert, "counties": 1, "name": "P%d" % i, "area": ring(i), "lat": 37.0, "lon": -122.0,
+                              "until": 1800000000 + i, "onset": 1799990000 - i, "issued": 1799990000 + i, "source": "nws", "url": "u", "headline": "h%d" % i}
+    g = floods.group_nws([a("Flood Watch", "green", 1), a("Flash Flood Warning", "red", 2), a("Flood Watch", "green", 3)])[0]
+    by = {e["event"]: e for e in g["events"]}
+    assert by["Flood Watch"]["area"] == ring(1) + ring(3) and by["Flash Flood Warning"]["area"] == ring(2)
+    assert len(g["area"]) == 3 and g["issued"] == 1799990003 and g["onset"] == 1799989997 and g["until"] == 1800000003
+    labels = [r[0] for r in facts_for("flood", g, {"by": "NWS"})["facts"]]
+    assert "Latest issued" in labels and "First from" in labels and "Last until" in labels and "Worst alert" in labels
+    one = floods.group_nws([a("Flood Watch", "green", 1)])[0]
+    labels = [r[0] for r in facts_for("flood", one, {"by": "NWS"})["facts"]]
+    assert "From" in labels and "Until" in labels and "Latest issued" not in labels

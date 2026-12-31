@@ -167,6 +167,9 @@ NWS_LEVEL = {"Flash Flood Warning": "red", "Flood Warning": "orange", "Coastal F
              "Flood Watch": "green", "Flash Flood Watch": "green", "Flood Advisory": "green"}
 
 
+ZONES_PER_ALERT = 40                             # a watch names its forecast zones; every one of them is drawn, up to this
+RINGS_PER_ALERT = 40                             # the rings those zones (or the warning's polygon) make
+RINGS_PER_GROUP = 80                             # an office's alerts folded together: the union the wallpaper fills
 NWS_ZONES_PER_RUN = 40                           # new zone polygons fetched per refresh; the rest come next time (cached for good)
 
 
@@ -237,14 +240,14 @@ def fetch_nws_floods():
         if g and g.get("type") in ("Polygon", "MultiPolygon"):
             rings = flood_area({"features": [f]})
         else:
-            for z in (pr.get("affectedZones") or [])[:24]:
+            for z in (pr.get("affectedZones") or [])[:ZONES_PER_ALERT]:
                 try:
                     r, was_fetched = nws_zone_rings(z, budget)
                     rings += r
                     fetched += was_fetched
                 except Exception:
                     pass
-            rings = rings[:12]
+            rings = rings[:RINGS_PER_ALERT]
         lat, lon = _ring_centre(rings)
         if lat is None:
             continue                               # nothing to place it by yet (zones still to fetch): next time
@@ -285,8 +288,9 @@ def group_nws(alerts):
             g = groups[k] = dict(a, members=[], area=[], counties_list=[], lats=[], lons=[], counties=0, places=[], events={})
             g["id"] = "nws:" + re.sub(r"[^A-Za-z0-9]+", "-", a["office"]).strip("-").lower()
         g["members"].append(a["id"])
-        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None, "places": [], "unit": a.get("unit") or "counties"})
+        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None, "places": [], "unit": a.get("unit") or "counties", "area": []})
         ev["count"] += 1
+        ev["area"] = (ev["area"] + a["area"])[:RINGS_PER_ALERT]    # this level's own areas: the chart and the map colour each level as itself
         if ev["unit"] != (a.get("unit") or "counties"):
             ev["unit"] = "areas"
         if g.get("unit") != (a.get("unit") or "counties"):
@@ -300,7 +304,7 @@ def group_nws(alerts):
         if TIER_RANK.get(a.get("alert", "green"), 0) > TIER_RANK.get(g.get("alert", "green"), 0) or a["event"] == g["event"] and g["alert"] != a.get("alert"):
             g["alert"], g["event"], g["headline"] = a.get("alert", "green"), a["event"], a.get("headline") or g.get("headline")   # the item is as bad as its worst alert, and says so
         g["counties"] += a.get("counties") or 0
-        g["area"] = (g["area"] + a["area"])[:24]
+        g["area"] = (g["area"] + a["area"])[:RINGS_PER_GROUP]
         g["counties_list"] += [c.strip() for c in a["name"].replace(", +", ";+").split(";") if c.strip() and not c.strip().startswith("+")]
         g["places"] += [c for c in (a.get("places") or []) if c not in g["places"]]
         g["lats"].append(a["lat"]); g["lons"].append(a["lon"])
