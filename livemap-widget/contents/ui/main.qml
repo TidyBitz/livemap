@@ -566,6 +566,24 @@ PlasmoidItem {
     Connections { target: root.deskWindow; function onActiveChanged() { awayCheck.restart(); } }
     Connections { target: bubble; function onActiveChanged() { awayCheck.restart(); } }
     Timer { id: awayCheck; interval: 150; onTriggered: if (root.pinned && !(root.deskWindow && root.deskWindow.active) && !bubble.active) root.unpin() }
+    // A switch to another virtual desktop changes no window's activation (the desktop stays "active"), so the popups
+    // would ride along; while one is open, KWin's current desktop is asked once a second over D-Bus and a change closes
+    // them. Nothing runs while no popup is open.
+    property string deskAtPin: ""
+    readonly property bool popupOpen: pinned || skyTab.radarOpen
+    readonly property string deskCmd: "d=$(qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.current 2>/dev/null || qdbus org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.current 2>/dev/null); echo \"$d\" # vdesk"
+    onPopupOpenChanged: { deskAtPin = ""; if (popupOpen) deskPoll.connectSource(root.deskCmd); }
+    Timer { interval: 1000; running: root.popupOpen; repeat: true; onTriggered: deskPoll.connectSource(root.deskCmd + " " + Date.now()) }
+    Exec {
+        id: deskPoll
+        onNewData: function (source, data) {
+            disconnectSource(source);
+            var d = String(data.stdout || "").trim();
+            if (d === "") return;                                        // no KWin on the bus (another compositor): nothing to compare
+            if (root.deskAtPin === "") { root.deskAtPin = d; return; }
+            if (d !== root.deskAtPin) { root.unpin(); skyTab.radarOpen = false; }
+        }
+    }
     function unpin() {
         if (!pinned) return;
         pinned = false; bubbleTimer.stop(); bubbleHide.stop();
@@ -1607,6 +1625,7 @@ PlasmoidItem {
 
             // ---- Sky: the weather, sun, moon and tonight's sky at the home place (SkyTab.qml) ----
             SkyTab {
+                id: skyTab
                 visible: tabs.currentIndex === 2
                 pt: root.pt; smallPt: root.smallPt
                 active: visible && root.inFront

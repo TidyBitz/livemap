@@ -403,12 +403,12 @@ def local_pictures(items):
 SNAPSHOT_READY_HOUR = 19                        # solar hour from which a day's snapshot is asked for (pass ~13:30 + processing)
 
 
-def mostly_black(im, share=0.15):
+def mostly_black(im, share=0.04):
     """True when more than `share` of a picture is (near) black. A daytime true-colour composite has no night in it,
     so black means "not imaged yet": a Worldview snapshot for a day the satellite has not yet covered here comes
     back black where the swath is missing - sometimes a strip of real imagery along one edge, sometimes a third
-    of the box - which the date arithmetic cannot foresee. The bar is low on purpose: a sixth of the box black
-    is already a hole, and a rejected tile only costs a retry an hour later."""
+    of the box - which the date arithmetic cannot foresee. The bar is low on purpose: a black wedge in one corner
+    (a twenty-fifth of the box) is already a hole, and the next try is the other satellites, then the day before."""
     try:
         small = im.convert("L")
         small.thumbnail((64, 64))

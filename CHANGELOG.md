@@ -76,7 +76,8 @@ release notes written at the time; their dates are the day the version was hande
 - Widget: a click on a row selects it (highlighted) and pins its bubble open - it stays while the pointer wanders
   (reading a long notice, scrolling its box) and other rows' hovers do nothing; it lets go on a scroll of the list,
   a click anywhere else (the desktop, another window, another row), a switch to another window or desktop, the
-  bubble's own x, or Escape. The radar window closes the same way. A second click on the selected row
+  bubble's own x, or Escape. The radar window closes the same way. While one is open the widget asks KWin for the
+  current virtual desktop once a second, so a desktop switch closes it too. A second click on the selected row
   opens the link, as does the bubble's last line or the row's link button - a click no longer jumps to the browser.
 - Widget: with the player's bar off (the default), the Live tab's stream is a plain picture: the pointer never reaches
   YouTube's player, so its hover overlays (title bar, share, watch-on-YouTube, the pause glyph) never appear.
@@ -123,6 +124,8 @@ release notes written at the time; their dates are the day the version was hande
 - Widget: the bubble scrolls (wheel) when it is taller than the screen allows, instead of running off the bottom;
   and it pops out on the side away from the screen edge the widget is against (a widget on the right gets it on
   its left) rather than over the list.
+- Widget: a satellite crop with a black wedge (today's pass not yet covering a corner) is passed over for the other
+  satellites' picture or yesterday's whole one, as a mostly-black one already was.
 - Widget: a flood with several levels lists every county in one box, under a heading per level (its map colour as a
   dot, its count), worst first - one scroll box, not one per level.
 - Widget: a flood's per-level county list was cut short ("N…") - the level-named rows were treated as short facts.

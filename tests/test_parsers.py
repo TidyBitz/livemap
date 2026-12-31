@@ -812,8 +812,9 @@ def test_mostly_black_snapshot_is_not_kept():
     black = Image.new("RGB", (560, 400), (0, 0, 0))
     strip = black.copy(); strip.paste((40, 90, 160), (0, 340, 560, 400))                 # a strip of sea along the bottom, the rest black
     third = Image.new("RGB", (560, 400), (60, 110, 60)); third.paste((0, 0, 0), (0, 0, 190, 400))   # the western third not imaged yet (Peru)
-    land = Image.new("RGB", (560, 400), (60, 110, 60)); land.paste((0, 0, 0), (0, 0, 40, 400))     # a sliver of nothing at the edge
-    assert mostly_black(black) and mostly_black(strip) and mostly_black(third) and not mostly_black(land)
+    sliver = Image.new("RGB", (560, 400), (60, 110, 60)); sliver.paste((0, 0, 0), (0, 0, 40, 400))   # a sliver of nothing at the edge (7 %): a hole too, since 30 Dec
+    land = Image.new("RGB", (560, 400), (60, 110, 60)); land.paste((0, 0, 0), (0, 0, 10, 400))       # under 2 %: kept
+    assert mostly_black(black) and mostly_black(strip) and mostly_black(third) and mostly_black(sliver) and not mostly_black(land)
 
 
 # ---- rain radar (RainViewer) -------------------------------------------------------------------------------
