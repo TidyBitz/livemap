@@ -322,3 +322,10 @@ def test_a_long_notam_is_kept_whole():
     assert NOTICE_LEN >= 4000
     long = clean({"facts": [["Notice", "X" * 4000]]})["facts"][0][1]
     assert len(long) == 4000
+
+
+def test_tidy_notice_keeps_web_addresses_whole():
+    """The sentence spacing ("8276.E. THE" -> "8276. E. THE") must not break "HTTPS://TFR.FAA.GOV/" into pieces."""
+    from livemap_helper.faa_tfr import tidy_notice
+    out = tidy_notice("CTC THE SOSC AT 202-267-8276.E. REVIEW AT HTTPS://TFR.FAA.GOV/ OR HTTPS://WWW.1800WXBRIEF.COM. 2701010500-2701010900")
+    assert "8276. E. REVIEW" in out and "HTTPS://TFR.FAA.GOV/" in out and "HTTPS://WWW.1800WXBRIEF.COM." in out

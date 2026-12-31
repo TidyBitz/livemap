@@ -81,7 +81,10 @@ def tidy_notice(text):
     the whole text."""
     out = BOILERPLATE.sub(" ", str(text or ""))
     out = SPACES.sub(" ", out).replace(" .", ".").replace(" ,", ",").strip(" ,.;")
-    out = re.sub(r"(?<=[A-Z0-9])\. ?(?=[A-Z])", ". ", out)
+    # a space after each full stop between sentences - but not inside a web address ("HTTPS://TFR.FAA.GOV/")
+    # or a dotted abbreviation at the end of one, which the FAA writes without spaces too
+    parts = re.split(r"(HTTPS?://\S+|WWW\.\S+)", out)
+    out = "".join(part if i % 2 else re.sub(r"(?<=[A-Z0-9])\. ?(?=[A-Z])", ". ", part) for i, part in enumerate(parts))
     return out
 
 

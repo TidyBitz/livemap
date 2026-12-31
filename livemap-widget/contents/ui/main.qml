@@ -811,7 +811,9 @@ PlasmoidItem {
                                 height: Math.max(12, factValue.noteCap * factValue.noteCap / Math.max(1, factValue.fullHeight))
                                 y: (factValue.noteCap - height) * (factValue.offset / Math.max(1, factValue.fullHeight - factValue.noteCap))
                             }
-                            PC3.Label {
+                            // A TextEdit rather than a Label, read-only: in a pinned bubble (a real window, with focus) the text can
+                            // be selected with the mouse and copied with Ctrl+C, and a web address in a notice is a link
+                            TextEdit {
                                 id: plain
                                 visible: !factValue.isList
                                 width: parent.width - (factValue.boxed ? 8 : 0)
@@ -819,8 +821,16 @@ PlasmoidItem {
                                 // a time row carries its timestamp: "Sat 24 Oct 3:16 pm PST · 2 h ago", ticking with the widget's clock;
                                 // every time row names the zone, since every time here is this computer's (and the rows line up)
                                 readonly property bool timed: factValue.modelData.length > 2 && !!factValue.modelData[2]
-                                text: factValue.modelData[1] + (timed ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") + " \u00b7 " + root.ago(factValue.modelData[2]) : "")
-                                textFormat: Text.PlainText; wrapMode: Text.Wrap; font.pointSize: root.smallPt
+                                readonly property string raw: factValue.modelData[1] + (timed ? " " + Qt.formatTime(new Date(factValue.modelData[2] * 1000), "t") + " \u00b7 " + root.ago(factValue.modelData[2]) : "")
+                                readonly property bool linky: /https?:\/\/\S/i.test(raw)
+                                text: linky ? raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")
+                                                 .replace(/(https?:\/\/[^\s<]+[^\s<.,;:)\]])/gi, "<a href=\"$1\">$1</a>") : raw   // the FAA writes HTTPS:// in capitals
+                                textFormat: linky ? TextEdit.RichText : TextEdit.PlainText
+                                wrapMode: TextEdit.Wrap; font.pointSize: root.smallPt; font.family: Kirigami.Theme.defaultFont.family
+                                color: Kirigami.Theme.textColor; selectionColor: Kirigami.Theme.highlightColor; selectedTextColor: Kirigami.Theme.highlightedTextColor
+                                readOnly: true; selectByMouse: root.pinned; persistentSelection: false
+                                onLinkActivated: function (link) { root.openWeb(link) }
+                                HoverHandler { enabled: plain.linky && plain.hoveredLink !== ""; cursorShape: Qt.PointingHandCursor }
                             }
                             GridLayout {
                                 id: listGrid
