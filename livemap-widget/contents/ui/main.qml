@@ -538,34 +538,26 @@ PlasmoidItem {
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
     function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
-    Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { bubble.visualParent = root.bubbleRow; bubble.visible = true; root.placeBubble(); } }
+    Timer { id: bubbleTimer; interval: 550; onTriggered: if (root.bubbleRow) { root.placeBubble(); bubble.visible = true; } }
     // The bubble sits beside the widget with its top level with the row (the picture is at the top, so the pointer
-    // slides straight across to it), on whichever side has room, kept on the screen. Plasma's own placement
-    // centres a dialog on its parent and lets a tall one lag behind the pointer near the screen's edge. A few
-    // property reads per hover: no cost worth measuring.
+    // slides straight across to it). Plasma places a dialog centred on its visual parent and keeps it on the screen,
+    // and on Wayland only Plasma can place a window at all - so the bubble's visual parent is a one-pixel anchor
+    // moved to where the bubble's centre should be: half the bubble's height below the row's top.
+    Item { id: bubbleAnchor; width: 1; height: 1; opacity: 0 }           // as wide as the row, so Plasma's flip to the other side lands beside the widget
     function placeBubble() {
         var row = root.bubbleRow;
-        if (!row || !bubble.visible) return;
-        var win = root.Window.window;
-        if (!win) return;
-        var rowTop = row.mapToGlobal(0, 0);
-        var left = win.x, right = win.x + win.width;
-        var scr = bubble.screen || win.screen;
-        var sx = scr ? scr.virtualX : 0, sy = scr ? scr.virtualY : 0, sw = scr ? scr.width : 100000, sh = scr ? scr.height : 100000;
-        var gap = Kirigami.Units.smallSpacing;
-        var w = bubble.width, h = bubble.height;
-        var x = right + gap;
-        if (x + w > sx + sw && left - gap - w >= sx) x = left - gap - w;      // no room on the right: the left
-        var y = rowTop.y - gap;
-        if (y + h > sy + sh) y = sy + sh - h;                                  // keep it on the screen
-        if (y < sy) y = sy;
-        bubble.x = Math.round(x); bubble.y = Math.round(y);
+        if (!row) return;
+        var p = row.mapToItem(root, 0, 0);
+        bubbleAnchor.x = Math.round(p.x); bubbleAnchor.width = Math.max(1, row.width);
+        bubbleAnchor.y = Math.round(p.y - Kirigami.Units.smallSpacing + bubble.height / 2);
+        bubble.visualParent = null;                                           // the same parent again would not move it
+        bubble.visualParent = bubbleAnchor;
     }
     Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; } }
     PlasmaCore.Dialog {
         id: bubble
         type: PlasmaCore.Dialog.Tooltip
-        location: PlasmaCore.Types.Floating        // placed by placeBubble(): beside the widget, level with the row
+        location: PlasmaCore.Types.LeftEdge        // beside the widget (Plasma flips it to the other side at a screen edge); see placeBubble()
         backgroundHints: PlasmaCore.Dialog.SolidBackground   // opaque: a see-through bubble over the map is hard to read
         hideOnWindowDeactivate: false
         visible: false
@@ -582,8 +574,7 @@ PlasmoidItem {
             HoverHandler { onHoveredChanged: { bubbleBody.hovered = hovered; if (!hovered) bubbleHide.restart(); else bubbleHide.stop(); } }
             width: Math.round(Kirigami.Units.gridUnit * (zoom ? 44 : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
             Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            onWidthChanged: root.placeBubble()
-            onHeightChanged: root.placeBubble()
+            onHeightChanged: if (bubble.visible) root.placeBubble()          // taller or shorter (the enlarged picture): keep the top at the row
             height: implicitHeight                     // the dialog takes the item's size, and a layout does not size itself
             spacing: Kirigami.Units.smallSpacing
             RowLayout {
