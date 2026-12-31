@@ -66,8 +66,8 @@ release notes written at the time; their dates are the day the version was hande
   raid, space debris) and on the satellite crops; not on pictures that are someone else's (ShakeMaps, storm cones).
   A close chart (a county's flood, a stadium's airspace) gets a closer globe - a cap of the sphere with country
   borders and state and province lines, so the country and the state can be told. Drawn from the chart's own country outlines; nothing fetched.
-- Widget: a space-debris notice that is a series of windows (a daily slot for a month) says so - "Windows 29 · daily
-  10:26–11:06", "Next window …" or "This window …" - and the chart's key says "in force now" or "next window Thu
+- Widget: a space-debris notice that is a series of windows (a daily slot for a month) says so - "Windows 29 windows
+  · daily 10:26–11:06 · 40 min each", "Next window …" or "This window …" - and the chart's key says "in force now" or "next window Thu
   14:00" instead of "not yet in force" beside a From date weeks ago.
 - Widget: no bubble opens while the list is moving under the wheel (it waits for the list to rest), and leaving the
   widget closes the bubble at once unless the pointer is heading for it.
@@ -83,6 +83,7 @@ release notes written at the time; their dates are the day the version was hande
   and the desktop player ("Open in mpv") and "Who is aboard" live in the ? notes.
 - Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
   provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
+- Widget: durations spell out days ("29 days", "2 days 8 h"); hours and minutes stay short.
 - Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -
   "Thu 6:26 pm" or "Thu 18:26"; they were always 24-hour. Times are in this computer's zone.
 - CI: every QML file is parsed by Qt's own parser (`scripts/qmlcheck.py`, qmldom) and the build fails on a parse

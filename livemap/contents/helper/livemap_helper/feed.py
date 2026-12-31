@@ -43,7 +43,8 @@ def _when(ts):
 
 
 def _span(a, b):
-    """How long from a to b, in plain units: "45 min", "4 h 23 min", "2 d 8 h", "3 d"."""
+    """How long from a to b, in plain units: "45 min", "4 h 23 min", "2 days 8 h", "1 day" - days spelt out,
+    hours and minutes short, so a bare number never reads as minutes."""
     try:
         n = int(float(b) - float(a))
     except (TypeError, ValueError):
@@ -54,7 +55,7 @@ def _span(a, b):
     h, rem = divmod(rem, 3600)
     m = rem // 60
     if d:
-        return "%d d%s" % (d, " %d h" % h if h else "")
+        return "%d day%s%s" % (d, "" if d == 1 else "s", " %d h" % h if h else "")
     if h:
         return "%d h%s" % (h, " %d min" % m if m else "")
     return "%d min" % max(1, m)
@@ -1064,7 +1065,8 @@ def cmd_feed(args):
                 starts = {clock(w[0]) for w in windows}
                 ends = {clock(w[1]) for w in windows}
                 daily = len(starts) == 1 and len(ends) == 1 and len(windows) >= 3
-                series.append(["Windows", "%d%s" % (len(windows), " \u00b7 daily %s\u2013%s" % (next(iter(starts)), next(iter(ends))) if daily else "")])
+                each = _span(windows[0][0], windows[0][1])
+                series.append(["Windows", "%d windows%s%s" % (len(windows), " \u00b7 daily %s\u2013%s" % (next(iter(starts)), next(iter(ends))) if daily else "", " \u00b7 %s each" % each if each and daily else "")])
                 on = next((w for w in windows if w[0] <= now <= w[1]), None)
                 if on:
                     series.append(_at("This window", on[0], " \u00b7 until %s" % clock(on[1])))

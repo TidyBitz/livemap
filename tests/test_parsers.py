@@ -1000,5 +1000,5 @@ def test_feed_cap_spares_flight_restrictions():
 
 def test_spans_in_plain_units():
     from livemap_helper.feed import _span
-    assert _span(0, 45 * 60) == "45 min" and _span(0, 4 * 3600 + 23 * 60) == "4 h 23 min" and _span(0, 2 * 86400 + 8 * 3600) == "2 d 8 h" and _span(0, 3 * 86400) == "3 d"
+    assert _span(0, 45 * 60) == "45 min" and _span(0, 4 * 3600 + 23 * 60) == "4 h 23 min" and _span(0, 2 * 86400 + 8 * 3600) == "2 days 8 h" and _span(0, 3 * 86400) == "3 days" and _span(0, 86400) == "1 day"
     assert _span(10, 5) == "" and _span(None, 5) == ""
