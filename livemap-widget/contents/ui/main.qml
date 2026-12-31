@@ -1367,6 +1367,12 @@ PlasmoidItem {
                         onActivated: function (i) { liveTab.chosen = i }
                     }
                     PC3.ToolButton {
+                        visible: liveWeb.status === Loader.Ready || (liveTab.channelLive && liveTab.videoId === "" && liveTab.resolving === "")
+                        icon.name: "view-refresh"; Accessible.name: "Reload the stream"
+                        PC3.ToolTip.text: liveTab.channelLive ? "Reload: look again for the stream that is on now" : "Reload the stream"; PC3.ToolTip.visible: hovered
+                        onClicked: { if (liveTab.channelLive) liveTab.resolve(liveTab.chosenUrl, true); if (liveWeb.item) liveWeb.item.show() }
+                    }
+                    PC3.ToolButton {
                         id: streamInfo
                         icon.name: "help-contextual"
                         Accessible.name: "About this stream"
@@ -1402,6 +1408,12 @@ PlasmoidItem {
                         }
                         PC3.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                                     text: liveTab.chosenUrl ? liveTab.chosenUrl.replace(/^https?:\/\//, "") : "" }
+                        PC3.Label {
+                            Layout.fillWidth: true; font.pointSize: root.smallPt; textFormat: Text.RichText
+                            text: "Who is aboard: <a href=\"https://issinfo.net/whos-in-space\">issinfo.net</a> - everyone in space right now, by station"
+                            onLinkActivated: function (link) { root.openWeb(link) }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        }
                     }
                 }
                 Loader {
@@ -1430,20 +1442,7 @@ PlasmoidItem {
                     }
                 }
                 RowLayout {
-                    PC3.Button {
-                        text: "Open in player"; icon.name: "media-playback-start"
-                        enabled: root.webUrl(liveTab.chosenUrl) !== ""
-                        onClicked: exec.connectSource((Plasmoid.configuration.LivePlayer || "mpv") + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now())
-                        PC3.ToolTip.text: "Runs: " + (Plasmoid.configuration.LivePlayer || "mpv") + " <url>  (mpv needs yt-dlp for YouTube)"
-                        PC3.ToolTip.visible: hovered
-                    }
-                    PC3.Button { text: "Open in browser"; icon.name: "internet-web-browser"; enabled: root.webUrl(liveTab.chosenUrl) !== ""; onClicked: root.openWeb(liveTab.chosenUrl) }
-                    PC3.Button { text: "Who is aboard"; icon.name: "user-group-new"; onClicked: root.openWeb("https://issinfo.net/whos-in-space"); PC3.ToolTip.text: "issinfo.net: everyone in space right now, by station"; PC3.ToolTip.visible: hovered }
-                    PC3.Button {
-                        visible: liveWeb.status === Loader.Ready || (liveTab.channelLive && liveTab.videoId === "" && liveTab.resolving === "")
-                        text: "Reload"; icon.name: "view-refresh"
-                        onClicked: { if (liveTab.channelLive) liveTab.resolve(liveTab.chosenUrl, true); if (liveWeb.item) liveWeb.item.show() }
-                    }
+                    Layout.fillWidth: true
                     // the same switch as the settings page's "Player controls": off, the stream is a plain picture that the
                     // pointer never reaches, so YouTube's hover overlays stay away; on, the player's bar and its buttons
                     PC3.CheckBox {
@@ -1453,6 +1452,18 @@ PlasmoidItem {
                         onToggled: Plasmoid.configuration.LiveControls = checked
                         PC3.ToolTip.text: checked ? "The player's own bar and buttons are shown; YouTube's title and share overlays appear when the pointer is over the stream"
                                                   : "A plain picture: the pointer never reaches the player, so nothing pops up over the stream"
+                        PC3.ToolTip.visible: hovered
+                    }
+                    Item { Layout.fillWidth: true }
+                    PC3.ToolButton {
+                        icon.name: "internet-web-browser"; text: "Open in browser"; display: PC3.AbstractButton.TextBesideIcon
+                        enabled: root.webUrl(liveTab.chosenUrl) !== ""; onClicked: root.openWeb(liveTab.chosenUrl)
+                    }
+                    PC3.ToolButton {
+                        icon.name: "media-playback-start"; Accessible.name: "Open in a player"
+                        enabled: root.webUrl(liveTab.chosenUrl) !== ""
+                        onClicked: exec.connectSource((Plasmoid.configuration.LivePlayer || "mpv") + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now())
+                        PC3.ToolTip.text: "Open in a player - runs: " + (Plasmoid.configuration.LivePlayer || "mpv") + " <url>  (mpv needs yt-dlp for YouTube; the player is set on the settings page)"
                         PC3.ToolTip.visible: hovered
                     }
                 }
