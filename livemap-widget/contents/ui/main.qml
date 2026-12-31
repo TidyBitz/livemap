@@ -552,8 +552,19 @@ PlasmoidItem {
     // rows' hovers do nothing; it lets go on a scroll of the list, a click on another row or on the widget's blank
     // space, the bubble's own x, or Escape. Hover is a peek, a click is a pin - the same rule as the radar's.
     property bool pinned: false
-    function bubbleNow(row, it) { pinned = false; bubbleFor(row, it); bubbleTimer.stop(); bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; pinned = true; }
-    function unpin() { if (!pinned) return; pinned = false; bubbleTimer.stop(); bubbleHide.stop(); bubble.visible = false; bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; selectedKey = ""; }
+    // A peek is a tooltip window (no focus, never in the way); a pinned bubble is an applet popup, like the radar's
+    // window, so a click anywhere else - the desktop, another window, a menu - deactivates it and it lets go
+    function bubbleNow(row, it) {
+        pinned = false; bubbleFor(row, it); bubbleTimer.stop(); bubbleHide.stop();
+        bubble.visible = false; bubble.type = PlasmaCore.Dialog.AppletPopup; bubble.hideOnWindowDeactivate = true;
+        bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; pinned = true; bubbleScroll.forceActiveFocus();
+    }
+    function unpin() {
+        if (!pinned) return;
+        pinned = false; bubbleTimer.stop(); bubbleHide.stop();
+        bubble.visible = false; bubble.hideOnWindowDeactivate = false; bubble.type = PlasmaCore.Dialog.Tooltip;
+        bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; selectedKey = "";
+    }
     function bubbleFor(row, it) { if (pinned) return; bubbleHide.stop(); if (bubbleRow !== row) { bubbleBody.zoom = false; bubbleBody.grow = 0; } bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
@@ -599,6 +610,7 @@ PlasmoidItem {
         backgroundHints: PlasmaCore.Dialog.SolidBackground   // opaque: a see-through bubble over the map is hard to read
         hideOnWindowDeactivate: false
         visible: false
+        onVisibleChanged: if (!visible && root.pinned) root.unpin()          // a pinned bubble closed by a click elsewhere
         // The bubble scrolls when it is taller than the screen allows (a forty-county watch with the picture
         // enlarged, on a laptop): the wheel over it moves the content, and the enlarged picture keeps its full size
         mainItem: Flickable {
@@ -609,6 +621,7 @@ PlasmoidItem {
             contentWidth: width; contentHeight: bubbleBody.implicitHeight
             clip: true; boundsBehavior: Flickable.StopAtBounds; interactive: contentHeight > height
             QQC2.ScrollBar.vertical: PC3.ScrollBar { }
+            Keys.onEscapePressed: root.unpin()
             onHeightChanged: if (bubble.visible) root.placeBubble()          // taller or shorter (the enlarged picture): keep the picture at the row
             HoverHandler { onHoveredChanged: { bubbleBody.hovered = hovered; if (!hovered) bubbleHide.restart(); else bubbleHide.stop(); } }
             ColumnLayout {
