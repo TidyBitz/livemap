@@ -17,7 +17,7 @@ from .common import BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 11                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 12                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -163,47 +163,56 @@ _FLAT = None
 
 
 def _flat_land(land):
-    """A 360 x 180 px equirectangular land mask, drawn once from the country rings, for the globe to sample."""
+    """A 1440 x 720 px equirectangular mask for the globe to sample: 255 land, 128 a state or province line
+    (where the borders download has them), 0 sea. Drawn once from the chart's own rings."""
     global _FLAT
     if _FLAT is None:
         from PIL import Image, ImageDraw
-        img = Image.new("L", (360, 180), 0)
+        img = Image.new("L", (1440, 720), 0)
         d = ImageDraw.Draw(img)
         for _name, ring in land:
-            pts = [((p[0] + 180), (90 - p[1])) for p in ring[::max(1, len(ring) // 400)]]
+            pts = [((p[0] + 180) * 4, (90 - p[1]) * 4) for p in ring[::max(1, len(ring) // 600)]]
             if len(pts) >= 3:
                 d.polygon(pts, fill=255)
+        for part in _detail()["state_lines"]:
+            d.line([((p[0] + 180) * 4, (90 - p[1]) * 4) for p in part], fill=128, width=2)
         _FLAT = img.load(), img
     return _FLAT[0]
 
 
 def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
     """A little globe in a corner, turned to face the chart, with a box where the chart sits - so a reader who does
-    not know the Bab el-Mandeb from the Bosporus is oriented at a glance. Drawn from the chart's own country
-    rings (an orthographic view sampled from a flat land mask), so nothing is fetched; a few milliseconds."""
+    not know the Bab el-Mandeb from the Bosporus is oriented at a glance. A close chart (a county's flood, a
+    stadium's airspace) gets a closer globe: the disc shows a cap of the sphere rather than the whole hemisphere,
+    with state and province lines, so the state can be told. Drawn from the chart's own country rings (an
+    orthographic view sampled from a flat mask), so nothing is fetched; a few milliseconds. On every chart: the
+    top-right corner is the one each of them leaves empty."""
     from PIL import Image, ImageDraw
     r = 45
     pad = 10
     size = 2 * r + 4
+    # zoom 1: the whole hemisphere; up to 3.5: a cap of ~25 degrees round the chart (a wide chart stays at 1)
+    zoom = 1.0 if span_lon >= 24 else max(1.0, min(3.5, 24.0 / span_lon))
     mask = _flat_land(land)
     layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     px = layer.load()
     la0, lo0 = math.radians(lat0), math.radians(lon0)
     sin0, cos0 = math.sin(la0), math.cos(la0)
     cx = cy = size / 2
-    sea, ground = SEA + (235,), (74, 84, 100, 255)                   # the land a shade lighter than on the chart: it is tiny
+    sea, ground, line = SEA + (235,), (74, 84, 100, 255), COAST + (255,)
     for j in range(size):
         for i in range(size):
             x, y = (i + 0.5 - cx) / r, (cy - j - 0.5) / r
-            rho2 = x * x + y * y
-            if rho2 > 1:
+            if x * x + y * y > 1:
                 continue
-            z = math.sqrt(1 - rho2)                                  # the inverse orthographic projection
+            x, y = x / zoom, y / zoom
+            z = math.sqrt(1 - x * x - y * y)                           # the inverse orthographic projection
             lat = math.asin(z * sin0 + y * cos0)
             lon = lo0 + math.atan2(x, z * cos0 - y * sin0)
-            u = int((math.degrees(lon) + 180) % 360)
-            v = min(179, max(0, int(90 - math.degrees(lat))))
-            px[i, j] = ground if mask[u, v] else sea
+            u = int(((math.degrees(lon) + 180) % 360) * 4)
+            v = min(719, max(0, int((90 - math.degrees(lat)) * 4)))
+            m = mask[u, v]
+            px[i, j] = ground if m == 255 else line if m == 128 and zoom > 1 else ground if m == 128 else sea
     d = ImageDraw.Draw(layer)
     d.ellipse([cx - r - 0.5, cy - r - 0.5, cx + r + 0.5, cy + r + 0.5], outline=COAST + (255,), width=1)
 
@@ -212,7 +221,7 @@ def _inset(img, lat0, lon0, span_lon, span_lat, land, corner="tr"):
         c = sin0 * math.sin(la) + cos0 * math.cos(la) * math.cos(lo - lo0)
         if c < 0.05:
             return None
-        return (cx + r * math.cos(la) * math.sin(lo - lo0), cy - r * (cos0 * math.sin(la) - sin0 * math.cos(la) * math.cos(lo - lo0)))
+        return (cx + r * zoom * math.cos(la) * math.sin(lo - lo0), cy - r * zoom * (cos0 * math.sin(la) - sin0 * math.cos(la) * math.cos(lo - lo0)))
     half_w, half_h = span_lon / 2, span_lat / 2
     corners = [(lat0 + half_h, lon0 - half_w), (lat0 + half_h, lon0 + half_w), (lat0 - half_h, lon0 + half_w), (lat0 - half_h, lon0 - half_w)]
     pts = [fwd(la, lo) for la, lo in corners]

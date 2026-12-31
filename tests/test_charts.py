@@ -187,3 +187,14 @@ def test_globe_lands_on_a_satellite_crop_from_its_bbox(land):
     corner = {out.getpixel((560 - 10 - 47 + dx, 10 + 47 + dy)) for dx in range(-30, 31) for dy in range(-30, 31)}
     assert (74, 84, 100) in corner
     assert charts.globe_on_snapshot(im, "https://example.org/x.jpg") is im
+
+
+def test_a_close_chart_gets_a_closer_globe(land):
+    """Under 24 degrees of span the globe zooms in (a cap of the sphere) and the chart's box grows with it."""
+    import PIL.Image
+    def box_width(span):
+        im = PIL.Image.new("RGB", (720, 432), (0, 0, 0))
+        charts._inset(im, 24.5, 58.0, span, span * 0.6, charts._land())
+        xs = [x for x in range(720 - 10 - 94, 720 - 10) for y in range(10, 10 + 94) if im.getpixel((x, y))[0] > 200 and im.getpixel((x, y))[2] < 120]
+        return max(xs) - min(xs) if xs else 0
+    assert box_width(7.0) > box_width(40.0)
