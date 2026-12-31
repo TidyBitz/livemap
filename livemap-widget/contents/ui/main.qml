@@ -1400,6 +1400,13 @@ PlasmoidItem {
                     return { title: "About this stream", lines: ["A YouTube live stream chosen in the widget's settings. Live video reaches you some 20 to 60 seconds after the camera saw it, so a view from orbit always trails the marker on the map, which shows where the spacecraft is now."] };
                 }
                 property bool infoOpen: false
+                Item { id: streamInfoAnchor; parent: streamInfo; height: parent.height; opacity: 0 }
+                function placeInfo() {
+                    streamInfoAnchor.x = liveTab.mapToItem(streamInfo, 0, 0).x; streamInfoAnchor.width = liveTab.width;
+                    var win = liveTab.Window.window, mine = liveTab.mapToItem(null, liveTab.width / 2, 0).x;
+                    streamInfoDialog.location = win && mine > win.width / 2 ? PlasmaCore.Types.RightEdge : PlasmaCore.Types.LeftEdge;
+                    streamInfoDialog.visualParent = null; streamInfoDialog.visualParent = streamInfoAnchor;
+                }
                 property bool infoPinned: false
                 property bool infoHovered: false
                 RowLayout {
@@ -1433,12 +1440,17 @@ PlasmoidItem {
                 onInfoHoveredChanged: if (!infoHovered) streamInfoClose.restart()
                 onChosenChanged: { infoPinned = false; infoOpen = false; }
                 PlasmaCore.Dialog {
+                    id: streamInfoDialog
                     type: PlasmaCore.Dialog.Tooltip
+                    // beside the widget, on the side away from the screen edge (the ? sits at the widget's right edge, and
+                    // a notes window placed to its right ran off a wide widget's screen): the visual parent is an anchor as
+                    // wide as the tab, and the side is read from the widget's place on the screen - as the Events bubble
                     location: PlasmaCore.Types.LeftEdge
                     backgroundHints: PlasmaCore.Dialog.SolidBackground
                     hideOnWindowDeactivate: false
                     visible: liveTab.infoOpen && liveTab.visible && root.inFront
-                    visualParent: streamInfo
+                    visualParent: streamInfoAnchor
+                    onVisibleChanged: if (visible) liveTab.placeInfo()
                     mainItem: ColumnLayout {
                         id: streamInfoColumn
                         width: Kirigami.Units.gridUnit * 24
@@ -1462,7 +1474,7 @@ PlasmoidItem {
                         // the desktop player, for whoever has one set up (the settings page names it; mpv needs yt-dlp for YouTube)
                         PC3.Button {
                             Layout.topMargin: Kirigami.Units.smallSpacing
-                            icon.name: "media-playback-start"; text: "Open in " + (Plasmoid.configuration.LivePlayer || "mpv")
+                            icon.name: "media-playback-start"; text: "Open in " + String(Plasmoid.configuration.LivePlayer || "mpv").trim().split(/\s+/)[0].replace(/^.*\//, "")   // the program's name, not the whole command line
                             enabled: root.webUrl(liveTab.chosenUrl) !== ""
                             onClicked: { exec.connectSource((Plasmoid.configuration.LivePlayer || "mpv") + " '" + root.webUrl(liveTab.chosenUrl) + "' >/dev/null 2>&1 & # " + Date.now()); liveTab.infoPinned = false; liveTab.infoOpen = false; }
                             PC3.ToolTip.text: "Runs: " + (Plasmoid.configuration.LivePlayer || "mpv") + " <url>  (mpv needs yt-dlp for YouTube; the player is set on the widget's settings page)"
