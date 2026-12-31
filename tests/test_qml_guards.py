@@ -197,3 +197,24 @@ def test_the_guards_catch_what_they_are_for():
     # regex literals with quotes and braces inside do not derail the brace count
     tricky = 'Item {\n    id: a\n    function f(u) { return u.replace(/\'/g, "").match(/[?&]v=([\\w-]{6,})/) }\n    Item { id: b; visible: true }\n}\n'
     assert len(objects(tricky)) == 3
+
+
+def test_no_property_set_twice_on_one_line():
+    """QML refuses to load a file that sets a property twice in one object ("Property value set multiple times"),
+    and the widget showed its error page for it once after a mechanical sweep. One-line objects are checked here:
+    a property name followed by a colon may appear once per line (strings are stripped first)."""
+    import re
+    from pathlib import Path
+    prop = re.compile(r"(?<![\w.$])((?:Layout|anchors|font)\.\w+|[a-z]\w*):(?=\s)")
+    bad = []
+    for path in Path(".").glob("livemap*/contents/ui/*.qml"):
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            if "{" not in line or line.lstrip().startswith("//"):
+                continue
+            line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line.split("//")[0])
+            for piece in re.split(r"}\s*(?:,|:)?\s*{", line):            # one object at a time (JS literals in a list)
+                names = [m.group(1) for m in prop.finditer(piece) if m.group(1) not in ("case", "default")]
+                dup = {x for x in names if names.count(x) > 1}
+                if dup:
+                    bad.append("%s:%d %s" % (path, n, ", ".join(sorted(dup))))
+    assert not bad, bad

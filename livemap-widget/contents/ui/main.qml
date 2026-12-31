@@ -721,7 +721,7 @@ PlasmoidItem {
                     + (bubbleBody.it.seen && bubbleBody.it.seen !== bubbleBody.it.updated ? " \u00b7 first seen " + root.ago(bubbleBody.it.seen) : "")
                     + (root.ages[bubbleBody.it.kind] !== undefined ? (bubbleBody.it.updated ? " \u00b7 " : "") + "source " + root.asOf(bubbleBody.it.kind).replace("as of now", "read just now").replace("as of ", "read ") : "")
             }
-            PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; Layout.maximumWidth: bubbleBody.textWidth; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
+            PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
         }
     }
 
