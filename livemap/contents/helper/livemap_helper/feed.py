@@ -36,8 +36,12 @@ def _pos(lat, lon):
 
 
 def _when(ts):
+    """"Wed 31 Dec 11:00 pm", with the year when the date is more than six months from today (a standing
+    restriction's "31 Dec" a year back looked like yesterday's)."""
+    import time
     try:
-        return clock(float(ts), "%a %d %b")
+        t = float(ts)
+        return clock(t, "%a %d %b %Y" if abs(t - time.time()) > 183 * 86400 else "%a %d %b")
     except (TypeError, ValueError, OverflowError):
         return ""
 

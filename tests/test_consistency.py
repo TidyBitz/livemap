@@ -184,3 +184,11 @@ def test_clock_follows_the_wallpapers_units(monkeypatch):
     monkeypatch.setattr(common, "_CLOCK12", None)
     monkeypatch.setattr(common, "read_units", lambda: [0, 0])           # an older wallpaper: two values
     assert common.clock(t) == "18:26"
+
+
+def test_when_names_the_year_when_far_off():
+    import time
+    from livemap_helper.feed import _when
+    now = time.time()
+    assert time.strftime("%Y", time.localtime(now - 400 * 86400)) in _when(now - 400 * 86400)
+    assert time.strftime("%Y", time.localtime(now)) not in _when(now - 3600) or time.strftime("%Y") in time.strftime("%d %b")   # no year on a recent date
