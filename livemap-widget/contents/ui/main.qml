@@ -534,6 +534,8 @@ PlasmoidItem {
     // while a row stays hovered, the stamp is refreshed every minute
     Timer { interval: 60000; repeat: true; running: root.focusItem !== null; onTriggered: root.focusWrite(true) }
     onHoverHighlightChanged: focusSend.restart()
+    property string selectedKey: ""                    // the row last clicked, highlighted
+    function bubbleNow(row, it) { bubbleFor(row, it); bubbleTimer.stop(); bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; }
     function bubbleFor(row, it) { bubbleHide.stop(); if (bubbleRow !== row) { bubbleBody.zoom = false; bubbleBody.grow = 0; } bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
@@ -743,7 +745,13 @@ PlasmoidItem {
                         + (bubbleBody.it.seen && bubbleBody.it.seen !== bubbleBody.it.updated ? " \u00b7 first seen " + root.ago(bubbleBody.it.seen) : "")
                         + (root.ages[bubbleBody.it.kind] !== undefined ? (bubbleBody.it.updated ? " \u00b7 " : "") + "source " + root.asOf(bubbleBody.it.kind).replace("as of now", "read just now").replace("as of ", "read ") : "")
                 }
-                PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
+                PC3.Label {
+                    visible: !!bubbleBody.it.url; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pointSize: root.smallPt
+                    text: "Open " + (root.webUrl(bubbleBody.it.url || "") || "") + " (click here, or double-click the row)"; textFormat: Text.PlainText
+                    opacity: openHover.hovered ? 0.9 : 0.5; color: openHover.hovered ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
+                    HoverHandler { id: openHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: root.openWeb(bubbleBody.it.url) }
+                }
             }
         }
     }
@@ -1119,9 +1127,13 @@ PlasmoidItem {
                                 color: accent
                             }
                         }
-                        onClicked: root.openWeb(modelData.url)
+                        // a click selects the row and opens its bubble at once (no waiting on the hover); the link opens on a
+                        // double-click, from the bubble's last line, or from the row's own link button
+                        highlighted: root.selectedKey !== "" && root.selectedKey === modelData.key
+                        onClicked: { root.selectedKey = modelData.key || ""; if (root.previewMode > 0) root.bubbleNow(row, modelData); }
+                        onDoubleClicked: root.openWeb(modelData.url)
                         // a plain tooltip with the link when previews are off; otherwise the preview bubble, after a short hover
-                        PC3.ToolTip.text: (modelData.url ? "Open: " + modelData.url : "No link") + (modelData.lat !== null && modelData.lat !== undefined ? "\n" + Number(modelData.lat).toFixed(2) + ", " + Number(modelData.lon).toFixed(2) : "")
+                        PC3.ToolTip.text: (modelData.url ? "Double-click to open: " + modelData.url : "No link") + (modelData.lat !== null && modelData.lat !== undefined ? "\n" + Number(modelData.lat).toFixed(2) + ", " + Number(modelData.lon).toFixed(2) : "")
                         PC3.ToolTip.visible: hovered && root.previewMode === 0
                         onHoveredChanged: {
                             if (hovered && root.previewMode > 0) root.bubbleFor(row, modelData);

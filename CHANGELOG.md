@@ -73,6 +73,10 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
+- Widget: a click on a row selects it (highlighted) and opens its bubble at once; the link opens on a double-click,
+  from the bubble's last line, or from the row's link button - a click no longer jumps to the browser.
+- Charts: province names thinned to the big ones (Natural Earth's rank, six at most): US states and Argentine
+  provinces stay, Surinamese districts and Uruguayan departments no longer crowd the coast.
 - Widget: every time in the bubbles and the list follows the wallpaper's 12- or 24-hour clock (Units page) -
   "Thu 6:26 pm" or "Thu 18:26"; they were always 24-hour. Times are in this computer's zone.
 - CI: every QML file is parsed by Qt's own parser (`scripts/qmlcheck.py`, qmldom) and the build fails on a parse

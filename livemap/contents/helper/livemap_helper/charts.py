@@ -17,7 +17,7 @@ from .common import clock, BORDERS, DATA, write_json
 
 PICTURES = DATA / "pictures"
 W, H = 720, 432                                                     # 5:3; the bubble scales it
-CHART_V = 13                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
+CHART_V = 14                                                         # part of every cache key: a new drawing routine redraws, an install shows at once
 SPAN_LON, SPAN_LAT = 14.0, 8.4                                      # degrees across the chart
 SEA, LAND, COAST, GRID = (10, 20, 40), (44, 52, 64), (92, 104, 124), (26, 38, 60)
 TONE = {3: (255, 59, 59), 2: (255, 140, 0), 1: (255, 210, 63)}      # hijack and worse, attack, information - the map's own colours
@@ -115,7 +115,7 @@ def _detail():
         for feat in json.loads((BORDERS / "ne_10m_admin_1_label_points.geojson").read_text(encoding="utf-8")).get("features", []):
             pr, g = feat.get("properties") or {}, feat.get("geometry") or {}
             if g.get("type") == "Point" and pr.get("name") and "(" not in pr["name"] and not re.match(r"^[A-Z]{2,3}-\d", pr["name"]):   # not "GUM-00 (GUAM AGGREGATION)"
-                out["state_names"].append((float(g["coordinates"][1]), float(g["coordinates"][0]), str(pr["name"])))
+                out["state_names"].append((float(g["coordinates"][1]), float(g["coordinates"][0]), str(pr["name"]), int(pr.get("scalerank") or 10)))
     except (OSError, ValueError):
         pass
     try:
@@ -329,11 +329,17 @@ def _base(lat0, lon0, span_lon, span_lat, k, land, water_names=True, detail=True
         font_s, font_t = _font(round(12 * k)), _font(round(12 * k))
         det = _detail()
         seen_states = set()
-        for lat, lon, name in sorted(det["state_names"], key=lambda t: (t[0] - lat0) ** 2 + (t[1] - lon0) ** 2):
-            if inside(lat, lon) and name not in seen_states:          # one name per state: the label point nearest the centre
-                seen_states.add(name)
-                x, y = xy(lat, lon)
-                place(x, y, name.upper(), font_s, (170, 182, 200))
+        # state and province names: the big ones only (Natural Earth ranks US states 2, Argentine provinces 3, Mexican
+        # states 4; Surinamese districts and Uruguayan departments 6 - those crowded the coast), one name per state
+        # at the label point nearest the centre, and no more than six, so towns and water keep their room
+        for lat, lon, name, rank in sorted(det["state_names"], key=lambda t: (t[0] - lat0) ** 2 + (t[1] - lon0) ** 2):
+            if rank > 4 or not inside(lat, lon) or name in seen_states:
+                continue
+            seen_states.add(name)
+            x, y = xy(lat, lon)
+            place(x, y, name.upper(), font_s, (170, 182, 200))
+            if len(seen_states) >= 6:
+                break
         # highway numbers, close in only: one small plate per numbered major highway, where its run on the chart is
         # longest; dropped when it would sit on another label. Natural Earth's numbers are bare ("5", "101") and
         # patchy outside the US, so a chart may show a few or none.
