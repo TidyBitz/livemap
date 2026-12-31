@@ -383,7 +383,7 @@ PlasmoidItem {
                     var r = JSON.parse(data.stdout);
                     if (r.error) throw { helper: true, message: String(r.error) };   // keep the list we have; say what happened
                     console.info("livemap widget: feed answered", (r.items || []).length, "items in", Math.round((Date.now() - root.askedAt) / 100) / 10, "s", r.trace ? JSON.stringify(r.trace) : "");
-                    list.keptY = list.contentY;                       // the place in the list, put back once the new rows are laid out
+                    if (root.eventList) root.eventList.keptY = root.eventList.contentY;   // the place in the list, put back once the new rows are laid out
                     root.items = r.items || [];
                     root.layers = r.layers === undefined ? null : r.layers;
                     root.cloudLevel = r.cloud_level === undefined || r.cloud_level === null ? -1 : r.cloud_level;
@@ -547,6 +547,7 @@ PlasmoidItem {
     Timer { interval: 60000; repeat: true; running: root.focusItem !== null; onTriggered: root.focusWrite(true) }
     onHoverHighlightChanged: focusSend.restart()
     property string selectedKey: ""                    // the row last clicked, highlighted
+    property var eventList: null                       // the Events list view (its id is out of reach from the feed handler: it lives in a nested scope)
     function bubbleNow(row, it) { bubbleFor(row, it); bubbleTimer.stop(); bubbleScroll.contentY = 0; placeBubble(); bubble.visible = true; }
     function bubbleFor(row, it) { bubbleHide.stop(); if (bubbleRow !== row) { bubbleBody.zoom = false; bubbleBody.grow = 0; } bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
@@ -955,6 +956,7 @@ PlasmoidItem {
                         // a refresh hands the view a new array, and a ListView given a new model goes back to the top: the
                         // place is kept by hand - the scroll position before, put back once the new rows are laid out
                         property real keptY: 0
+                        Component.onCompleted: root.eventList = list
                         onModelChanged: { var y = keptY; Qt.callLater(function () { if (y > 0) list.contentY = Math.min(y, Math.max(0, list.contentHeight - list.height)); }); }
                         onContentYChanged: { root.bubbleAway(root.bubbleRow); listRest.restart(); root.selectedKey = ""; }   // the row under the pointer changed: no stale bubble, none until the list rests; the selection goes
                         // The ring on the map must never outlive the hover. A row's own hoveredChanged is not enough: when the
