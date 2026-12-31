@@ -110,6 +110,7 @@ def test_tsunami_memory_threat_then_stood_down(no_network):
 
 
 # ---- floods ---------------------------------------------------------------------------------------------------
+TIER_ORDER = ["red", "orange", "green"]
 def test_nws_levels_filter_and_grouping(no_network):
     no_network("api.weather.gov/alerts/active", fixture("nws_alerts.json"))
     alerts = floods.fetch_nws_floods()
@@ -117,10 +118,13 @@ def test_nws_levels_filter_and_grouping(no_network):
     assert {a["alert"] for a in alerts} == {"red", "orange"}
     assert all(a["area"] for a in alerts) and all(a["lat"] for a in alerts)
     groups = floods.group_nws(alerts)
-    assert len(groups) == 2                                        # per office and event: one flash flood warning, one flood warning
-    fw = next(g for g in groups if g["event"] == "Flood Warning")
-    assert fw["count"] == 2 and "Houston/Galveston TX" in fw["name"] and "Liberty" in fw["name"]
-    assert fw["id"] == "nws:houston-galveston-tx-flood-warning"
+    offices = {g["office"]: g for g in groups}
+    hou = offices["Houston/Galveston TX"]
+    assert hou["count"] == 3 and hou["name"] == "4 counties \u00b7 Houston/Galveston TX" and hou["id"] == "nws:houston-galveston-tx"   # the flash flood warning joins the office's item
+    # one item per office: the worst event names it, the others follow after a plus; every event is listed under events
+    worst = [g for g in groups if g["alert"] == "red"]
+    assert worst and all(g["event"] == g["events"][0]["event"] for g in groups)
+    assert all(TIER_ORDER.index(g["events"][0]["alert"]) <= TIER_ORDER.index(e["alert"]) for g in groups for e in g["events"])
 
 
 # ---- wildfires ------------------------------------------------------------------------------------------------
@@ -289,9 +293,18 @@ def test_official_floods_mask_and_grouping(no_network, monkeypatch):
     assert {a["source"] for a in alerts} == {"nws", "meteoalarm"}
     groups = floods.group_nws(alerts)
     it = [g for g in groups if g["office"] == "Italy"]
-    assert len(it) == 2 and all(g["url"].startswith("https://www.meteoalarm.org") for g in it)
+    assert len(it) == 1 and len(it[0]["events"]) == 2 and it[0]["url"].startswith("https://www.meteoalarm.org")   # one item for Italy, both events in it
     only_us, _ = floods.official_floods(1)
     assert {a["source"] for a in only_us} == {"nws"}
+
+
+def test_group_title_names_the_worst_event_then_the_rest():
+    a = lambda ev, alert, n, i: {"id": "x%d" % i, "office": "Boston/Norton MA", "event": ev, "alert": alert, "counties": n, "name": "A; B", "area": [], "lat": 42.0, "lon": -71.0, "until": 1800000000 + i, "onset": 1799990000, "issued": 1799990000 + i, "source": "nws", "url": "u"}
+    g = floods.group_nws([a("Flood Watch", "green", 13, 1), a("Flood Warning", "orange", 7, 2), a("Flood Advisory", "green", 2, 3)])[0]
+    assert g["event"] == "Flood Warning" and g["alert"] == "orange" and g["title_event"] == "Flood Warning + Watch + Advisory"
+    assert [e["event"] for e in g["events"]] == ["Flood Warning", "Flood Watch", "Flood Advisory"] and g["events"][0]["counties"] == 7
+    g = floods.group_nws([a("Coastal Flood Warning", "orange", 5, 1), a("Flood Watch", "green", 20, 2)])[0]
+    assert g["title_event"] == "Coastal Flood Warning + Flood Watch"
 
 
 # ---- earthquakes: EMSC merged with USGS ---------------------------------------------------------------------

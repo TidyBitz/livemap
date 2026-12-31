@@ -803,7 +803,6 @@ PlasmoidItem {
                     text: "Past events from this computer's own record, kept 90 days" + (root.historyFrom > 0 ? ", since " + Qt.formatDate(new Date(root.historyFrom * 1000), "d MMM yyyy") : "") + ". Sorted as chosen above."
                 }
                 PC3.Label { font.pointSize: root.pt; visible: root.problem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.problem; color: Kirigami.Theme.negativeTextColor }
-                PC3.Label { font.pointSize: root.pt; visible: root.problems.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; opacity: 0.7; text: root.problems.join("; ") }
                 // while the list is empty something must fill the tab's height, or the tab bar and the header row float
                 // mid-frame (a freshly added widget, still loading, looked broken); so the placeholder stays during loading
                 PlasmaExtras.PlaceholderMessage {
@@ -1595,6 +1594,10 @@ PlasmoidItem {
                             PC3.BusyIndicator { anchors.centerIn: parent; width: Kirigami.Units.gridUnit * 1.2; height: width; visible: root.statusBusy; running: visible && root.inFront } }
                     }
                 }
+                // what the last refresh could not do (a source that gave up its turn, a chart that failed): here, with the
+                // sources, not above the event list - the list is for events
+                PC3.Label { font.pointSize: root.smallPt; visible: mapControls.sourcesOpen && root.problems.length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; opacity: 0.75
+                            text: "Last refresh: " + root.problems.join("; ") }
                 PC3.Label { font.pointSize: root.pt; visible: mapControls.sourcesOpen && root.statusProblem !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.statusProblem; color: Kirigami.Theme.negativeTextColor }
                 // the list at its full height: the tab scrolls, not the list
                 ColumnLayout {

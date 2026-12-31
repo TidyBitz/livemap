@@ -258,17 +258,35 @@ def fetch_nws_floods():
     return out
 
 
+TIER_RANK = {"red": 3, "orange": 2, "green": 1}
+
+
+def _event_rank(name):
+    """Within one level: warnings before watches before advisories before statements."""
+    n = name.lower()
+    return 4 if "warning" in n else 3 if "watch" in n else 2 if "advisory" in n else 1
+
+
 def group_nws(alerts):
-    """One item per office and alert type: a wet week brings an office to issue a flood warning per river gauge,
-    and 28 marks and labels in one state say less than 'Flood Warning · 9 counties · Greenville-Spartanburg'."""
+    """One item per office: a wet week brings an office to issue a flood warning per river gauge and a watch for
+    the counties around them, and 28 marks and labels in one state say less than 'Flood Warning + Watch · 20
+    counties · Boston/Norton MA'. The item carries the worst alert's level and event, every event under `events`
+    (its own counties and end), and the union of the areas."""
     groups = {}
     for a in alerts:
-        k = (a["office"], a["event"])
+        k = a["office"]
         g = groups.get(k)
         if g is None:
-            g = groups[k] = dict(a, members=[], area=[], counties_list=[], lats=[], lons=[], counties=0, places=[])
-            g["id"] = "nws:" + re.sub(r"[^A-Za-z0-9]+", "-", a["office"] + "-" + a["event"]).strip("-").lower()
+            g = groups[k] = dict(a, members=[], area=[], counties_list=[], lats=[], lons=[], counties=0, places=[], events={})
+            g["id"] = "nws:" + re.sub(r"[^A-Za-z0-9]+", "-", a["office"]).strip("-").lower()
         g["members"].append(a["id"])
+        ev = g["events"].setdefault(a["event"], {"event": a["event"], "alert": a.get("alert", "green"), "count": 0, "counties": 0, "until": None})
+        ev["count"] += 1
+        ev["counties"] += a.get("counties") or 0
+        if a.get("until") and (not ev["until"] or a["until"] > ev["until"]):
+            ev["until"] = a["until"]
+        if TIER_RANK.get(a.get("alert", "green"), 0) > TIER_RANK.get(g.get("alert", "green"), 0) or a["event"] == g["event"] and g["alert"] != a.get("alert"):
+            g["alert"], g["event"] = a.get("alert", "green"), a["event"]   # the item is as bad as its worst alert
         g["counties"] += a.get("counties") or 0
         g["area"] = (g["area"] + a["area"])[:24]
         g["counties_list"] += [c.strip() for c in a["name"].replace(", +", ";+").split(";") if c.strip() and not c.strip().startswith("+")]
@@ -296,6 +314,19 @@ def group_nws(alerts):
             g["places"] = counties
         g["name"] = ("%d counties" % g["counties"] if g["counties"] > 2 else "; ".join(counties)) + (" \u00b7 " + g["office"] if g["office"] else "")
         g["url"] = "https://www.weather.gov/alerts" if n > 1 and g.get("source") in (None, "nws") else g["url"]   # the office's alerts, by state, on NWS's own page
+        # the events, worst first, as a list; the title names the worst and the rest after a plus, without the word
+        # they share ("Flood Warning + Watch + Advisory"; "Coastal Flood Warning + Flood Watch")
+        evs = sorted(g["events"].values(), key=lambda e: (-TIER_RANK.get(e["alert"], 0), -_event_rank(e["event"]), e["event"]))
+        g["events"] = evs
+        top = evs[0]["event"]
+        rest = []
+        for e in evs[1:]:
+            name = e["event"]
+            if name.startswith("Flood ") and top.startswith("Flood "):
+                name = name[len("Flood "):]
+            rest.append(name)
+        g["event"] = top
+        g["title_event"] = top + (" + " + " + ".join(rest) if rest else "")
         for k in ("members", "counties_list", "lats", "lons"):
             g.pop(k, None)
         out.append(g)

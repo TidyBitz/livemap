@@ -42,6 +42,11 @@ release notes written at the time; their dates are the day the version was hande
 - A notice no launch in the list claims (a flight The Space Devs does not carry, or one that flew and left the
   recent list) is drawn for its first window only, never its backup days - the safety net for a box that would
   otherwise sit on the map with nothing in the widget to explain it. The bubble's picture says "Hover to enlarge".
+- Floods: one item per forecast office (or country) rather than one per office and alert type: named for its
+  worst alert with the others after it - "Flood Warning + Watch + Advisory · 20 counties · Boston/Norton MA" -
+  with an Alerts row in the bubble listing each event, its counties and its end. Half the rows on a wet day.
+- Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
+  Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

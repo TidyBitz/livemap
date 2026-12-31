@@ -732,7 +732,7 @@ def safe_xml(text):
     return text
 
 
-LONG_FACTS = ("Report", "Notice")                 # fact rows that carry a whole narrative (a UKMTO report, a NOTAM): paragraphs, up to LONG_LEN
+LONG_FACTS = ("Report", "Notice", "Alerts")                 # fact rows that carry a whole narrative (a UKMTO report, a NOTAM): paragraphs, up to LONG_LEN
 
 
 LONG_LEN = 1200

@@ -591,6 +591,9 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Event", it.get("event") or ""],
                 ["Area", it.get("name") or ""],
                 ["Issued by", extra.get("by") or ""],
+                ["Alerts", "\n".join("\u2022 %s \u00b7 %s%s" % (e["event"], "%d counties" % e["counties"] if e.get("counties", 0) > 1 else "%d alert%s" % (e["count"], "" if e["count"] == 1 else "s"),
+                                                        " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(e["until"])) if e.get("until") else "")
+                                     for e in it.get("events") or []) if len(it.get("events") or []) > 1 else ""],
                 _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
                 _at("From", it.get("onset")),
                 _at("Until", it.get("until")),
@@ -837,7 +840,7 @@ def cmd_feed(args):
             # the row's time is when the alert was issued (its news), so "Newest first" means that; one that has not
             # started yet says so after the source: "NWS · from Tue 12:00 · until Tue 18:00"
             starts = a.get("onset") if (a.get("onset") or 0) > now + 600 else None
-            items.append({"kind": "flood", "when": a.get("issued") or a.get("onset") or now, "title": "%s \u00b7 %s" % (a["event"], a["name"]),
+            items.append({"kind": "flood", "when": a.get("issued") or a.get("onset") or now, "title": "%s \u00b7 %s" % (a.get("title_event") or a["event"], a["name"]),
                           "detail": "%s%s%s%s" % ({"meteoalarm": "MeteoAlarm", "eccc": "Environment Canada", "ea": "Environment Agency"}.get(a.get("source"), "NWS"), "" if a.get("count") or a.get("source") not in (None, "nws") else " " + a["office"],
                                                    " \u00b7 from " + time.strftime("%a %H:%M", time.localtime(starts)) if starts else "",
                                                    " \u00b7 until " + time.strftime("%a %H:%M", time.localtime(a["until"])) if a.get("until") else ""),
