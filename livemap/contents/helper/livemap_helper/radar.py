@@ -22,7 +22,7 @@ FRAMES = 7                                        # an hour: six steps of ten mi
 ZOOM = 6                                          # 3 x 3 tiles at zoom 6: about 1 500 km across at mid-latitudes
 INDEX_KEEP = 5 * 60
 TILE_KEEP = 3 * 3600                              # a frame older than this leaves the folder
-RENDER = 3                                        # bumped when a frame's drawing changes: cached frames are rebuilt once
+RENDER = 4                                        # bumped when a frame's drawing changes: cached frames are rebuilt once
 
 RADAR = DATA / "radar"
 RADAR_INDEX = DATA / "radar-index.json"
@@ -170,13 +170,22 @@ def _names(west, south, east, north, size):
                     return False
             return 0 <= x and x + w_ <= size and 0 <= y and y + h_ <= size
 
+        # one name per state or province: Natural Earth gives a big region dozens of label points (British Columbia
+        # 120), and the point nearest the box's centre is the one that reads as the state's name
+        mid_lon, mid_lat = (west + east) / 2, (south + north) / 2
+        states = {}
         for feat in json.loads((BORDERS / "ne_10m_admin_1_label_points.geojson").read_text(encoding="utf-8")).get("features", []):
             pr = feat.get("properties") or {}
             c = (feat.get("geometry") or {}).get("coordinates") or [None, None]
             name = str(pr.get("name") or "").upper()
             if not name or c[0] is None or not (west <= c[0] <= east and south <= c[1] <= north) or int(pr.get("scalerank") or 9) > 4:
                 continue
-            x, y = to_px(c[0], c[1])
+            key = (pr.get("admin") or "", name)
+            far = (c[0] - mid_lon) ** 2 + (c[1] - mid_lat) ** 2
+            if key not in states or far < states[key][0]:
+                states[key] = (far, c[0], c[1], name)
+        for _far, lon_, lat_, name in sorted(states.values()):
+            x, y = to_px(lon_, lat_)
             bw = draw.textlength(name, font=small)
             if free(x - bw / 2, y - 7, bw, 14):
                 draw.text((x - bw / 2, y - 7), name, fill=(120, 132, 148, 255), font=small, stroke_width=2, stroke_fill=(10, 16, 26, 230))

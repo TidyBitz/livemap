@@ -73,6 +73,8 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
+- Widget: the rain radar named a state or province at every one of its label points ("BRITISH COLUMBIA" a dozen
+  times); now once each, at the point nearest the middle of the box.
 - Widget: a bubble whose chart has not been drawn yet (a few are drawn per refresh) says "Chart on its way" instead
   of showing nothing.
 - Widget: a space-debris row (an unclaimed re-entry notice) gets a sea chart in its bubble, like a maritime
