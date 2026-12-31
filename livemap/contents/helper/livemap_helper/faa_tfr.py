@@ -72,6 +72,9 @@ def tidy_place(name):
     return out + (", " + state.strip().upper() if state else "")
 
 
+NOTICE_LEN = 6000                                            # a NOTAM whole: the bubble scrolls, so the text is not cut at a screen's worth
+
+
 def tidy_notice(text):
     """The NOTAM without its boilerplate: the FDC header, the place, the reason, the restriction's own sentences,
     the window and the contact; the legal paragraph every security NOTAM repeats is dropped. The FAA's page has
@@ -154,7 +157,7 @@ def parse_detail(xml_text, notam_id, description="", tfr_type="", created="", as
                 "name": clean(place)[:60], "areas": areas, "first": int(start), "last": int(end), "issued": int(issued),
                 "region": place.split(",")[0][:40], "state": place.split(",")[1].strip()[:2] if "," in place else "",
                 "lat": round(sum(p[0] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3), "lon": round(sum(p[1] for p in areas[0]["ring"]) / len(areas[0]["ring"]), 3),
-                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(tidy_notice(text), 900)}
+                "notam": notam_id, "url": "https://tfr.faa.gov/tfr3/?page=detail_" + notam_id.replace("/", "_"), "text": clean(tidy_notice(text), NOTICE_LEN)}
     kind = "reentry" if re.search(r"re-?entry|landing|recovery", (description + " " + text), re.I) and not re.search(r"launch", description + " " + text, re.I) else "launch"
     place = tidy_place(re.sub(r",\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday).*$", "", description).strip())
     return {"id": "faa:" + notam_id, "kind": kind, "mission": clean(place)[:60] or "Launch", "areas": areas,

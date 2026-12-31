@@ -751,7 +751,7 @@ def safe_xml(text):
 LONG_FACTS = ("Report", "Notice", "Alerts")                 # fact rows that carry a whole narrative (a UKMTO report, a NOTAM): paragraphs, up to LONG_LEN
 
 
-LONG_LEN = 1200
+LONG_LEN = 6000                                              # a whole NOTAM or UKMTO report: the widget's bubble scrolls
 LONG_LIST = re.compile(r"^\d+ (counties|areas|county|area|regions|places)$|^.*(Warning|Watch|Advisory|Statement|alert)$")   # a bulleted list of places ("8 counties"): shown whole, in two columns
 
 

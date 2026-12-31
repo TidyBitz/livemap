@@ -313,3 +313,12 @@ def test_place_names_in_capitals_are_set_in_title_case():
     assert tp("GRAND FORKS AFB, ND") == "Grand Forks AFB, ND" and tp("LIBBY AAF, AZ") == "Libby AAF, AZ" and tp("SAN ANGELO, TX") == "San Angelo, TX"
     assert tp("Pasadena, CA") == "Pasadena, CA" and tp("Coyote Wells, CA") == "Coyote Wells, CA"           # already names: untouched
     assert tp("WASHINGTON, DC") == "Washington, DC" and tp("PORT OF LOS ANGELES, CA") == "Port of Los Angeles, CA"
+
+
+def test_a_long_notam_is_kept_whole():
+    """The NOTAM text is not cut at a screen's worth any more: the bubble scrolls (NOTICE_LEN, LONG_LEN)."""
+    from livemap_helper.common import clean
+    from livemap_helper.faa_tfr import NOTICE_LEN
+    assert NOTICE_LEN >= 4000
+    long = clean({"facts": [["Notice", "X" * 4000]]})["facts"][0][1]
+    assert len(long) == 4000
