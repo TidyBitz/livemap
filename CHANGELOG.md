@@ -60,8 +60,6 @@ release notes written at the time; their dates are the day the version was hande
   Over the picture, the bubble grows as the pointer moves away from the widget's side - up to twice its width two
   thirds of the way across - and keeps the largest size reached until the pointer leaves, so the near side of a
   chart can be looked at without it shrinking; which side the widget is on is read from where the pointer came in.
-  While it grows the text keeps its width and settles once the pointer rests, so the long rows are not re-wrapped on
-  every pointer move.
 - Widget: on the maritime chart the other incidents fade with age (yesterday's bright, the window's end faint, the
   level's colour kept), so the chart shows where the trouble is moving; and a little globe in the corner, turned to
   face the chart with a box where it sits, on every chart the helper draws (maritime, flood, flight restriction, air
@@ -74,6 +72,8 @@ release notes written at the time; their dates are the day the version was hande
   widget closes the bubble at once unless the pointer is heading for it.
 - Widget: the enlarged picture keeps its size while the pointer is anywhere in the bubble (reading the text under
   it); it shrinks back once the pointer has left the bubble.
+- Widget: a bubble whose chart has not been drawn yet (a few are drawn per refresh) says "Chart on its way" instead
+  of showing nothing.
 - Widget: a space-debris row (an unclaimed re-entry notice) gets a sea chart in its bubble, like a maritime
   incident's: the hazard strips in the launch layer's colour over the coast, with the window and a scale bar.
 - Widget: the bubble scrolls (wheel) when it is taller than the screen allows, instead of running off the bottom;

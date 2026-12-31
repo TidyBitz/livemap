@@ -548,7 +548,7 @@ def flood_picture(it, all_floods, now):
         where = " (%s:%d)" % (tb.tb_frame.f_code.co_filename.rsplit("/", 1)[-1], tb.tb_lineno) if tb else ""
         return {"chart_problem": "flood chart: %s%s" % (str(e)[:80], where)}   # collected into the feed's problems by the caller
     if not path:
-        return {}
+        return {"chart_pending": True}                             # the run's budget was spent (or no land data): the bubble says so
     where = "the affected area" if it.get("area") else "the place"
     return {"image": "file://" + str(path), "picture_url": "",
             "picture_note": "%s over the coast and rivers%s" % (where[0].upper() + where[1:], " \u00b7 " + note if note else " \u00b7 no radar frame")}
@@ -1085,7 +1085,7 @@ def cmd_feed(args):
                           "detail": ("%s \u00b7 " % who) + when_word + "until %s" % time.strftime("%a %d %b" if hi - now > 6 * 86400 else "%a %H:%M", time.localtime(hi)) + (" \u00b7 notice for an earlier date" if z.get("slipped") else ""),
                           "url": next((x.get("url") for x in z.get("sources", []) if x.get("url")), "https://msi.nga.mil/NavWarnings"),
                           "lat": ring[len(ring) // 2][0], "lon": ring[len(ring) // 2][1], "level": 2 if live else 1, "future": not live,
-                          "key": "debris:%s" % z.get("id"), "image": pic, "picture_url": "",
+                          "key": "debris:%s" % z.get("id"), "image": pic, "picture_url": "", "chart_pending": not pic,
                           "picture_note": "The sea around the hazard areas, in the launch layer's colour" if pic else "",
                           "facts": [["What", "A hazard area for falling space debris: where a spent rocket stage or a re-entering object is expected to come down"],
                                     ["Source", " \u00b7 ".join("%s %s" % (SOURCE_WORDS.get(x["source"], x["source"]), x.get("ref", "")) for x in z.get("sources", []))],
@@ -1138,7 +1138,7 @@ def cmd_feed(args):
                           "title": "%s \u00b7 %s%s" % (z.get("type") or "Flight restriction", z.get("name") or z.get("region") or "", " \u00b7 %d areas" % len(z["areas"]) if len(z.get("notams") or []) > 1 else ""),
                           "detail": ("in force \u00b7 " if live else "from %s \u00b7 " % time.strftime("%a %H:%M", time.localtime(z.get("first") or now))) + "until %s \u00b7 FAA" % time.strftime("%a %H:%M", time.localtime(z.get("last") or now)),
                           "url": z.get("url") or "https://tfr.faa.gov/", "lat": z.get("lat"), "lon": z.get("lon"),
-                          "level": 2 if live and z.get("raw_type") in ("SECURITY", "VIP", "HAZARDS") else 1, "future": not live,
+                          "level": 2 if live and z.get("raw_type") in ("SECURITY", "VIP", "HAZARDS") else 1, "future": not live, "chart_pending": not pic,
                           "key": "tfr:%s" % (z.get("notam") or z.get("id")), **facts_for("tfr", z, None), "image": pic,
                           "picture_note": "The restricted airspace over the roads, towns and airports around it" if pic
                                           else "Chart on its way: the helper draws six per refresh"})

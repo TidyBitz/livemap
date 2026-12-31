@@ -604,20 +604,12 @@ PlasmoidItem {
                 // side), 0..1: the bubble grows with it, up to twice its width, and holds the largest size reached until
                 // the pointer leaves the bubble - so the near side of a chart can be looked at without it shrinking
                 property real grow: 0
-                // While the bubble is growing the text keeps the width it had, so the long rows (a NOTAM, forty counties)
-                // are not re-wrapped on every pointer move - that re-wrapping is what made the growth stutter; they settle
-                // to the new width once the pointer has rested for a moment. Shrinking lets go at once (held text would overflow).
-                property int heldWidth: 0
-                readonly property int textWidth: textSettle.running ? heldWidth : width
-                onZoomChanged: if (!zoom) textSettle.stop()
-                onGrowChanged: { if (zoom && grow > 0 && !textSettle.running) heldWidth = width; if (zoom && grow > 0) textSettle.restart(); }
-                Timer { id: textSettle; interval: 220 }
                 width: Math.round(Kirigami.Units.gridUnit * (zoom ? 22 + 22 * grow : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
                 Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 height: implicitHeight                     // a layout does not size itself
                 spacing: Kirigami.Units.smallSpacing
                 RowLayout {
-                    Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth
+                    Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
                     Rectangle {
                         Layout.preferredWidth: 9; Layout.preferredHeight: 9; radius: 5
@@ -625,7 +617,7 @@ PlasmoidItem {
                     }
                     PC3.Label { font.pointSize: root.pt; Layout.fillWidth: true; text: bubbleBody.it.title || ""; textFormat: Text.PlainText; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                 }
-                PC3.Label { Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: root.smallPt }
+                PC3.Label { Layout.fillWidth: true; text: (root.kindName[bubbleBody.it.kind] || "") + (bubbleBody.it.detail ? " \u00b7 " + bubbleBody.it.detail : ""); textFormat: Text.PlainText; opacity: 0.7; wrapMode: Text.Wrap; font.pointSize: root.smallPt }
                 Image {
                     id: picture
                     visible: bubbleBody.picture !== "" && status !== Image.Error
@@ -672,17 +664,20 @@ PlasmoidItem {
                         PC3.Label { id: hint; anchors.centerIn: parent; text: "Hover to enlarge"; color: "#dddddd"; font.pointSize: Math.max(6, root.smallPt - 1) }
                     }
                 }
-                PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                // a chart the helper has not drawn yet (it draws a few per refresh, so a burst of new ones takes a few)
+                PC3.Label { visible: !bubbleBody.picture && !bubbleBody.pictureComing && !!bubbleBody.it.chart_pending; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                    text: "Chart on its way: the helper draws a few per refresh" }
+                PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                             text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
-                PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                             // a photo from Commons links to its file page (the licence asks for the credit; the page has the rest)
                             textFormat: bubbleBody.it.picture_url ? Text.StyledText : Text.PlainText
                             text: bubbleBody.it.picture_url ? "<a href=\"" + bubbleBody.it.picture_url + "\" style=\"color:" + Kirigami.Theme.linkColor + "\">" + (bubbleBody.it.picture_note || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</a>" : (bubbleBody.it.picture_note || "")
                             onLinkActivated: function (link) { root.openWeb(link) }
                             HoverHandler { cursorShape: bubbleBody.it.picture_url ? Qt.PointingHandCursor : Qt.ArrowCursor } }
-                PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; font.pointSize: root.smallPt }
+                PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Error; text: "The picture could not be loaded" + (bubbleBody.picture.indexOf("file://") === 0 ? " (the helper's copy is unreadable: Map controls > Sources > Bubble pictures)" : " from " + bubbleBody.picture.replace(/^https?:\/\/([^/]+).*$/, "$1")); opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: root.smallPt }
                 GridLayout {
-                    Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth
+                    Layout.fillWidth: true
                     columns: 2
                     rowSpacing: 1; columnSpacing: Kirigami.Units.largeSpacing
                     Repeater {
@@ -741,14 +736,14 @@ PlasmoidItem {
                 PC3.Label { visible: bubbleBody.facts.length === 0; text: "Nothing more is known about this one."; opacity: 0.6; font.pointSize: root.smallPt }
                 // when this record last changed here (the feed's own bookkeeping) and when its source was last read
                 PC3.Label {
-                    Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; Layout.topMargin: Kirigami.Units.smallSpacing
+                    Layout.fillWidth: true; Layout.topMargin: Kirigami.Units.smallSpacing
                     visible: !bubbleBody.it.pin
                     textFormat: Text.PlainText; wrapMode: Text.Wrap; opacity: 0.55; font.pointSize: root.smallPt
                     text: (bubbleBody.it.updated ? "Record updated " + root.ago(bubbleBody.it.updated) : "")
                         + (bubbleBody.it.seen && bubbleBody.it.seen !== bubbleBody.it.updated ? " \u00b7 first seen " + root.ago(bubbleBody.it.seen) : "")
                         + (root.ages[bubbleBody.it.kind] !== undefined ? (bubbleBody.it.updated ? " \u00b7 " : "") + "source " + root.asOf(bubbleBody.it.kind).replace("as of now", "read just now").replace("as of ", "read ") : "")
                 }
-                PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; Layout.maximumWidth: bubbleBody.textWidth; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
+                PC3.Label { visible: !!bubbleBody.it.url; Layout.fillWidth: true; text: "Click to open " + (root.webUrl(bubbleBody.it.url || "") || ""); textFormat: Text.PlainText; elide: Text.ElideMiddle; opacity: 0.5; font.pointSize: root.smallPt }
             }
         }
     }
