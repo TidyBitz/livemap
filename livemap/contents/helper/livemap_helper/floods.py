@@ -286,7 +286,7 @@ def group_nws(alerts):
         if a.get("until") and (not ev["until"] or a["until"] > ev["until"]):
             ev["until"] = a["until"]
         if TIER_RANK.get(a.get("alert", "green"), 0) > TIER_RANK.get(g.get("alert", "green"), 0) or a["event"] == g["event"] and g["alert"] != a.get("alert"):
-            g["alert"], g["event"] = a.get("alert", "green"), a["event"]   # the item is as bad as its worst alert
+            g["alert"], g["event"], g["headline"] = a.get("alert", "green"), a["event"], a.get("headline") or g.get("headline")   # the item is as bad as its worst alert, and says so
         g["counties"] += a.get("counties") or 0
         g["area"] = (g["area"] + a["area"])[:24]
         g["counties_list"] += [c.strip() for c in a["name"].replace(", +", ";+").split(";") if c.strip() and not c.strip().startswith("+")]
@@ -309,7 +309,8 @@ def group_nws(alerts):
                 seen.add(c); counties.append(c)
         g["lat"] = round(sum(g["lats"]) / len(g["lats"]), 3); g["lon"] = round(sum(g["lons"]) / len(g["lons"]), 3)
         g["count"] = n
-        g["counties"] = max(len(counties), g["counties"], len(g["places"]))   # the sum of the alerts' counts, or the named ones
+        named = max(len(counties), len(g["places"]))
+        g["counties"] = named if named else g["counties"]            # the named counties, each once (a county under a watch and a warning is one county); the alerts' counts only when none are named
         if len(g["places"]) < len(counties):
             g["places"] = counties
         g["name"] = ("%d counties" % g["counties"] if g["counties"] > 2 else "; ".join(counties)) + (" \u00b7 " + g["office"] if g["office"] else "")
