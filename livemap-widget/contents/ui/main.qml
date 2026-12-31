@@ -728,6 +728,8 @@ PlasmoidItem {
                 // a chart the helper has not drawn yet (it draws a few per refresh, so a burst of new ones takes a few)
                 PC3.Label { visible: !bubbleBody.picture && !bubbleBody.pictureComing && !!bubbleBody.it.chart_pending; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                     text: "Chart on its way: the helper draws a few per refresh" }
+                PC3.Label { visible: !bubbleBody.picture && !bubbleBody.pictureComing && !bubbleBody.it.chart_pending && !!bubbleBody.it.no_chart; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
+                    text: bubbleBody.it.no_chart || "" }
                 PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                             text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
                 PC3.Label { visible: bubbleBody.picture !== "" && picture.status === Image.Ready && !!bubbleBody.it.picture_note; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt

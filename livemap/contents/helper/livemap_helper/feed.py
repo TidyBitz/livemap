@@ -66,6 +66,13 @@ def _duration(a, b):
     return ["Duration", _span(a, b) if a and b else ""]
 
 
+def _places_word(n, unit):
+    """"1 county", "2 counties", "1 zone", "19 zones", "3 areas"."""
+    if n == 1:
+        return "1 " + ("county" if unit == "counties" else unit[:-1] if unit.endswith("s") else unit)
+    return "%d %s" % (n, unit)
+
+
 def _at(label, ts, suffix=""):
     """A time row: [label, "Sat 24 Oct 21:27", ts] - the widget adds "2 h ago" from the timestamp, live."""
     try:
@@ -619,8 +626,9 @@ def facts_for(kind, it, extra=None, units=(0, 0)):
                 ["Event", it.get("event") or ""],
                 ["Area", it.get("name") or ""],
                 ["Issued by", extra.get("by") or ""],
-                ["Alerts", "\n".join("\u2022 %s \u00b7 %s%s" % (e["event"], "%d %s" % (e["counties"], e.get("unit") or "counties") if e.get("counties", 0) > 1 else "%d alert%s" % (e["count"], "" if e["count"] == 1 else "s"),
-                                                        " \u00b7 until " + clock(e["until"], "%a") if e.get("until") else "")
+                ["Alerts", "\n".join("\u2022 %s \u00b7 %s%s%s" % (e["event"], _places_word(e.get("counties", 0), e.get("unit") or "counties"),
+                                                          " \u00b7 %d alerts" % e["count"] if e.get("count", 0) > 1 else "",
+                                                          " \u00b7 until " + clock(e["until"], "%a") if e.get("until") else "")
                                      for e in it.get("events") or []) if len(it.get("events") or []) > 1 else ""],
                 _at("Issued", it.get("issued")) if it.get("issued") and it.get("issued") != it.get("onset") else ["Issued", ""],
                 _at("From", it.get("onset")),
@@ -988,6 +996,10 @@ def cmd_feed(args):
                 if chart:
                     picture = {"image": "file://" + str(chart), "picture_url": "",
                                "picture_note": "The coast around the report, with the other incidents of the last %d days nearby (the map's own window)" % days}
+                elif not placed(it):                               # the bubble says why there is no chart, rather than nothing
+                    picture = {"no_chart": "No chart: the report gives no position (its mark sits at the area's centre)"}
+                else:
+                    picture = {"no_chart": "No chart this time: it could not be drawn (the next refresh tries again)"}
             nearby = [n for n in shown if n is not it and placed(it) and placed(n)
                       and abs(float(n["lat"]) - float(it["lat"])) < 4.2 and abs((float(n["lon"]) - float(it["lon"]) + 180) % 360 - 180) < 7]
             items.append({"kind": "maritime", "when": it["when"], "title": "%s \u00b7 %s" % (what, it.get("place") or "at sea"),

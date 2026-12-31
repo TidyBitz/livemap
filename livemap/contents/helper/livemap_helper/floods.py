@@ -329,6 +329,9 @@ def group_nws(alerts):
         g["url"] = "https://www.weather.gov/alerts" if n > 1 and g.get("source") in (None, "nws") else g["url"]   # the office's alerts, by state, on NWS's own page
         # the events, worst first, as a list; the title names the worst and the rest after a plus, without the word
         # they share ("Flood Warning + Watch + Advisory"; "Coastal Flood Warning + Flood Watch")
+        for e in g["events"].values():                             # an event's count is its named places, each once (two warnings for Monterey are one county)
+            if e["places"]:
+                e["counties"] = len(e["places"])
         evs = sorted(g["events"].values(), key=lambda e: (-TIER_RANK.get(e["alert"], 0), -_event_rank(e["event"]), e["event"]))
         g["events"] = evs
         top = evs[0]["event"]

@@ -302,7 +302,7 @@ def test_group_title_names_the_worst_event_then_the_rest():
     a = lambda ev, alert, n, i: {"id": "x%d" % i, "office": "Boston/Norton MA", "event": ev, "alert": alert, "counties": n, "name": "A; B", "area": [], "lat": 42.0, "lon": -71.0, "until": 1800000000 + i, "onset": 1799990000, "issued": 1799990000 + i, "source": "nws", "url": "u"}
     g = floods.group_nws([a("Flood Watch", "green", 13, 1), a("Flood Warning", "orange", 7, 2), a("Flood Advisory", "green", 2, 3)])[0]
     assert g["event"] == "Flood Warning" and g["alert"] == "orange" and g["title_event"] == "Flood Warning + Watch + Advisory"
-    assert [e["event"] for e in g["events"]] == ["Flood Warning", "Flood Watch", "Flood Advisory"] and g["events"][0]["counties"] == 7
+    assert [e["event"] for e in g["events"]] == ["Flood Warning", "Flood Watch", "Flood Advisory"] and g["events"][0]["counties"] == 2       # the named places ("A; B"), each once - not the alerts' own counts summed
     g = floods.group_nws([a("Coastal Flood Warning", "orange", 5, 1), a("Flood Watch", "green", 20, 2)])[0]
     assert g["title_event"] == "Coastal Flood Warning + Flood Watch"
 
@@ -1021,3 +1021,7 @@ def test_nws_names_zones_as_zones_not_counties():
     facts = facts_for("flood", dict(g, kind="flood"), {})["facts"]
     alerts = next(r[1] for r in facts if r[0] == "Alerts")
     assert "3 counties" in alerts and "19 zones" in alerts
+    # two warnings naming the same county are one county (and "2 alerts"), never "2 counties" over a list of one
+    g = floods.group_nws([a("Flash Flood Warning", "red", 1, 1, "counties"), dict(a("Flash Flood Warning", "red", 1, 2, "counties"), places=["P0"]), a("Flood Watch", "green", 3, 3, "zones")])[0]
+    alerts = next(r[1] for r in facts_for("flood", dict(g, kind="flood"), {})["facts"] if r[0] == "Alerts")
+    assert "Flash Flood Warning \u00b7 1 county \u00b7 2 alerts" in alerts and "Flood Watch \u00b7 3 zones" in alerts

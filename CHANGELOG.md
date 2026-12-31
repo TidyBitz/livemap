@@ -126,6 +126,9 @@ release notes written at the time; their dates are the day the version was hande
   its left) rather than over the list.
 - Widget: a satellite crop with a black wedge (today's pass not yet covering a corner) is passed over for the other
   satellites' picture or yesterday's whole one, as a mostly-black one already was.
+- Widget: a flood's Alerts row counts each level's named places once (two warnings for Monterey are "1 county · 2
+  alerts", not "2 counties"); a maritime report with no position says "No chart: the report gives no position"
+  instead of showing nothing.
 - Widget: a flood with several levels lists every county in one box, under a heading per level (its map colour as a
   dot, its count), worst first - one scroll box, not one per level.
 - Widget: a flood's per-level county list was cut short ("N…") - the level-named rows were treated as short facts.
