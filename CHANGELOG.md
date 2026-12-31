@@ -57,6 +57,9 @@ release notes written at the time; their dates are the day the version was hande
   UTC "Window" row and the launch bubble's UTC hazard times were the odd ones out.
 - Widget: the bubble opens level with the row under the pointer - its top (the picture) at the row's height, on
   whichever side of the widget has room, kept on the screen - and follows as the pointer moves down the list.
+  Over the picture, the bubble grows as the pointer moves away from the widget's side - up to twice its width two
+  thirds of the way across - and keeps the largest size reached until the pointer leaves, so the near side of a
+  chart can be looked at without it shrinking; which side the widget is on is read from where the pointer came in.
 - Widget: what the last refresh could not do (a source that gave up its turn, a chart that failed) is listed under
   Map controls → Sources as "Last refresh: …", not above the event list.
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a

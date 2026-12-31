@@ -534,7 +534,7 @@ PlasmoidItem {
     // while a row stays hovered, the stamp is refreshed every minute
     Timer { interval: 60000; repeat: true; running: root.focusItem !== null; onTriggered: root.focusWrite(true) }
     onHoverHighlightChanged: focusSend.restart()
-    function bubbleFor(row, it) { bubbleHide.stop(); if (bubbleRow !== row) bubbleBody.zoom = false; bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
+    function bubbleFor(row, it) { bubbleHide.stop(); if (bubbleRow !== row) { bubbleBody.zoom = false; bubbleBody.grow = 0; } bubbleRow = row; bubbleItem = it || ({}); bubbleTimer.restart(); }
     // leaving the row does not close the bubble at once: the pointer gets a moment to cross into it (to hover the
     // picture and enlarge it, or to select the notice's text); once it leaves the bubble too, it closes
     function bubbleAway(row) { if (bubbleRow === row) { bubbleTimer.stop(); bubbleHide.restart(); } }
@@ -555,7 +555,7 @@ PlasmoidItem {
         bubble.visualParent = null;                                           // the same parent again would not move it
         bubble.visualParent = bubbleAnchor;
     }
-    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; } }
+    Timer { id: bubbleHide; interval: 420; onTriggered: if (!bubbleBody.hovered) { bubble.visible = false; root.bubbleRow = null; bubbleBody.zoom = false; bubbleBody.grow = 0; } }
     PlasmaCore.Dialog {
         id: bubble
         type: PlasmaCore.Dialog.Tooltip
@@ -572,9 +572,13 @@ PlasmoidItem {
             readonly property string picture: root.previewMode >= 2 && String(it.image || "").indexOf("file://") === 0 ? it.image : ""
             readonly property bool pictureComing: root.previewMode >= 2 && !!it.image && picture === ""
             property bool hovered: false
-            property bool zoom: false                   // the pointer is on the picture: the bubble widens to twice its width and the picture fills it
+            property bool zoom: false                   // the pointer is on the picture: the bubble widens and the picture fills it
+            // how far the pointer has travelled across the picture, away from the side it came in on (the widget's
+            // side), 0..1: the bubble grows with it, up to twice its width, and holds the largest size reached until
+            // the pointer leaves the picture - so the near side of a chart can be looked at without it shrinking
+            property real grow: 0
             HoverHandler { onHoveredChanged: { bubbleBody.hovered = hovered; if (!hovered) bubbleHide.restart(); else bubbleHide.stop(); } }
-            width: Math.round(Kirigami.Units.gridUnit * (zoom ? 44 : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
+            width: Math.round(Kirigami.Units.gridUnit * (zoom ? 22 + 22 * grow : 22) * root.textScale)     // the bubble grows with the text, so Larger does not just wrap more
             Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
             onHeightChanged: if (bubble.visible) root.placeBubble()          // taller or shorter (the enlarged picture): keep the top at the row
             height: implicitHeight                     // the dialog takes the item's size, and a layout does not size itself
@@ -602,7 +606,20 @@ PlasmoidItem {
                 fillMode: small ? Image.Pad : Image.PreserveAspectFit
                 // hovering the picture enlarges it: the bubble doubles in width and the picture fills it (a chart's
                 // roads and town names, a photo's detail); it shrinks back when the pointer leaves the picture
-                HoverHandler { id: pictureHover; onHoveredChanged: bubbleBody.zoom = hovered && picture.status === Image.Ready }
+                HoverHandler {
+                    id: pictureHover
+                    property int fromSide: 0                                  // 1: came in from the left edge (the widget is to the left), -1: from the right
+                    onHoveredChanged: {
+                        bubbleBody.zoom = hovered && picture.status === Image.Ready;
+                        if (hovered) { fromSide = point.position.x < picture.width / 2 ? 1 : -1; bubbleBody.grow = 0.35; }   // a first step at once, so the hint's promise is kept
+                    }
+                    onPointChanged: {
+                        if (!hovered || picture.width <= 0) return;
+                        var x = point.position.x / picture.width;              // 0 at the left edge, 1 at the right
+                        var travelled = fromSide > 0 ? x : 1 - x;              // away from the side the pointer came in on
+                        bubbleBody.grow = Math.max(bubbleBody.grow, Math.min(1, Math.max(0, travelled * 1.6)));   // the full size two thirds of the way across; never back down while here
+                    }
+                }
                 smooth: true; mipmap: bubbleBody.zoom
                 horizontalAlignment: Image.AlignHCenter; verticalAlignment: Image.AlignVCenter
                 asynchronous: true
