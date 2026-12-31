@@ -283,3 +283,11 @@ def test_unnamed_notice_of_a_flown_rocket_keeps_no_backup_days():
     launches = [{"name": "Falcon 9 Block 5", "mission": "USSF-494", "net": t0 + 2 * 3600, "lat": 34.632, "lon": -120.611, "status": "Success"}]
     hazards.mark_slipped([z], launches)
     assert z.get("flown_at") == t0 + 2 * 3600 and z.get("net") == t0 + 2 * 3600 and not z["slipped"]
+
+
+def test_notice_no_launch_claims_is_an_orphan():
+    """A notice that fits no launch in the list is marked orphan: the map draws its first window only (0.59)."""
+    z = {"id": "nga:XII-1/27", "kind": "launch", "mission": "Rocket Launching", "sources": [{"source": "nga", "ref": "x"}],
+         "areas": [{"label": "A", "ring": [[34.3, -120.6], [34.4, -120.7], [32.0, -119.1]], "windows": [[1798594800, 1798609200], [1798681200, 1798695600]]}]}
+    hazards.mark_slipped([z], [{"name": "Electron", "mission": "X", "net": 1798594800 + 3600, "lat": -39.26, "lon": 177.86, "status": "Go"}])
+    assert z.get("orphan") is True and "net" not in z

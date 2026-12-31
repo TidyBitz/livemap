@@ -224,6 +224,11 @@ def mark_slipped(zones, launches, pad_h=12):
             # stayed lit (USSF-494's 31 Dec window, the morning after it flew)
             known = [L for L in launches if _fits_launch(z, L, windows)]
         if not known:
+            # no launch in the list fits: a flight The Space Devs does not carry (a missile test, a sounding rocket)
+            # or one that already flew and left the recent list. The safety net: only the first window is drawn,
+            # never the backup days - the map treats it as the launch icon treats a flight, gone once its own
+            # window has passed
+            z["orphan"] = True
             continue
         nets = [L.get("net") or 0 for L in known]
         z["slipped"] = not any(w[0] - pad_h * 3600 <= net <= w[1] + pad_h * 3600 for w in windows for net in nets)

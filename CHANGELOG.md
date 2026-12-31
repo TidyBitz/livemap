@@ -39,6 +39,9 @@ release notes written at the time; their dates are the day the version was hande
 - A hazard notice that names no mission is tied to its launch by pad and hour when the rocket's flight is marked
   too, so a flown rocket's backup days go dark (USSF-494's 31 December window lit up the evening after it flew);
   what one read learned about a zone is kept by the next once the launch has left the recent list.
+- A notice no launch in the list claims (a flight The Space Devs does not carry, or one that flew and left the
+  recent list) is drawn for its first window only, never its backup days - the safety net for a box that would
+  otherwise sit on the map with nothing in the widget to explain it. The bubble's picture says "Hover to enlarge".
 - Map → Month: pin one of the twelve Blue Marble months instead of following the calendar - a snowless July over a
   white January, easier on the eyes on a winter night. Works with the sharp regions set; the cross-fade is off
   while a month is pinned.

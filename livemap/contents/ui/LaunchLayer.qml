@@ -51,6 +51,7 @@ Item {
             if (w[1] < now - 1800) continue;                           // over, half an hour ago
             if (zone && zone.flown_at && w[0] > zone.flown_at + 3600) continue;   // a backup day's window for a rocket that has flown
             if (zone && zone.net && w[1] < zone.net - 12 * 3600) continue;      // a primary or backup day the launch has already slipped past
+            if (zone && zone.orphan && i > 0 && w[0] > area.windows[0][1]) continue;   // a notice no launch claims: its first window only, never the backup days
             if (!best || w[0] < best[0]) best = w;
         }
         return best;

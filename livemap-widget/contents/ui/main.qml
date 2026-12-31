@@ -592,6 +592,16 @@ PlasmoidItem {
                 cache: true
                 sourceSize.width: Kirigami.Units.gridUnit * 44
                 PC3.BusyIndicator { anchors.centerIn: parent; visible: picture.status === Image.Loading; running: visible && bubble.visible }
+                // the hint, until the pointer has found it: fades once the picture is enlarged
+                Rectangle {
+                    anchors { right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.smallSpacing }
+                    visible: picture.status === Image.Ready && !picture.small
+                    opacity: bubbleBody.zoom ? 0 : 0.75
+                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                    radius: 3; color: "#000000"
+                    width: hint.implicitWidth + Kirigami.Units.smallSpacing * 2; height: hint.implicitHeight + 2
+                    PC3.Label { id: hint; anchors.centerIn: parent; text: "Hover to enlarge"; color: "#dddddd"; font.pointSize: Math.max(6, root.smallPt - 1) }
+                }
             }
             PC3.Label { visible: bubbleBody.pictureComing; Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6; font.pointSize: root.smallPt
                         text: "Picture on its way: the helper fetches a few per refresh from " + String(bubbleBody.it.image || "").replace(/^https?:\/\/([^/]+).*$/, "$1") }
