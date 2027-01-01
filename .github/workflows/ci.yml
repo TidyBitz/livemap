@@ -84,7 +84,7 @@ jobs:
           fetch-depth: 0
       - name: the tag must be on main
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "tag $GITHUB_REF_NAME is not on main"; exit 1; }
-      - uses: actions/download-artifact@v7       # the very files the check job tested, not a second build
+      - uses: actions/download-artifact@v8       # the very files the check job tested, not a second build
         with:
           name: packages
       - name: release notes from CHANGELOG
