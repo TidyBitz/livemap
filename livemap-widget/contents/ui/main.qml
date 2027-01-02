@@ -1402,7 +1402,7 @@ PlasmoidItem {
                 }
                 // no answer within 40 s (two page fetches at most): give up on this ask so Reload comes back
                 Timer { id: resolveWatch; interval: 40000; onTriggered: { if (liveTab.resolving !== "") { liveTab.resolveNote = "The helper did not answer in time"; liveTab.resolving = ""; } } }
-                Component.onCompleted: resolve(chosenUrl)
+                Component.onCompleted: { resolve(chosenUrl); streamWrite(); }   // a fresh widget: a stream an earlier one left on the desktop is off
                 property string resolveNote: ""
                 property var retried: ({})
                 Timer { id: retryTimer; property string url: ""; interval: 4000; onTriggered: if (liveTab.chosenUrl === url) liveTab.resolve(url, true) }
@@ -1500,6 +1500,29 @@ PlasmoidItem {
                 }
                 property bool infoPinned: false
                 property bool infoHovered: false
+                // The stream on the desktop: the wallpaper reads stream.ini (StreamLayer.qml) and plays the stream
+                // full-bleed while the file says on and its stamp is fresh; the widget's own player unloads meanwhile
+                // (one stream, one decoder). Stamped every ten minutes while on; off after four hours, on the widget's
+                // own start, and when the stream chosen here changes. Never saved in the settings.
+                property bool onDesktopStream: false
+                property real onDesktopSince: 0
+                readonly property url streamUrl: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/livemap/stream.ini"
+                function setDesktopStream(on) {
+                    onDesktopStream = on && videoId !== "";
+                    if (onDesktopStream) onDesktopSince = Date.now();
+                    streamWrite();
+                }
+                function streamWrite() {
+                    var doc = onDesktopStream ? { on: true, videoId: videoId, playlist: playlist, title: (choices[Math.min(chosen, choices.length - 1)] || {}).title || "", at: Math.round(Date.now() / 1000) }
+                                              : { on: false, at: Math.round(Date.now() / 1000) };
+                    if (streamStoreComp.status !== Component.Ready) { console.warn("livemap widget: QtCore.Settings not available, the stream cannot reach the desktop"); onDesktopStream = false; return; }
+                    var s = streamStoreComp.createObject(liveTab, { location: streamUrl });
+                    if (s) { s.stream = JSON.stringify(doc).replace(/['\\]/g, ""); if (typeof s.sync === "function") s.sync(); s.destroy(); }
+                }
+                Component { id: streamStoreComp; StreamStore {} }
+                Timer { interval: 10 * 60 * 1000; running: liveTab.onDesktopStream; repeat: true
+                        onTriggered: { if (Date.now() - liveTab.onDesktopSince > 4 * 3600 * 1000) liveTab.setDesktopStream(false); else liveTab.streamWrite(); } }
+                onVideoIdChanged: if (onDesktopStream) setDesktopStream(false)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
@@ -1514,6 +1537,15 @@ PlasmoidItem {
                         icon.name: "view-refresh"; Accessible.name: "Reload the stream"
                         PC3.ToolTip.text: liveTab.channelLive ? "Reload: look again for the stream that is on now" : "Reload the stream"; PC3.ToolTip.visible: hovered
                         onClicked: { if (liveTab.channelLive) liveTab.resolve(liveTab.chosenUrl, true); if (liveWeb.item) liveWeb.item.show() }
+                    }
+                    PC3.ToolButton {
+                        id: toDesktop
+                        visible: liveTab.videoId !== "" && liveWeb.status !== Loader.Error && Plasmoid.configuration.LiveEmbed
+                        icon.name: liveTab.onDesktopStream ? "view-restore" : "view-fullscreen"
+                        Accessible.name: liveTab.onDesktopStream ? "Back to the widget" : "Put on the desktop"
+                        PC3.ToolTip.text: liveTab.onDesktopStream ? "Back to the widget: take the stream off the desktop" : "Put on the desktop: the stream fills the wallpaper (muted) until taken off"
+                        PC3.ToolTip.visible: hovered
+                        onClicked: liveTab.setDesktopStream(!liveTab.onDesktopStream)
                     }
                     PC3.ToolButton {
                         id: streamInfo
@@ -1579,26 +1611,28 @@ PlasmoidItem {
                 Loader {
                     id: liveWeb
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    active: liveTab.embed && liveTab.videoId !== ""
+                    active: liveTab.embed && liveTab.videoId !== "" && !liveTab.onDesktopStream
                     source: "LiveWeb.qml"
                     onLoaded: { item.controls = Qt.binding(function () { return Plasmoid.configuration.LiveControls }); item.playlist = Qt.binding(function () { return liveTab.playlist }); item.videoId = Qt.binding(function () { return liveTab.videoId }) }
                 }
                 PlasmaExtras.PlaceholderMessage {
                     visible: !liveWeb.active || liveWeb.status === Loader.Error
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    iconName: "camera-video"
-                    text: liveWeb.status === Loader.Error ? "Embedded player unavailable"
+                    iconName: liveTab.onDesktopStream ? "video-display" : "camera-video"
+                    text: liveTab.onDesktopStream ? "Playing on the desktop"
+                        : liveWeb.status === Loader.Error ? "Embedded player unavailable"
                         : liveTab.channelLive && liveTab.videoId === "" ? (liveTab.resolving !== "" ? "Looking for the stream that is on now…" : "Nothing live on that channel right now")
                         : liveTab.chosenUrl !== "" && liveTab.videoId === "" ? "Not a YouTube stream" : Plasmoid.configuration.LiveEmbed ? (root.onDesktop ? "Player not started" : "Player starts when the popup is open") : "Stream not embedded"
-                    explanation: liveWeb.status === Loader.Error ? "QtWebEngine's QML module is not installed (qt6-qtwebengine). Use a player below."
+                    explanation: liveTab.onDesktopStream ? "The stream fills the wallpaper, muted. It comes off with the button above, when the widget restarts, or after four hours."
+                               : liveWeb.status === Loader.Error ? "QtWebEngine's QML module is not installed (qt6-qtwebengine). Use a player below."
                                : liveTab.channelLive && liveTab.videoId === "" ? (liveTab.resolving !== "" ? "" : (liveTab.resolveNote !== "" ? liveTab.resolveNote + " " : "The channel's /live page named no broadcast. ") + "Open it in the browser, or try again later.")
                                : liveTab.chosenUrl !== "" && liveTab.videoId === "" ? "Only YouTube streams can be embedded; use a player or the browser for this one."
                                : Plasmoid.configuration.LiveEmbed ? "" : "Play it here (a browser engine runs inside the widget while the popup is open), in a player, or in the browser."
                     helpfulAction: Kirigami.Action {
                         visible: liveWeb.status !== Loader.Error && liveTab.videoId !== ""
                         enabled: visible
-                        text: "Play here"; icon.name: "media-playback-start"
-                        onTriggered: liveTab.playHere = true
+                        text: liveTab.onDesktopStream ? "Back to the widget" : "Play here"; icon.name: liveTab.onDesktopStream ? "view-restore" : "media-playback-start"
+                        onTriggered: { if (liveTab.onDesktopStream) liveTab.setDesktopStream(false); else liveTab.playHere = true }
                     }
                 }
                 RowLayout {

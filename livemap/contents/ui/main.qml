@@ -864,6 +864,17 @@ WallpaperItem {
         }
     }
 
+    // ---- a live stream on the desktop, from the Events widget's Live tab (StreamLayer.qml, stream.ini) ----
+    // Covers the map, screen-anchored; the browser engine inside is loaded only while a stream is on.
+    Loader {
+        id: streamLoader
+        anchors.fill: parent
+        active: cfg.FocusFromWidget !== false
+        source: "StreamLayer.qml"
+        onLoaded: item.dataDir = Qt.binding(function () { return root.dataDir })
+        onStatusChanged: if (status === Loader.Error) console.warn("livemap: stream layer failed to load")
+    }
+
     // ---- "you ticked it, but..." ----------------------------------------------
     // One block, anchored to the screen rather than to the map (in Crop mode the map is larger
     // than the screen, so anything anchored to its edges can end up out of sight).
