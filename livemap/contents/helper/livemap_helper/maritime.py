@@ -149,6 +149,11 @@ def parse_incidents(data):
         when = _epoch(r.get("utcDateOfIncident")) or _epoch(r.get("utcDateCreated"))
         if not when:
             continue
+        # an advisory's "date of incident" is a day, stamped at noon, and can fall after the record's creation
+        # (an advisory written at 01:05 showed as "in 11 h"): nothing happens after it is reported
+        created = _epoch(r.get("utcDateCreated"))
+        if created and created < when:
+            when = created
         number = r.get("incidentNumber")
         type_name = " ".join(str(r.get("incidentTypeName") or "Incident").split()).title()
         pin = str(r.get("pinColour") or "").strip().title()

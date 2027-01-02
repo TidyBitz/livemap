@@ -1056,3 +1056,12 @@ def test_group_keeps_each_levels_area_and_labels_the_envelope():
     one = floods.group_nws([a("Flood Watch", "green", 1)])[0]
     labels = [r[0] for r in facts_for("flood", one, {"by": "NWS"})["facts"]]
     assert "From" in labels and "Until" in labels and "Latest issued" not in labels
+
+
+def test_ukmto_incident_is_never_after_its_record():
+    """An advisory's date of incident is a day at noon; written at 01:05 it showed as hours ahead."""
+    from livemap_helper import maritime
+    r = {"incidentNumber": 28082036, "incidentTypeName": "Advisory", "pinColour": "Yellow", "locationLatitude": 26.55, "locationLongitude": 56.48,
+         "utcDateOfIncident": "2027-01-01T12:00:00Z", "utcDateCreated": "2027-01-01T01:05:56Z", "place": "Strait of Hormuz", "region": "IO", "otherDetails": "x"}
+    it = maritime.parse_incidents([r])[0]
+    assert it["when"] == it["published"] == 1798765556
