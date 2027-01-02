@@ -11,6 +11,7 @@ WebEngineView {
     id: web
     property string videoId: ""
     property string playlist: ""
+    property bool fill: false                     // fill: the picture covers the screen, its top and bottom cropped on a wide one; fit: whole, letterboxed
     settings.playbackRequiresUserGesture: false
     settings.pluginsEnabled: false
     settings.javascriptCanOpenWindows: false
@@ -21,12 +22,15 @@ WebEngineView {
         var src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1&controls=0&iv_load_policy=3"
                 + (playlist !== "" ? "&list=" + playlist : "");
         loadHtml("<!doctype html><html><head><meta name='referrer' content='origin'>"
-                 + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{width:100%;height:100%;border:0;pointer-events:none}</style></head>"
+                 + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;pointer-events:none;"
+                 + (fill ? "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(100vw,177.78vh);height:max(100vh,56.25vw)" : "width:100%;height:100%")
+                 + "}</style></head>"
                  + "<body><iframe src='" + src + "' allow='autoplay; encrypted-media' referrerpolicy='origin'></iframe></body></html>",
                  "https://livemap.local/");
     }
     onVideoIdChanged: show()
     onPlaylistChanged: show()
+    onFillChanged: show()
     Component.onCompleted: show()
     onNewWindowRequested: function (request) { request.action = WebEngineNewWindowRequest.IgnoreRequest }
 }

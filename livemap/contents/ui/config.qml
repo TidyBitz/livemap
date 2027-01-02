@@ -14,6 +14,7 @@
  *   3. Labels      - what they say, size, plate, text colour
  *   4. Behaviour   - pulsing and ageing choices for that element
  */
+import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -1559,6 +1560,23 @@ RowLayout {
                              text: ["A steady ring in the colour.", "The ring with a slow pulse running out of it.", "A soft halo that breathes.", "The rest of the screen dims and a clear disc stays bright around the event - no colour needed.",
                                     "Four ticks slide in and lock on, then hold still: moves once, for people who find a heartbeat distracting.", "A radar sweep turning inside the ring."][focusStyle.currentIndex] || "" }
                 QQC2.Label { visible: focusFromWidget.checked; text: "Hover a row in the widget and its event is ringed here, with an arrow from the edge when it is off screen. The widget's own switch for it is under Map controls > This widget."; opacity: 0.7; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                // the way out when the widget itself cannot take a stream off the desktop (its Live tab's
+                // "Put on the desktop"): the same file the widget writes, set to off from here
+                RowLayout {
+                    visible: focusFromWidget.checked
+                    spacing: Kirigami.Units.largeSpacing
+                    QQC2.Button {
+                        text: "Take the stream off the desktop"; icon.name: "view-restore"
+                        onClicked: {
+                            var s = streamOffComp.createObject(form, { location: "file://" + (dataDir.text !== "" ? dataDir.text : String(StandardPaths.writableLocation(StandardPaths.GenericDataLocation)) + "/livemap") + "/stream.ini" });
+                            if (s) { s.stream = JSON.stringify({ on: false, at: Math.round(Date.now() / 1000) }); if (typeof s.sync === "function") s.sync(); s.destroy(); streamOffSaid.restart(); }
+                        }
+                    }
+                    QQC2.Label { visible: streamOffSaid.running; text: "Off - the map is back within a few seconds."; opacity: 0.7; font.pointSize: Kirigami.Theme.smallFont.pointSize }
+                    Timer { id: streamOffSaid; interval: 8000 }
+                    Component { id: streamOffComp; StreamRead {} }
+                }
+                QQC2.Label { visible: focusFromWidget.checked; text: "The widget's Live tab can put its stream on the desktop in place of the map (muted; off again from the same button, when the widget restarts, or after twelve hours). This button takes it off if the widget cannot."; opacity: 0.7; wrapMode: Text.Wrap; Layout.fillWidth: true; font.pointSize: Kirigami.Theme.smallFont.pointSize }
             }
         }
         RowLayout {

@@ -39,13 +39,14 @@ Item {
         anchors.fill: parent
         active: layer.showing
         source: "StreamWeb.qml"
-        onLoaded: { item.videoId = Qt.binding(function () { return String(layer.target.videoId || "") }); item.playlist = Qt.binding(function () { return String(layer.target.playlist || "") }) }
+        onLoaded: { item.videoId = Qt.binding(function () { return String(layer.target.videoId || "") }); item.playlist = Qt.binding(function () { return String(layer.target.playlist || "") }); item.fill = Qt.binding(function () { return !!layer.target.fill }) }
         onStatusChanged: if (status === Loader.Error) console.warn("livemap stream: QtWebEngine's QML module is not installed (qt6-qtwebengine); the widget's stream cannot play on the desktop")
     }
-    // the caption: what is playing and where it came from, for half a minute after it starts
+    // the caption: what is playing and where it came from, for half a minute after it starts - at the top, centred,
+    // where no stream keeps its own bar
     Rectangle {
         id: caption
-        anchors { left: parent.left; bottom: parent.bottom; margins: 28 * layer.unit }
+        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 28 * layer.unit }
         width: captionText.implicitWidth + 28 * layer.unit; height: captionText.implicitHeight + 16 * layer.unit
         radius: 6 * layer.unit
         color: "#b0000000"
