@@ -224,6 +224,9 @@ WATCHDOG_DEFAULT = 120
 NET_BUDGET = {"feed": 45, "status": 90}
 
 
+_BUDGET = {}                                       # the armed command's deadline (monotonic), for extend_net_budget
+
+
 def arm_net_budget(command, budgets=NET_BUDGET):
     """Past `budgets[command]` seconds from now, urllib.request.urlopen raises URLError without touching the network."""
     import time
@@ -232,15 +235,25 @@ def arm_net_budget(command, budgets=NET_BUDGET):
     limit = budgets.get(command)
     if not limit:
         return None
-    deadline = time.monotonic() + limit
+    _BUDGET.update(command=command, limit=limit, deadline=time.monotonic() + limit)
     real = urllib.request.urlopen
 
     def budgeted(*a, **kw):
-        if time.monotonic() > deadline:
+        if time.monotonic() > _BUDGET["deadline"]:
             raise urllib.error.URLError("the %s's %d s network budget is spent; answering from the caches" % (command, limit))
         return real(*a, **kw)
     urllib.request.urlopen = budgeted
-    return deadline
+    return _BUDGET["deadline"]
+
+
+def extend_net_budget(seconds):
+    """A slice of network time for a step that comes last (the bubble pictures): `seconds` from now or from the
+    deadline, whichever is later, so a run whose sources took everything still fetches a few pictures."""
+    import time
+    if _BUDGET.get("deadline") is None:
+        return None
+    _BUDGET["deadline"] = max(_BUDGET["deadline"], time.monotonic()) + seconds
+    return _BUDGET["deadline"]
 
 
 def arm_watchdog(command, limits=WATCHDOG):

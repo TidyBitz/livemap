@@ -182,7 +182,7 @@ def quake_pictures(ids):
     request per quake, at most LOOKUPS_PER_RUN new ones per feed run (the rest wait for the next), the answer
     kept for good when there is a picture and re-asked every 20 min for a day and a half when there is not yet
     (ShakeMaps can arrive hours after the quake), then every six hours. EMSC's events have none. `ids` are
-    (id, unix time) pairs, newest first."""
+    (id, unix time) pairs in the order the lookups should go (the caller puts the biggest, then the newest, first)."""
     import time
     now = time.time()
     try:
@@ -190,7 +190,7 @@ def quake_pictures(ids):
     except (OSError, ValueError):
         cache = {}
     looked = 0
-    for qid, when in ids:                         # (id, unix time), newest first: the quakes people hover are the new ones
+    for qid, when in ids:                         # (id, unix time), in the caller's order
         qid = str(qid)
         if not qid or qid.startswith("emsc"):
             continue
@@ -316,6 +316,8 @@ def ship_pictures(ships):
 PICTURES = DATA / "pictures"                  # the bubbles' pictures, fetched by the helper and handed to the widget as files
 PICTURES_INDEX = DATA / "pictures.json"       # url -> {"file", "at"} or {"error", "at"}
 PICTURE_FETCHES_PER_RUN = 6
+PICTURES_BUDGET = 10                            # seconds of network the pictures get on top of the feed's budget: they come last, and a run whose sources took everything still brings a few
+SNAPSHOT_MIN_MAG = 4.5                          # a satellite crop for a quake without a ShakeMap only from this magnitude: below it the crop is a patch of countryside, and every fetch costs the run
 PICTURE_LIMIT = 8 * 1024 * 1024
 
 
@@ -333,6 +335,8 @@ def local_pictures(items):
     except (OSError, ValueError):
         index = {}
     fetched = 0
+    from .cli import extend_net_budget
+    extend_net_budget(PICTURES_BUDGET)
     # the sources' own pictures first (ShakeMaps, storm charts), the satellite snapshots after: the former say more
     order = sorted(items, key=lambda it: 1 if "wvs.earthdata.nasa.gov" in (it.get("image") or "") else 0)
     for it in order:
@@ -793,7 +797,9 @@ def cmd_feed(args):
         qfeatures, qproblems = quakes_cached(qfeed, read_layers_int("quake_sources", 3))
         problems += qproblems
         try:
-            qpics = quake_pictures(sorted(((f.get("id"), ((f.get("properties") or {}).get("time") or 0) / 1000) for f in qfeatures), key=lambda x: -x[1]))
+            # the lookups go to the biggest quakes first, then the newest: a day of M2.5s must not queue ahead of the M4.8 people hover
+            qpics = quake_pictures([(f.get("id"), ((f.get("properties") or {}).get("time") or 0) / 1000)
+                                    for f in sorted(qfeatures, key=lambda f: (-((f.get("properties") or {}).get("mag") or 0), -((f.get("properties") or {}).get("time") or 0)))])
         except Exception as e:
             qpics, _ = {}, problems.append("quake pictures: %s" % e)
         for f in qfeatures:
@@ -801,9 +807,10 @@ def cmd_feed(args):
             items.append({"kind": "quake", "when": p.get("time", 0) / 1000, "title": "M%.1f \u00b7 %s" % (p.get("mag") or 0, p.get("place") or ""),
                           "detail": p.get("source") or "USGS", "url": p.get("url") or "", "lat": c[1], "lon": c[0], "level": 3 if (p.get("mag") or 0) >= 6 else 2 if (p.get("mag") or 0) >= 5 else 1,
                           "key": "quake:%s" % (f.get("id") or p.get("code") or "%s,%s" % (c[0], c[1])), **facts_for("quake", f, None, units),
-                          "image": qpics.get(str(f.get("id") or ""), "") or satellite_snapshot(c[1], c[0], now),
+                          "image": qpics.get(str(f.get("id") or ""), "") or (satellite_snapshot(c[1], c[0], now) if (p.get("mag") or 0) >= SNAPSHOT_MIN_MAG else ""),
                           "picture_note": "USGS ShakeMap: modelled shaking intensity" if qpics.get(str(f.get("id") or ""))
-                                          else "Satellite view of the area; no ShakeMap - USGS models the shaking of quakes above about M5.5 and of those felt on land"})
+                                          else "Satellite view of the area; no ShakeMap - USGS models the shaking of quakes above about M5.5 and of those felt on land" if (p.get("mag") or 0) >= SNAPSHOT_MIN_MAG
+                                          else ""})
     except Exception as e:
         problems.append("quakes: %s" % e)
     # remembered events: storms, volcanoes, fires (first seen / changed)
