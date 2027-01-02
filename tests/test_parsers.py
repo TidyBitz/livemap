@@ -759,6 +759,19 @@ def test_ukmto_fetch_and_cache(no_network, data_dir):
     assert err == "" and (data_dir / "last-maritime.json").exists()
 
 
+def test_a_failed_centre_with_nothing_from_the_rest_keeps_the_last_good_list(no_network, data_dir):
+    """UKMTO down while MDAT and ReCAAP answer with nothing recent: the read raises, so maritime_cached hands back
+    yesterday's list (stale, with the error) rather than an empty one that stands as the new "last good"."""
+    from livemap_helper import maritime
+    good = {"incidents": [{"id": "ukmto:1", "when": time.time() - 86400, "type": "Attack", "level": 2}], "read": time.time() - 3600, "problems": []}
+    (data_dir / "last-maritime.json").write_text(json.dumps({"at": time.time() - 3600, "data": good}), encoding="utf-8")
+    no_network("api/ukmto/all", "not json at all")                # the centre answering garbage: a failed read
+    no_network("severine-ext", '{"features": []}')
+    no_network("recaap", '{"data": []}')
+    data, stale, err = maritime.maritime_cached(15)
+    assert data["incidents"] and stale >= 0.9 and "UKMTO" in err
+
+
 def test_ukmto_odd_records_are_skipped():
     from livemap_helper import maritime
     items = maritime.parse_incidents([{"incidentNumber": 1, "locationLatitude": None, "locationLongitude": 50}, {"incidentNumber": 2, "locationLatitude": 12, "locationLongitude": 45, "utcDateOfIncident": "garbage"},

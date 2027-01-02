@@ -325,11 +325,15 @@ def fetch_maritime():
         incidents += fetch_recaap()
     except Exception as e:                                             # noqa: BLE001
         problems.append("ReCAAP: %s" % e)
-    if len(problems) == 3:
-        raise RuntimeError("; ".join(problems))
     cutoff = time.time() - MARITIME_DAYS * 86400
+    incidents = [it for it in incidents if it["when"] >= cutoff]
+    if not incidents and any(p.startswith("UKMTO") for p in problems):
+        # UKMTO (the Gulf and the Indian Ocean, most of the list) down and the others with nothing recent is
+        # not a read: raising keeps the last good list (last_good) instead of replacing it with an empty one
+        # that then stands as "0 · source not answering" until UKMTO is back
+        raise RuntimeError("; ".join(problems))
     incidents.sort(key=lambda it: -it["when"])
-    return {"incidents": [it for it in incidents if it["when"] >= cutoff], "read": time.time(), "problems": problems}
+    return {"incidents": incidents, "read": time.time(), "problems": problems}
 
 
 def maritime_cached(max_age_min=15):
