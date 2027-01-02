@@ -878,8 +878,21 @@ PlasmoidItem {
     // on the desktop the full view is always in front of the user, whatever the popup flag says (it is not a popup)
     readonly property bool inFront: onDesktop || root.expanded
     Plasmoid.backgroundHints: onDesktop ? PlasmaCore.Types.NoBackground : PlasmaCore.Types.DefaultBackground
+    // The stream on the desktop, off from the widget's own right-click menu too (the wallpaper takes no keys, so
+    // Escape works only while the widget has the keyboard: see `full`)
+    property bool streamOnDesktop: false           // mirrors liveTab.onDesktopStream, which lives inside the full representation
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: "Take the stream off the desktop"
+            icon.name: "view-restore"
+            visible: root.streamOnDesktop
+            onTriggered: if (root.liveTabItem) root.liveTabItem.setDesktopStream(false)
+        }
+    ]
+    property var liveTabItem: null
     fullRepresentation: Item {
         id: full
+
         // never narrower than the Events header row (count, two combos, Groups, two buttons): added at Plasma's
         // default size, a widget narrower than that spilt its rows past the frame
         readonly property real headWidth: eventsHeader.implicitWidth + Kirigami.Units.largeSpacing * 2
@@ -893,12 +906,14 @@ PlasmoidItem {
         property bool idle: false
         onFadesChanged: if (!fades) idle = false
         TapHandler { onTapped: root.unpin() }                 // a click on blank space (rows and buttons take their own) lets a pinned bubble go
-        Keys.onEscapePressed: root.unpin()
+        // Escape: a pinned bubble lets go; with none, the stream comes off the desktop (the wallpaper takes no keys,
+        // so this works while the widget has the keyboard - it takes it when hovered while a stream is up)
+        Keys.onEscapePressed: function (e) { if (root.pinned) root.unpin(); else if (root.streamOnDesktop && root.liveTabItem) root.liveTabItem.setDesktopStream(false); else e.accepted = false }
         HoverHandler {
             id: hover
             property real lastX: 0
             onPointChanged: if (hovered) lastX = point.position.x
-            onHoveredChanged: { if (hovered) full.idle = false; else root.bubbleLeft(lastX); }
+            onHoveredChanged: { if (hovered) { full.idle = false; if (root.streamOnDesktop && !full.activeFocus) full.forceActiveFocus(); } else root.bubbleLeft(lastX); }
         }
         Timer { interval: Math.max(1, Plasmoid.configuration.IdleSeconds || 3) * 1000; running: full.fades && !hover.hovered; onTriggered: full.idle = true }
         opacity: !root.onDesktop ? 1 : full.fades ? (full.idle ? full.restOpacity : 1) : full.restOpacity
@@ -1402,7 +1417,7 @@ PlasmoidItem {
                 }
                 // no answer within 40 s (two page fetches at most): give up on this ask so Reload comes back
                 Timer { id: resolveWatch; interval: 40000; onTriggered: { if (liveTab.resolving !== "") { liveTab.resolveNote = "The helper did not answer in time"; liveTab.resolving = ""; } } }
-                Component.onCompleted: { resolve(chosenUrl); streamWrite(); }   // a fresh widget: a stream an earlier one left on the desktop is off
+                Component.onCompleted: { root.liveTabItem = liveTab; resolve(chosenUrl); streamWrite(); }   // a fresh widget: a stream an earlier one left on the desktop is off
                 property string resolveNote: ""
                 property var retried: ({})
                 Timer { id: retryTimer; property string url: ""; interval: 4000; onTriggered: if (liveTab.chosenUrl === url) liveTab.resolve(url, true) }
@@ -1505,6 +1520,7 @@ PlasmoidItem {
                 // (one stream, one decoder). Stamped every ten minutes while on; off after twelve hours, on the widget's
                 // own start, and when the stream chosen here changes; twelve hours at most. Never saved in the settings (fit/fill is).
                 property bool onDesktopStream: false
+                onOnDesktopStreamChanged: root.streamOnDesktop = onDesktopStream
                 property real onDesktopSince: 0
                 readonly property url streamUrl: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/livemap/stream.ini"
                 function setDesktopStream(on) {
